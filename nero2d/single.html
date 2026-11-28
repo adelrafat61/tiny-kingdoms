@@ -1068,9 +1068,11 @@ function update(){
   if(hero.onGround&&groundY(hero.x)===Infinity)hero.onGround=false; // walked over a pit
   if(hero.y>H+90&&!hero.dead){ // fell into a pit: mist throws you back
    hero.hp=Math.max(1,hero.hp-10);hero.x=hero.lastSafe?hero.lastSafe.x:120;hero.y=hero.lastSafe?hero.lastSafe.y:FLOOR;
-   hero.vy=0;hero.onGround=true;hero.hurtT=Math.max(hero.hurtT,50);shake(6);sfx('hurt');
+   hero.vy=0;hero.onGround=true;hero.hurtT=Math.max(hero.hurtT,50);shake(6);sfx('hurt');burst(hero.x,hero.y-50,16,'#b08aff',3,2,.02,3);
    fx.push({t:'num',x:hero.x,y:hero.y-100,v:'THE MIST REJECTS YOU',l:50,c:'#9a90b0'});}
-  if(hero.onGround&&!hero.dead)hero.lastSafe={x:hero.x,y:hero.y};
+  if(hero.y>H-40&&!hero.spiked&&!hero.dead&&groundY(hero.x)===Infinity){hero.spiked=1;burst(hero.x,H-30,10,'#ff3a5a',3,3,.05,2.5);sfx('hurt');}
+  if(hero.onGround)hero.spiked=0;
+  if(hero.onGround&&!hero.dead&&groundY(hero.x-56)!==Infinity&&groundY(hero.x+56)!==Infinity)hero.lastSafe={x:hero.x,y:hero.y};
   hero.x=Math.max(40,Math.min(STAGE.w-60,hero.x));
   if(hero.atkCd>0)hero.atkCd--;
   if(hero.hurtT>0)hero.hurtT--;
@@ -1428,10 +1430,14 @@ function render(){
  // terrain: per-column ground with edge highlight, speckles, props and pit voids
  for(let cx2=Math.floor(cam/16)*16;cx2<cam+W+16;cx2+=16){
   const gy2=groundY(cx2+8),sx2=Math.round(cx2-cam);
-  if(gy2===Infinity){ // pit: darkness below
-   ui.fillStyle='#05030c';ui.fillRect(sx2,FLOOR-60,16,H-FLOOR+68);
-   const gl=ui.createLinearGradient(0,FLOOR-60,0,FLOOR+20);gl.addColorStop(0,'rgba(80,60,140,.12)');gl.addColorStop(1,'rgba(0,0,0,0)');
-   ui.fillStyle=gl;ui.fillRect(sx2,FLOOR-60,16,80);
+  if(gy2===Infinity){ // pit: stone-walled chasm, rising mist, spikes far below
+   const pl=groundY(cx2-8)!==Infinity,pr=groundY(cx2+24)!==Infinity,top=FLOOR-4;
+   const vg=ui.createLinearGradient(0,top,0,H);vg.addColorStop(0,'#1c1030');vg.addColorStop(.35,'#0a0614');vg.addColorStop(1,'#000');
+   ui.fillStyle=vg;ui.fillRect(sx2,top,16,H-top+8);
+   if(pl||pr){const wx=pl?sx2:sx2+8;ui.fillStyle='#2b2438';ui.fillRect(wx,top,8,H-top+8);ui.fillStyle='#14101e';for(let by=top+8;by<H;by+=14)ui.fillRect(wx,by,8,2);ui.fillStyle=STAGE.floorEdge;ui.fillRect(wx,top,8,3);}
+   const mp=.5+.5*Math.sin(tick*.04+cx2*.05);ui.fillStyle='rgba(120,70,190,'+(.10+.08*mp).toFixed(3)+')';ui.fillRect(sx2,FLOOR+8+mp*8,16,42);
+   const sh=h1(cx2*3)+.5;ui.fillStyle='#3a3048';ui.beginPath();ui.moveTo(sx2,H);ui.lineTo(sx2+4,H-24-sh*22);ui.lineTo(sx2+8,H);ui.lineTo(sx2+12,H-16-sh*16);ui.lineTo(sx2+16,H);ui.fill();
+   ui.fillStyle='rgba(255,70,90,.55)';ui.fillRect(sx2+3,H-26-sh*22,2,3);
    continue;}
   const hsh=h1(cx2);
   ui.fillStyle=STAGE.floor;ui.fillRect(sx2,gy2,16,H-gy2+8);
@@ -1476,7 +1482,7 @@ function render(){
   if(wt2){ui.globalCompositeOperation='lighter';ui.globalAlpha=.13;ui.fillStyle=wt2;
    ui.beginPath();ui.ellipse(hero.x-cam,hero.y-58,42,58,0,0,7);ui.fill();
    ui.globalCompositeOperation='source-over';ui.globalAlpha=1;}}
- if(!(hero.hurtT>0&&tick%8<4)){ui.globalAlpha=hero.hurtT>30?.7:1;draw(hero,ch().sc||1.7,hero.face<0);ui.globalAlpha=1;}
+ if(!(hero.hurtT>0&&tick%8<4)){ui.globalAlpha=(hero.hurtT>30?.7:1)*(hero.y>FLOOR+20&&groundY(hero.x)===Infinity?Math.max(0,1-(hero.y-FLOOR-20)/130):1);draw(hero,ch().sc||1.7,hero.face<0);ui.globalAlpha=1;}
  // Ghurab the gatekeeper spirit (Mist Gate only)
  if(zone===0&&!inSub){ghurab.y=groundY(ghurab.x)===Infinity?FLOOR:groundY(ghurab.x);stepAnim(ghurab);
  ui.globalAlpha=.92;draw(ghurab,1.6,hero.x<ghurab.x);ui.globalAlpha=1;
