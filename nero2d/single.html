@@ -1083,11 +1083,11 @@ function update(){
      fx.push({t:'hit',x:bx,y:by-8,l:8,max:8});
      fx.push({t:'num',x:bx,y:by-34,v:'BUILT',l:26,c:'#b0a6c0'});}}}
   // dodge roll (i-frames)
-  else if(DG&&hero.rollT<=0&&hero.atkT<=0&&hero.stam>=20&&hero.brT<=0&&hero.spT<=0&&(hero.onGround||(abilities().ad&&!hero.adUsed))){hero.rollT=20;hero.stam-=22;hero.pdDone=0;if(!hero.onGround)hero.adUsed=true;setAnim(hero,'Roll');sfx('dash');}
+  else if(DG&&hero.rollT<=0&&hero.atkT<=0&&hero.stam>=20&&hero.brT<=0&&hero.spT<=0&&(hero.onGround||(abilities().ad&&!hero.adUsed))){hero.rdir=(hero.onGround&&((L&&hero.face>0)||(R&&hero.face<0)))?-hero.face:hero.face;hero.rollT=hero.rdir!==hero.face?15:20;hero.stam-=hero.rdir!==hero.face?16:22;hero.pdDone=0;if(hero.rdir!==hero.face)burst(hero.x,hero.y-2,6,'#8a7f70',2,1,.05,2);if(!hero.onGround)hero.adUsed=true;setAnim(hero,'Roll');sfx('dash');}
   dgPrev=!!DG;
   // block
   hero.block=SH&&hero.onGround&&hero.atkT<=0&&hero.rollT<=0&&hero.brT<=0&&hero.spT<=0;
-  if(hero.rollT>0){hero.rollT--;hero.vx=hero.face*7.5;if(tick%2===0){const air=!hero.onGround;burst(hero.x-hero.face*14,hero.y-44,2,air?'#ffb060':'#a0c8ff',.6,.1,0,3.2);}}
+  if(hero.rollT>0){hero.rollT--;hero.vx=(hero.rdir||hero.face)*(hero.rdir&&hero.rdir!==hero.face?6.5:7.5);if(tick%2===0){const air=!hero.onGround;burst(hero.x-hero.face*14,hero.y-44,2,air?'#ffb060':'#a0c8ff',.6,.1,0,3.2);}}
   else if(hero.block||hero.drinkT>0){hero.vx=0;}
   else if(hero.atkT<=0&&hero.spT<=0){
    {const og=hero.onGround,acc=og?1.05:.6,fr=og?.95:.22,tg=L?-spd:R?spd:0;
