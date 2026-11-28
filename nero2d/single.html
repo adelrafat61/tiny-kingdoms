@@ -1322,7 +1322,7 @@ function selectLoop(){
  requestAnimationFrame(selectLoop);
 }
 let selCd=0,selTapT=0;
-const VER='20.0';let mode=(S.char&&S.ver===VER)?'game':'select';let selIdx=0;
+const VER='21.0';let mode=(S.char&&S.ver===VER)?'game':'select';let selIdx=0;
 function start(){if(started)return;started=true;
  document.getElementById('load').style.display='none';
  if(mode==='select'){requestAnimationFrame(selectLoop);return;}
