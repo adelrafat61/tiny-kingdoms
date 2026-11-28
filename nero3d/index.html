@@ -120,11 +120,29 @@ const BOSS_DEF={
  baron:{model:'Skeleton_Rogue',hp:420,atk:20,w:34,h:52,spd:.9,scale:1.5,tint:0x8a3038},
 };
 // ---------- save ----------
-function fresh(){return {unlocked:0,level:1,xp:0,gold:0,wtier:0};}
+function fresh(){return {unlocked:0,level:1,xp:0,gold:0,wtier:0,inv:['w_rusty','a_cloth'],equip:{weapon:'w_rusty',armor:'a_cloth',relic:null}};}
 let S=fresh();
 try{const d=localStorage.getItem('nero3d_save');if(d)S=Object.assign(fresh(),JSON.parse(d));}catch(e){}
 function save(){try{localStorage.setItem('nero3d_save',JSON.stringify(S));}catch(e){}}
 setInterval(save,5000);
+// ---------- loot / equipment (in-game gold only) ----------
+const ITEMS={
+ w_rusty:{name:'Worn Blade',type:'weapon',atk:4,price:0,blade:0xb0a890,len:.5,desc:'ATK +4'},
+ w_iron:{name:'Iron Longsword',type:'weapon',atk:9,price:120,blade:0xd8dce8,len:.62,desc:'ATK +9'},
+ w_crimson:{name:'Crimson Edge',type:'weapon',atk:15,price:320,blade:0xff5060,len:.66,glow:0x801020,desc:'ATK +15, red glow'},
+ w_moon:{name:'Moonlit Rapier',type:'weapon',atk:22,price:600,blade:0x9adfff,len:.74,glow:0x2060a0,desc:'ATK +22, moonlight'},
+ a_cloth:{name:'Traveler Garb',type:'armor',hp:0,price:0,tf:1,desc:'No bonus'},
+ a_leather:{name:'Hunter Leather',type:'armor',hp:25,price:150,tf:.88,desc:'HP +25'},
+ a_oath:{name:'Oathplate',type:'armor',hp:60,price:400,tf:.72,sa:-.08,desc:'HP +60, slower'},
+ a_night:{name:'Nightweave',type:'armor',hp:35,price:450,tf:.82,sa:.1,desc:'HP +35, faster'},
+ r_wolf:{name:'Wolf Charm',type:'relic',sr:.12,price:250,desc:'Speed +12%'},
+ r_blood:{name:'Blood Vial',type:'relic',ls:.15,price:350,desc:'Heal 15% of kills'},
+};
+function itemAtk(){const w=ITEMS[S.equip.weapon];return w?w.atk:0;}
+function itemHp(){const a=ITEMS[S.equip.armor];return a?a.hp:0;}
+function itemSpd(){let v=0;const a=ITEMS[S.equip.armor];if(a&&a.sa)v+=a.sa;const r=ITEMS[S.equip.relic];if(r&&r.sr)v+=r.sr;return v;}
+function itemLifesteal(){const r=ITEMS[S.equip.relic];return (r&&r.ls)||0;}
+
 // ---------- playable trio ----------
 const CHARS={
  nero:{name:'NERO',model:'Barbarian',tint:0x8a7a70,spd:1,hp:1,desc:'The exiled heir - balanced blade'},
@@ -136,9 +154,9 @@ let csel=0,selectModels=[];
 function ch(){return CHARS[S.char||'nero'];}
 // ---------- hero state (2D logic in px) ----------
 const hero={x:60,y:FLOOR-48,vx:0,vy:0,w:14,h:44,face:1,hp:100,maxhp:100,atkT:0,atkCd:0,hurtT:0,onGround:true};
-function heroAtk(){return 10+S.level*2+S.wtier*8;}
+function heroAtk(){return 10+S.level*2+S.wtier*8+itemAtk();}
 let enemies=[],drops=[],fx=[],cam=0,msg=null,msgT=0,boss=null,bossGate=false,shakeT=0;
-let gscene='select',sel=0,selCd=0,mapT=0,stageRoot=null,heroModel=null,mixers=[];
+let gscene='select',sel=0,selCd=0,mapT=0,stageRoot=null,heroModel=null,mixers=[],panel=null;
 function shake(n){shakeT=n;}
 // ---------- character wrapper ----------
 function makeChar(model,tint,scale,anim){
@@ -172,6 +190,44 @@ function placeChar(c,x,yPx,face){
   c.g.rotation.y+=d*0.3;
   c.blob.position.set(u,.02,0);
   c.blob.material.opacity=Math.max(0,.4-hPx*U*.35);
+}
+function applyWeaponLook(){
+  if(!heroModel||!heroModel.blade)return;
+  const w=ITEMS[S.equip.weapon]||ITEMS.w_rusty;
+  heroModel.blade.material.color.setHex(w.blade);
+  heroModel.blade.material.emissive=new THREE.Color(w.glow||0x000000);
+  heroModel.tip.material.color.setHex(w.blade);
+  heroModel.tip.material.emissive=new THREE.Color(w.glow||0x000000);
+  heroModel.blade.scale.y=w.len/.62;heroModel.blade.position.y=-.31*w.len/.62;
+  heroModel.tip.position.y=-.65*w.len/.62-0.04;
+}
+function applyArmorLook(){
+  if(!heroModel)return;
+  const a=ITEMS[S.equip.armor]||ITEMS.a_cloth;
+  const base=new THREE.Color(ch().tint);
+  heroModel.g.traverse(n=>{if((n.isMesh||n.isSkinnedMesh)&&n.material&&n.material.color&&n.visible){
+    if(!n.userData.baseCol)n.userData.baseCol=n.material.color.clone();
+    n.material.color.copy(n.userData.baseCol).multiply(new THREE.Color(a.tf,a.tf,a.tf));
+  }});
+}
+// gear drops / chests
+let chests=[];
+function dropItem(x){
+  const pool=Object.keys(ITEMS).filter(k=>!S.inv.includes(k));
+  const id=pool.length&&Math.random()<.7?pool[Math.floor(Math.random()*pool.length)]:null;
+  drops.push({x,y:FLOOR-20,vy:-3,kind:id?'item':'gold',item:id,t:0,
+    m:(function(){const g=new THREE.Group();
+      if(id){const it=ITEMS[id];const c=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.16),new THREE.MeshLambertMaterial({color:it.type==='weapon'?0x7ceaff:it.type==='armor'?0xe0a0ff:0x7cff6b,emissive:0x224422}));g.add(c);}
+      else{const c=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.04,10),new THREE.MeshLambertMaterial({color:0xffd54f}));c.rotation.x=Math.PI/2;g.add(c);}
+      scene.add(g);return g;})()});
+}
+function openChest(chst){
+  if(chst.opened)return;chst.opened=true;
+  const pool=Object.keys(ITEMS).filter(k=>!S.inv.includes(k));
+  const id=pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
+  if(id){S.inv.push(id);msg='FOUND: '+ITEMS[id].name.toUpperCase()+'!';}else{S.gold+=80;msg='+80 GOLD';}
+  msgT=140;shake(4);save();
+  if(chst.mesh){chst.mesh.rotation.x=-.7;}
 }
 // ---------- stage building ----------
 let torches=[];
@@ -215,12 +271,21 @@ function buildStage(i){
   }
   // grand staircase at the entrance (behind the back wall line, mood depth)
   put('stairs_wide',-2.2,0,-1.6,Math.PI/2,0xa89cc8);
+  // treasure chests
+  chests=[];
+  for(let k=0;k<3;k++){
+    const cx=(600+Math.random()*(st.w-1200));
+    const m=put('chest_gold',cx*U,0,1.2,Math.PI);
+    chests.push({x:cx,opened:false,mesh:m});
+  }
   // boss gate markers
   put('pillar_decorated',(st.w-400)*U,0,-1.2,0,0xd8b060);
   put('banner_patternA_red',(st.w-400)*U,3.0,-1.9,0);
   // hero
   heroModel=makeChar(ch().model,ch().tint,1.0,true);
   heroModel.g.traverse(n=>{if(/shield|sword|dagger|axe|bow|staff|arrow|crossbow|quiver|spellbook/i.test(n.name))n.visible=false;});
+  heroModel.g.traverse(n=>{if((n.isMesh||n.isSkinnedMesh)&&n.material)n.material=n.material.clone();});
+  setTimeout(applyArmorLook,0);
   // Nero's red cape (code-built) attached to model root, plus thin sword in right hand
   if(heroModel){
     const capeGeo=new THREE.PlaneGeometry(.55,.85,6,8);
@@ -241,7 +306,8 @@ function buildStage(i){
       sw.add(guard);
       const grip=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.09,6),new THREE.MeshLambertMaterial({color:0x3a2c1a}));
       grip.position.y=.05;sw.add(grip);
-      hand.add(sw);heroModel.sword=sw;
+      hand.add(sw);heroModel.sword=sw;heroModel.blade=blade;heroModel.tip=tip;
+      applyWeaponLook();
     }
   }
 }
@@ -269,7 +335,7 @@ function spawnBoss(){
 }
 function loadStage(i){
   S.stage=i;
-  hero.x=60;hero.y=FLOOR-48;hero.vx=0;hero.vy=0;hero.hp=hero.maxhp=Math.round((100+S.level*15)*ch().hp);hero.hurtT=0;
+  hero.x=60;hero.y=FLOOR-48;hero.vx=0;hero.vy=0;hero.hp=hero.maxhp=Math.round((100+S.level*15)*ch().hp)+itemHp();hero.hurtT=0;
   buildStage(i);
   spawnEnemies(i);
   msg=STAGES[i].name.toUpperCase();msgT=140;cam=0;
@@ -292,8 +358,10 @@ function hitEnemy(e,dmg,dir){
         if(Math.random()<.5){const c=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.04,10),new THREE.MeshLambertMaterial({color:0xffd54f}));c.rotation.x=Math.PI/2;g.add(c);}
         else{const h=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8),new THREE.MeshLambertMaterial({color:0xff4060}));g.add(h);}
         scene.add(g);return g;})()});
+    const ls=itemLifesteal();if(ls>0){hero.hp=Math.min(hero.maxhp,hero.hp+Math.round(ls*hero.maxhp));}
     if(Math.random()<.06&&S.wtier<3){S.wtier++;msg='SWORD UPGRADED!';msgT=120;}
-    if(S.xp>=S.level*60){S.xp=0;S.level++;hero.maxhp=Math.round((100+S.level*15)*ch().hp);hero.hp=hero.maxhp;msg='LEVEL '+S.level+'!';msgT=120;}
+    if(Math.random()<.10)dropItem(e.x);
+    if(S.xp>=S.level*60){S.xp=0;S.level++;hero.maxhp=Math.round((100+S.level*15)*ch().hp)+itemHp();hero.hp=hero.maxhp;msg='LEVEL '+S.level+'!';msgT=120;}
     if(e===boss)bossDefeated();
   }
 }
@@ -359,7 +427,10 @@ function handlePointer(e){
     }
     return;
   }
+  if(gscene==='map'&&panel){panelClick(x,y);return;}
   if(gscene==='map'){
+    if(x>W-92&&y<26){panel='shop';return;}
+    if(x>W-178&&x<=W-92&&y<26){panel='gear';return;}
     NODES.forEach((n,i)=>{
       if(Math.abs(x-n.x)<30&&Math.abs(y-n.y)<26){
         if(n.soon){msg='COMING SOON';msgT=80;}
@@ -378,7 +449,7 @@ function update(){
   const L=keys['ArrowLeft']||keys['a']||BTN.left, R=keys['ArrowRight']||keys['d']||BTN.right;
   const J=keys['ArrowUp']||keys['w']||keys[' ']||BTN.jump;
   const A=keys['z']||keys['x']||keys['j']||BTN.atk;
-  const spd=2.1*ch().spd;
+  const spd=2.1*(ch().spd+itemSpd());
   if(hero.hurtT>0)hero.hurtT--;
   if(hero.atkCd>0)hero.atkCd--;
   if(hero.atkT>0)hero.atkT--;
@@ -461,6 +532,10 @@ function update(){
       if(Math.abs(dx)<(b.w+hero.w)/2&&Math.abs((b.y+b.h/2)-(hero.y+22))<(b.h+hero.h)/2-4&&hero.hurtT<=0)heroHit(b.atk);
     }
   }
+  // chests
+  for(const c of chests){
+    if(!c.opened&&Math.abs(c.x-hero.x)<40&&Math.abs(hero.y-(FLOOR-48))<8)openChest(c);
+  }
   // drops
   for(const d of drops){
     d.t++;d.vy+=.2;d.y+=d.vy;
@@ -468,6 +543,7 @@ function update(){
     if(d.m){d.m.position.set(d.x*U,Math.max(.15,(FLOOR-48-d.y)*U+.2),0);d.m.rotation.y+=.1;}
     if(Math.abs(d.x-(hero.x+7))<16&&Math.abs(d.y-(hero.y+22))<26){
       if(d.kind==='heart'){hero.hp=Math.min(hero.maxhp,hero.hp+18);fx.push({t:'num',x:hero.x,y:hero.y-10,v:'+18',l:36,c:'#7cff6b'});}
+      else if(d.kind==='item'){S.inv.push(d.item);msg='FOUND: '+ITEMS[d.item].name.toUpperCase()+'!';msgT=140;save();}
       else{S.gold+=8;fx.push({t:'num',x:hero.x,y:hero.y-10,v:'+8g',l:36,c:'#ffd54f'});}
       d.t=9999;if(d.m)scene.remove(d.m);
     }
@@ -591,6 +667,58 @@ function drawButtons(){
     ui.globalAlpha=1;
   }
 }
+let shopScroll=0;
+function panelClick(x,y){
+  // list rows: y 60+i*34
+  if(y>238){panel=null;return;}
+  if(y<56||y>232)return;
+  const i=Math.floor((y-58)/34);
+  if(panel==='shop'){
+    const stock=Object.keys(ITEMS).filter(k=>!S.inv.includes(k));
+    const id=stock[i];if(!id)return;
+    const it=ITEMS[id];
+    if(S.gold>=it.price){S.gold-=it.price;S.inv.push(id);msg='BOUGHT: '+it.name.toUpperCase();msgT=100;save();}
+    else{msg='NOT ENOUGH GOLD';msgT=80;}
+  }else if(panel==='gear'){
+    if(i<S.inv.length){
+      const id=S.inv[i],it=ITEMS[id];
+      S.equip[it.type]=S.equip[it.type]===id?null:id;
+      if(it.type!=='relic'&&!S.equip[it.type])S.equip[it.type]=id; // weapon/armor always on
+      applyWeaponLook();applyArmorLook();
+      hero.maxhp=Math.round((100+S.level*15)*ch().hp)+itemHp();hero.hp=Math.min(hero.hp,hero.maxhp);
+      save();
+    }
+  }
+}
+function drawPanel(){
+  ui.fillStyle='rgba(8,6,18,.92)';ui.fillRect(24,30,W-48,208);
+  ui.strokeStyle='#6b5426';ui.lineWidth=2;ui.strokeRect(24,30,W-48,208);
+  if(panel==='shop'){
+    text("GHURAB'S SHOP",W/2,38,12,'#ffd54f','center');
+    text('gold ◆'+S.gold,W-40,40,9,'#ffd54f','right');
+    const stock=Object.keys(ITEMS).filter(k=>!S.inv.includes(k));
+    if(!stock.length)text('Sold out - come back later',W/2,120,10,'#9a90b8','center');
+    stock.slice(0,5).forEach((id,i)=>{
+      const it=ITEMS[id],y=58+i*34;
+      ui.fillStyle=S.gold>=it.price?'#241f38':'#1a1626';ui.fillRect(36,y,W-72,30);
+      text(it.name,44,y+4,10,'#e8e0ff','left');
+      text(it.desc,44,y+18,8,'#9a90b8','left');
+      text('◆'+it.price,W-44,y+10,10,S.gold>=it.price?'#ffd54f':'#7a5050','right');
+    });
+  }else{
+    text('GEAR - tap to equip',W/2,38,12,'#ffd54f','center');
+    const eq=S.equip;
+    text('ATK '+(10+S.level*2+S.wtier*8+itemAtk())+'  HP '+(Math.round((100+S.level*15)*ch().hp)+itemHp())+'  SPD x'+(ch().spd+itemSpd()).toFixed(2),W/2,52,8,'#b0a6c0','center');
+    S.inv.slice(0,5).forEach((id,i)=>{
+      const it=ITEMS[id],y=64+i*32;
+      const on=eq[it.type]===id;
+      ui.fillStyle=on?'#2a3a20':'#241f38';ui.fillRect(36,y,W-72,28);
+      text((on?'[E] ':'')+it.name,44,y+4,10,on?'#7cff6b':'#e8e0ff','left');
+      text(it.type+' · '+it.desc,44,y+17,8,'#9a90b8','left');
+    });
+  }
+  text('tap here to close',W/2,242,8,'#5c5478','center');
+}
 function drawMap(){
   mapT++;if(selCd>0)selCd--;
   const g=ui.createLinearGradient(0,0,0,H);
@@ -643,6 +771,7 @@ addEventListener('keydown',e=>{
     else if(e.key==='z'||e.key==='Enter'||e.key===' '){S.char=CKEYS[csel];save();leaveSelect();gscene='map';selCd=16;}
     return;
   }
+  if(gscene==='map'&&panel){if(e.key==='Escape'||e.key==='z')panel=null;return;}
   if(gscene!=='map'||selCd>0)return;
   if(e.key==='ArrowRight'||e.key==='d'){sel=Math.min(STAGES.length-1,sel+1);selCd=16;}
   else if(e.key==='ArrowLeft'||e.key==='a'){sel=Math.max(0,sel-1);selCd=16;}
