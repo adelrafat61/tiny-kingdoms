@@ -24,9 +24,9 @@ const W=960,H=540,FLOOR=470;
 // ---------- assets ----------
 const IMG={};
 const CHARS={
- nero:{name:'NERO',desc:'the exiled heir - balanced blade',cape:'#b01430',spd:1,hp:1,bats:0},
- hamo:{name:'HAMO',desc:'cursed blood - pale vampire',cape:'#3a2a5c',spd:.94,hp:1.2,bats:2},
- shadow:{name:'SHADOW',desc:'the hooded - swift and deadly',cape:'#1c2230',spd:1.18,hp:.85,bats:0},
+ nero:{name:'NERO',desc:'the exiled heir - balanced blade',cape:'#b01430',spd:1,hp:1,bats:0,sc:1.7},
+ hamo:{name:'HAMO',desc:'cursed blood - pale vampire',cape:'#3a2a5c',spd:.94,hp:1.2,bats:2,sc:1.15},
+ shadow:{name:'SHADOW',desc:'the hooded - swift and deadly',cape:'#1c2230',spd:1.18,hp:.85,bats:0,sc:1.7},
 };
 const SHEETS={};
 for(const c in CHARS){
@@ -58,6 +58,24 @@ Object.assign(SHEETS,{
  nero_Death:{src:'assets/nero2_Death.png',cw:128,ch:64,n:4,fps:8},
  nero_Block:{src:'assets/nero2_Block.png',cw:112,ch:96,n:6,fps:10},
 });
+// Hamo v20: CraftPix 'Converted Vampire' (free freebie license: commercial OK, no attribution)
+Object.assign(SHEETS,{
+ hamo_Idle:{src:'assets/hamo2_Idle.png',cw:128,ch:128,n:5,fps:6},
+ hamo_Run:{src:'assets/hamo2_Run.png',cw:128,ch:128,n:8,fps:14},
+ hamo_Jump:{src:'assets/hamo2_Jump.png',cw:128,ch:128,n:3,fps:8},
+ hamo_Fall:{src:'assets/hamo2_Fall.png',cw:128,ch:128,n:3,fps:8},
+ hamo_Attack:{src:'assets/hamo2_Attack.png',cw:128,ch:128,n:5,fps:20},
+ hamo_Attack2:{src:'assets/hamo2_Attack2.png',cw:128,ch:128,n:4,fps:12},
+ hamo_Hit:{src:'assets/hamo2_Hit.png',cw:128,ch:128,n:1,fps:8},
+ hamo_Roll:{src:'assets/hamo2_Roll.png',cw:128,ch:128,n:3,fps:9},
+ hamo_Block:{src:'assets/hamo2_Block.png',cw:128,ch:128,n:2,fps:8},
+ hamo_Drink:{src:'assets/hamo2_Drink.png',cw:128,ch:128,n:2,fps:3},
+ hamo_Death:{src:'assets/hamo2_Death.png',cw:128,ch:128,n:8,fps:10},
+});
+// select backdrop: CraftPix castle interior bg4 parallax layers
+SHEETS.csel_1={src:'assets/csel_1.png',cw:576,ch:324,n:1,fps:1};
+SHEETS.csel_2={src:'assets/csel_2.png',cw:576,ch:324,n:1,fps:1};
+SHEETS.csel_3={src:'assets/csel_3.png',cw:576,ch:324,n:1,fps:1};
 Object.assign(SHEETS,{
  hound_idle:{src:'assets/hound_idle.png',cw:64,ch:32,n:6,fps:8},
  hound_run:{src:'assets/hound_run.png',cw:67,ch:32,n:5,fps:12},
@@ -533,9 +551,9 @@ function render(){
    ui.beginPath();ui.arc(e.x-cam,e.y-(d.h*d.sc)/2,14*d.sc,0,7);ui.fill();
    ui.globalCompositeOperation='source-over';ui.globalAlpha=1;}}
  // hero (cape behind, bats for Hamo)
- if(S.char!=='nero')drawCape(hero.x-cam,hero.y,ch().cape,hero.face,1.7,0);
+ if(S.char==='shadow')drawCape(hero.x-cam,hero.y,ch().cape,hero.face,1.7,0);
  if(ch().bats)drawBats(hero.x-cam,hero.y);
- if(!(hero.hurtT>0&&tick%8<4)){ui.globalAlpha=hero.hurtT>30?.7:1;draw(hero,1.7,hero.face<0);ui.globalAlpha=1;}
+ if(!(hero.hurtT>0&&tick%8<4)){ui.globalAlpha=hero.hurtT>30?.7:1;draw(hero,ch().sc||1.7,hero.face<0);ui.globalAlpha=1;}
  // Ghurab the gatekeeper spirit (Mist Gate only)
  if(zone===0){stepAnim(ghurab);
  ui.globalAlpha=.92;draw(ghurab,1.6,hero.x<ghurab.x);ui.globalAlpha=1;
@@ -652,25 +670,35 @@ function loop(){update();render();requestAnimationFrame(loop);}
 const selHeroes=[{hero:true,anim:'nero_Idle',frame:0,ft:0,x:0,y:0},{hero:true,anim:'hamo_Idle',frame:0,ft:0,x:0,y:0},{hero:true,anim:'shadow_Idle',frame:0,ft:0,x:0,y:0}];
 function selectLoop(){
  tick++;
- ui.fillStyle='#0a0716';ui.fillRect(0,0,W,H);
- ui.fillStyle='rgba(210,200,255,.10)';ui.beginPath();ui.arc(120,90,70,0,7);ui.fill();
- ui.fillStyle='#ece7ff';ui.beginPath();ui.arc(120,90,44,0,7);ui.fill();
- ui.textAlign='center';ui.fillStyle=GOLDL;ui.font='54px "Pirata One",monospace';
- ui.fillText('CRIMSON ECHO',W/2,88);ui.font='16px "Grenze Gotisch",monospace';ui.fillStyle=BONE;
- ui.fillText('echo of the eternal castle',W/2,114);
- ui.font='11px monospace';ui.fillStyle='#6a6088';ui.fillText('v20.0 - crimson echo',W/2,132);
+ for(let i=0;i<3;i++){const im=IMG['csel_'+(i+1)];if(!im||!im.complete)continue;
+  const off=-((tick*(0.12+i*0.22))%960);
+  for(let x=off-960;x<W+960;x+=960)ui.drawImage(im,Math.round(x),0,960,540);}
+ ui.globalAlpha=.06;ui.fillStyle='#cfd8ff';
+ for(let i=0;i<3;i++){const fx=W+200-((tick*(.5+i*.23)+i*560)%(W+400));ui.beginPath();ui.ellipse(fx,140+i*150,190,56,0,0,7);ui.fill();}
+ ui.globalAlpha=1;
+ const vg=ui.createRadialGradient(W/2,H/2,180,W/2,H/2,640);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(2,0,10,.78)');
+ ui.fillStyle=vg;ui.fillRect(0,0,W,H);
+ ui.textAlign='center';ui.fillStyle=GOLDL;ui.font='50px "Pirata One",monospace';
+ ui.fillText('CRIMSON ECHO',W/2,64);
+ ui.strokeStyle=GOLD;ui.lineWidth=1;ui.beginPath();ui.moveTo(W/2-190,78);ui.lineTo(W/2+190,78);ui.stroke();
+ ui.fillStyle=GOLD;ui.beginPath();ui.moveTo(W/2,73);ui.lineTo(W/2+5,78);ui.lineTo(W/2,83);ui.lineTo(W/2-5,78);ui.closePath();ui.fill();
+ ui.font='15px "Grenze Gotisch",monospace';ui.fillStyle=BONE;ui.fillText('echo of the eternal castle',W/2,98);
+ ui.font='10px monospace';ui.fillStyle='#6a6088';ui.fillText('v20.0',W/2,114);
  SEL_KEYS.forEach((k,i)=>{
-  const cx=W/2+(i-1)*300,cy=420;
+  const cx=W/2+(i-1)*300,cy=452,sel=i===selIdx;
+  const sg=ui.createRadialGradient(cx,cy-10,10,cx,cy-10,150);
+  sg.addColorStop(0,sel?'rgba(255,214,106,.30)':'rgba(120,140,220,.10)');sg.addColorStop(1,'rgba(0,0,0,0)');
+  ui.fillStyle=sg;ui.fillRect(cx-160,cy-170,320,190);
   const h=selHeroes[i];h.x=cx;h.y=cy;stepAnim(h);
-  if(k!=='nero')drawCape(cx,cy,CHARS[k].cape,1,2.6,0);
-  draw(h,2.6,false);
-  if(CHARS[k].bats)drawBats(cx,cy);
-  ui.font='24px "Pirata One",monospace';ui.fillStyle=i===selIdx?GOLDL:'#6a6284';
-  ui.fillText(CHARS[k].name,cx,cy+42);
-  ui.font='12px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText(CHARS[k].desc,cx,cy+62);
-  gArch(cx,cy-238,180,246,i===selIdx?GOLDL:'#453e60',i===selIdx?3:2);
+  ui.globalAlpha=sel?1:.5;draw(h,k==='hamo'?1.5:2.15,false);ui.globalAlpha=1;
+  if(CHARS[k].bats)drawBats(cx,cy-60);
+  gPanel(cx-122,462,244,60);
+  ui.font='20px "Pirata One",monospace';ui.fillStyle=sel?GOLDL:'#6a6284';ui.fillText(CHARS[k].name,cx,484);
+  ui.font='11px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText(CHARS[k].desc,cx,500);
+  ui.fillStyle=sel?BONE:'#6a6284';ui.fillText('HP x'+CHARS[k].hp+'  ·  SPD x'+CHARS[k].spd+(CHARS[k].bats?'  ·  bats':''),cx,516);
  });
- ui.fillStyle=DIM;ui.fillText('◀ ▶ or tap a hero to choose   ·   tap again / X to enter',W/2,H-40);
+ ui.font='13px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.textAlign='center';
+ ui.fillText('◀ ▶ or tap a hero to choose   ·   tap again / X to enter',W/2,H-12);
  const L=keys['arrowleft']||keys['a']||touchL,R=keys['arrowright']||keys['d']||touchR,Ok=keys['z']||keys[' ']||touchA;
  if(selCd>0)selCd--;if(selTapT>0)selTapT--;
  if(selCd<=0){if(L){selIdx=(selIdx+2)%3;selCd=16;}else if(R){selIdx=(selIdx+1)%3;selCd=16;}
