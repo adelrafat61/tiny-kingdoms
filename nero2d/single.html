@@ -595,7 +595,7 @@ function placeExtras(){
   for(let k=0;k<2;k++){let x=Math.round(Z.w*(k?0.72:0.34)/10)*10;for(let t=0;t<30;t++){if(!Z.plats||!Z.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+300))break;x+=100;}Z.lore.push({x,t:(zi<MAIN?LORE0:LORE_B)[zi<MAIN?zi:zi-MAIN][k],id:'l'+zi+'_'+k});}
   {let x=Math.round(Z.w*0.52/10)*10;for(let t=0;t<40;t++){if(!Z.plats||!Z.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+300))break;x+=100;}Z.shrines.push({x,used:0});}
   {let x=Math.round(Z.w*0.44/10)*10;for(let t=0;t<40;t++){if(!Z.plats||!Z.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+320)&&Math.abs(x-Z.shrines[0].x)>260)break;x+=100;}Z.altars=[{x,state:0}];}
-  Z.ways=[{x:zi===0?520:320,id:'w'+zi+'a'},{x:Z.w-(zi===0?1400:620),id:'w'+zi+'b'}];
+  Z.ways=[{x:zi===0?520:320,id:'w'+zi+'a'},{x:Z.w-(zi===0?1400:(zi>=MAIN?2200:620)),id:'w'+zi+'b'}];
   if(zi>=1){let x=Math.round(Z.w*0.63/10)*10;for(let t=0;t<40;t++){if(!Z.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+360)&&Math.abs(x-Z.shrines[0].x)>400&&Math.abs(x-Z.altars[0].x)>400)break;x+=100;}
    const SKY=['w_moon','a_oath','w_fang','w_crimson'];
    Z.plats.push({x,y:FLOOR-235,w:220,gate:'dj'});Z.chests.push({x:x+10,y:FLOOR-235,open:0,loot:SKY[zi%SKY.length]});}
