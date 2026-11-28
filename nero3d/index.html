@@ -71,7 +71,7 @@ const torchPool=[]; for(let i=0;i<3;i++){const p=new THREE.PointLight(0xff9540,1
   scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xcfd0ff,size:0.14,fog:false})));
 })();
 // ---------- model loading ----------
-const MODELS=['Knight','Rogue_Hooded','Barbarian','Skeleton_Minion','Skeleton_Warrior','Skeleton_Rogue','bat','wolf','ghost',
+const MODELS=['Knight','Rogue_Hooded','Barbarian','Mage','Skeleton_Minion','Skeleton_Warrior','Skeleton_Rogue','bat','wolf','ghost',
  'floor_tile_large','wall','wall_archedwindow_open','wall_archedwindow_gated','pillar_decorated','stairs_wide','torch_lit','candle_triple','banner_patternA_red','chest_gold','barrel_large','wall_broken','floor_tile_small_broken_A'];
 const LIB={},CLIPS={};
 const loader=new THREE.GLTFLoader();
@@ -128,7 +128,7 @@ setInterval(save,5000);
 // ---------- playable trio ----------
 const CHARS={
  nero:{name:'NERO',model:'Barbarian',tint:0x8a7a70,spd:1,hp:1,desc:'The exiled heir - balanced blade'},
- hamo:{name:'HAMO',model:'Knight',tint:0xb8bcc8,spd:.85,hp:1.35,desc:'Heavy armor - slow, mighty'},
+ hamo:{name:'HAMO',model:'Mage',tint:0x8a8aa0,spd:.95,hp:1.15,desc:'Cursed blood - vampire lord'},
  shadow:{name:'SHADOW',model:'Rogue_Hooded',tint:0x8a92b4,spd:1.18,hp:.85,desc:'Hooded - swift and deadly'},
 };
 const CKEYS=['nero','hamo','shadow'];
