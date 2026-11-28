@@ -129,7 +129,7 @@ setInterval(save,5000);
 const hero={x:60,y:FLOOR-48,vx:0,vy:0,w:14,h:44,face:1,hp:100,maxhp:100,atkT:0,atkCd:0,hurtT:0,onGround:true};
 function heroAtk(){return 10+S.level*2+S.wtier*8;}
 let enemies=[],drops=[],fx=[],cam=0,msg=null,msgT=0,boss=null,bossGate=false,shakeT=0;
-let scene='map',sel=0,selCd=0,mapT=0,stageRoot=null,heroModel=null,mixers=[];
+let gscene='map',sel=0,selCd=0,mapT=0,stageRoot=null,heroModel=null,mixers=[];
 function shake(n){shakeT=n;}
 // ---------- character wrapper ----------
 function makeChar(model,tint,scale,anim){
@@ -291,8 +291,8 @@ function hitEnemy(e,dmg,dir){
 function bossDefeated(){
   shake(10);S.gold+=150;S.xp+=120;
   if(S.stage>=S.unlocked&&S.unlocked<STAGES.length-1)S.unlocked++;
-  if(S.stage<STAGES.length-1){msg='STAGE CLEAR! '+STAGES[S.stage+1].name.toUpperCase()+' UNSEALED';msgT=200;setTimeout(()=>{scene='map';sel=S.unlocked;},2600);}
-  else{msg='THE CASTLE IS YOURS, NERO!';msgT=400;setTimeout(()=>{scene='map';},4000);}
+  if(S.stage<STAGES.length-1){msg='STAGE CLEAR! '+STAGES[S.stage+1].name.toUpperCase()+' UNSEALED';msgT=200;setTimeout(()=>{gscene='map';sel=S.unlocked;},2600);}
+  else{msg='THE CASTLE IS YOURS, NERO!';msgT=400;setTimeout(()=>{gscene='map';},4000);}
   boss=null;save();
 }
 function heroHit(dmg,label){
@@ -328,11 +328,11 @@ const NODES=[
 function handlePointer(e){
   const r=uic.getBoundingClientRect();
   const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
-  if(scene==='map'){
+  if(gscene==='map'){
     NODES.forEach((n,i)=>{
       if(Math.abs(x-n.x)<30&&Math.abs(y-n.y)<26){
         if(n.soon){msg='COMING SOON';msgT=80;}
-        else if(i<=S.unlocked){sel=i;loadStage(i);scene='game';}
+        else if(i<=S.unlocked){sel=i;loadStage(i);gscene='game';}
         else{msg='SEALED - DEFEAT THE PREVIOUS GUARDIAN';msgT=100;}
       }
     });
@@ -454,7 +454,7 @@ let fpsN=0,fpsT=0,degraded=false;
 function render(){
   const dt=Math.min(.05,clock.getDelta());
   for(const m of mixers)m.update(dt);
-  if(scene==='game'){
+  if(gscene==='game'){
     update();
     const st=STAGES[S.stage];
     // camera follows hero
@@ -491,7 +491,7 @@ function rrect(x,y,w,h,r,fill,stroke,lw){
 }
 function drawUI(){
   ui.clearRect(0,0,W,H);
-  if(scene==='map'){drawMap();return;}
+  if(gscene==='map'){drawMap();return;}
   const st=STAGES[S.stage];
   // fx
   for(const f of fx){
@@ -585,10 +585,10 @@ function drawMap(){
 }
 // map keyboard
 addEventListener('keydown',e=>{
-  if(scene!=='map'||selCd>0)return;
+  if(gscene!=='map'||selCd>0)return;
   if(e.key==='ArrowRight'||e.key==='d'){sel=Math.min(STAGES.length-1,sel+1);selCd=16;}
   else if(e.key==='ArrowLeft'||e.key==='a'){sel=Math.max(0,sel-1);selCd=16;}
-  else if(e.key==='z'||e.key==='Enter'||e.key===' '){if(sel<=S.unlocked){loadStage(sel);scene='game';}selCd=16;}
+  else if(e.key==='z'||e.key==='Enter'||e.key===' '){if(sel<=S.unlocked){loadStage(sel);gscene='game';}selCd=16;}
 });
 // map scene needs a backdrop render too: render last stage or sky only
 loadAll(()=>{
