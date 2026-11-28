@@ -1469,7 +1469,7 @@ function render(){
  // hero (cape behind, bats for Hamo)
  if(S.char==='shadow')drawCape(hero.x-cam,hero.y,ch().cape,hero.face,1.7,0);
  {const wi=(ITEMS[S.equip.weapon]||{}).icon;
-  if(wi&&IMG[wi]&&IMG[wi].complete&&!hero.dead){ // equipped weapon HELD IN HAND; swings with attack frames
+  if(wi&&IMG[wi]&&IMG[wi].complete&&!hero.dead&&(S.char!=='nero'||hero.atkT>0||hero.spT>0)){ // equipped weapon HELD IN HAND; swings with attack frames
    const ws=1+itemAtk()/60; // heavier weapons read bigger
    let hx=hero.x-cam+hero.face*21,hy=hero.y-54,ang=hero.face*0.55; // idle carry: low guard
    if(hero.anim.includes('Run')){hy+=Math.sin(tick*.3)*3;ang=hero.face*0.8;}
@@ -1482,7 +1482,7 @@ function render(){
   if(wt2){ui.globalCompositeOperation='lighter';ui.globalAlpha=.13;ui.fillStyle=wt2;
    ui.beginPath();ui.ellipse(hero.x-cam,hero.y-58,42,58,0,0,7);ui.fill();
    ui.globalCompositeOperation='source-over';ui.globalAlpha=1;}}
- if(!(hero.hurtT>0&&tick%8<4)){ui.globalAlpha=(hero.hurtT>30?.7:1)*(hero.y>FLOOR+20&&groundY(hero.x)===Infinity?Math.max(0,1-(hero.y-FLOOR-20)/130):1);draw(hero,ch().sc||1.7,hero.face<0);ui.globalAlpha=1;}
+ {ui.globalAlpha=(hero.hurtT>0&&tick%8<4?.45:hero.hurtT>30?.8:1)*(hero.y>FLOOR+20&&groundY(hero.x)===Infinity?Math.max(0,1-(hero.y-FLOOR-20)/130):1);draw(hero,ch().sc||1.7,hero.face<0);ui.globalAlpha=1;}
  // Ghurab the gatekeeper spirit (Mist Gate only)
  if(zone===0&&!inSub){ghurab.y=groundY(ghurab.x)===Infinity?FLOOR:groundY(ghurab.x);stepAnim(ghurab);
  ui.globalAlpha=.92;draw(ghurab,1.6,hero.x<ghurab.x);ui.globalAlpha=1;
