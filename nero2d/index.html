@@ -40,6 +40,20 @@ for(const c in CHARS){
  SHEETS[P+'_Drink']={src:`assets/${c}_Drink.png`,cw:120,ch:80,n:3,fps:6};
  SHEETS[P+'_Death']={src:`assets/${c}_Death.png`,cw:120,ch:80,n:10,fps:10};
 }
+// Nero v19 look: szadiart soulslike knight + Mattz Art block (free, commercial-use licensed)
+Object.assign(SHEETS,{
+ nero_Idle:{src:'assets/nero2_Idle.png',cw:64,ch:47,n:16,fps:10},
+ nero_Run:{src:'assets/nero2_Run.png',cw:64,ch:46,n:16,fps:18},
+ nero_Jump:{src:'assets/nero2_Jump.png',cw:64,ch:44,n:3,fps:8},
+ nero_Fall:{src:'assets/nero2_Fall.png',cw:64,ch:44,n:3,fps:8},
+ nero_Attack:{src:'assets/nero2_Attack.png',cw:64,ch:47,n:8,fps:30},
+ nero_Attack2:{src:'assets/nero2_Attack2.png',cw:64,ch:44,n:8,fps:24},
+ nero_Hit:{src:'assets/nero2_Hit.png',cw:64,ch:45,n:6,fps:12},
+ nero_Roll:{src:'assets/nero2_Roll.png',cw:64,ch:31,n:8,fps:24},
+ nero_Drink:{src:'assets/nero2_Drink.png',cw:64,ch:44,n:24,fps:30},
+ nero_Death:{src:'assets/nero2_Death.png',cw:64,ch:43,n:8,fps:10},
+ nero_Block:{src:'assets/nero2_Block.png',cw:48,ch:36,n:6,fps:10},
+});
 Object.assign(SHEETS,{
  hound_idle:{src:'assets/hound_idle.png',cw:64,ch:32,n:6,fps:8},
  hound_run:{src:'assets/hound_run.png',cw:67,ch:32,n:5,fps:12},
