@@ -29,6 +29,8 @@ const SHEETS={
  knight_Hit:{src:'assets/knight_Hit.png',cw:120,ch:80,n:1,fps:8},
  knight_Roll:{src:'assets/knight_Roll.png',cw:120,ch:80,n:12,fps:20},
  knight_Crouch:{src:'assets/knight_Crouch.png',cw:120,ch:80,n:1,fps:8},
+ knight_Block:{src:'assets/knight_Block.png',cw:120,ch:80,n:2,fps:6},
+ knight_Drink:{src:'assets/knight_Drink.png',cw:120,ch:80,n:3,fps:6},
  knight_Death:{src:'assets/knight_Death.png',cw:120,ch:80,n:10,fps:10},
  hound_idle:{src:'assets/hound_idle.png',cw:64,ch:32,n:6,fps:8},
  hound_run:{src:'assets/hound_run.png',cw:67,ch:32,n:5,fps:12},
@@ -82,7 +84,7 @@ const ZONES=[
   chests:[{x:1200,open:0,loot:'w_crimson'}]},
 ];
 let zone=S.zone||0;let STAGE=ZONES[zone];let fade=0;
-const hero={x:S.x||120,y:FLOOR,vx:0,vy:0,face:1,hp:100,maxhp:100,anim:'knight_Idle',frame:0,ft:0,onGround:true,atkT:0,atkCd:0,combo:0,hurtT:0,dead:0,block:false,rollT:0,potionCd:0};
+const hero={x:S.x||120,y:FLOOR,vx:0,vy:0,face:1,hp:100,maxhp:100,anim:'knight_Idle',frame:0,ft:0,onGround:true,atkT:0,atkCd:0,combo:0,hurtT:0,dead:0,block:false,rollT:0,potionCd:0,drinkT:0};
 let enemies=[],fx=[],projs=[],cam=0,msg=null,msgT=0,shakeT=0,stopT=0,tick=0,panel=null;
 const ghurab={x:340,y:FLOOR,anim:'ghost',frame:0,ft:0};
 let chests=[];
@@ -192,9 +194,11 @@ function update(){
   const SH=keys['k']||touchSH,DG=keys['l']||keys['shift']||touchDG,PT=keys['p']||touchPT;
   const spd=(4.2+itemSpd());
   // potion
-  if(PT&&S.potions>0&&hero.potionCd<=0&&hero.hp<hero.maxhp){S.potions--;hero.potionCd=40;
-   hero.hp=Math.min(hero.maxhp,hero.hp+45);fx.push({t:'num',x:hero.x,y:hero.y-100,v:'+45',l:44,c:'#7cff6b'});save();}
+  if(PT&&S.potions>0&&hero.potionCd<=0&&hero.drinkT<=0&&hero.hp<hero.maxhp){S.potions--;hero.potionCd=60;hero.drinkT=42;setAnim(hero,'knight_Drink');save();}
   if(hero.potionCd>0)hero.potionCd--;
+  if(hero.drinkT>0){hero.drinkT--;hero.vx=0;
+   if(hero.drinkT===12){hero.hp=Math.min(hero.maxhp,hero.hp+45);
+    fx.push({t:'num',x:hero.x,y:hero.y-100,v:'+45',l:44,c:'#7cff6b'});}}
   // interact (Up / arrow-up) near Ghurab or a chest
   if(UP&&!panel){
    if(zone===0&&Math.abs(hero.x-ghurab.x)<70){panel='shop';}
@@ -208,7 +212,7 @@ function update(){
   // block
   hero.block=SH&&hero.onGround&&hero.atkT<=0&&hero.rollT<=0;
   if(hero.rollT>0){hero.rollT--;hero.vx=hero.face*7.5;}
-  else if(hero.block){hero.vx=0;}
+  else if(hero.block||hero.drinkT>0){hero.vx=0;}
   else if(hero.atkT<=0){
    if(L){hero.vx=-spd;hero.face=-1;}else if(R){hero.vx=spd;hero.face=1;}else hero.vx=0;
    if(J&&hero.onGround){hero.vy=-15.5;hero.onGround=false;}
@@ -232,7 +236,8 @@ function update(){
   else if(hero.rollT>0)setAnim(hero,'knight_Roll');
   else if(hero.atkT<=0){
    if(!hero.onGround)setAnim(hero,hero.vy<0?'knight_Jump':'knight_Fall');
-   else if(hero.block)setAnim(hero,'knight_Crouch');
+   else if(hero.drinkT>0)setAnim(hero,'knight_Drink');
+   else if(hero.block)setAnim(hero,'knight_Block');
    else if(hero.vx!==0)setAnim(hero,'knight_Run');else setAnim(hero,'knight_Idle');
   }
  }
