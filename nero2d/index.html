@@ -316,10 +316,20 @@ function sfx(k){if(!AC)return;const t=AC.currentTime;
 addEventListener('pointerdown',()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();});
 addEventListener('keydown',()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();});
 addEventListener('touchstart',()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();},{passive:true});
+
+function tv(nk,bk,f){SHEETS[nk]=Object.assign({},SHEETS[bk],{tint:f});}
+tv('b6_idle','nightmare','hue-rotate(150deg) saturate(1.4)');tv('b6_run','nightmare_run','hue-rotate(150deg) saturate(1.4)');
+tv('b7_idle','demon_idle','hue-rotate(-35deg) saturate(2.2) brightness(1.1)');tv('b7_run','demon_attack','hue-rotate(-35deg) saturate(2.2) brightness(1.1)');
+tv('b8_idle','tyraboss_idle','hue-rotate(190deg) saturate(1.6)');tv('b8_run','tyraboss_atk','hue-rotate(190deg) saturate(1.6)');
+tv('b9_idle','demon_idle','hue-rotate(-75deg) saturate(2.6) brightness(.8) contrast(1.3)');tv('b9_run','demon_attack','hue-rotate(-75deg) saturate(2.6) brightness(.8) contrast(1.3)');
+for(const [pf,f] of [['wk2','hue-rotate(150deg) saturate(1.5)'],['cs2','hue-rotate(190deg) saturate(1.3)']]){const b=pf==='wk2'?'war':'countess';for(const a of ['idle','run','attack','dead'])if(SHEETS[b+'_'+a])tv(pf+'_'+a,b+'_'+a,f);}
+tv('gh2','ghost','hue-rotate(110deg) saturate(1.5)');tv('gh2_shriek','ghost_shriek','hue-rotate(110deg) saturate(1.5)');
+tv('ty2_idle','tyra_idle','hue-rotate(185deg) saturate(1.3)');tv('ty2_atk','tyra_atk','hue-rotate(185deg) saturate(1.3)');
+tv('sp2_idle','spider_idle','hue-rotate(280deg) saturate(1.6)');tv('sp2_atk','spider_atk','hue-rotate(280deg) saturate(1.6)');
 for(const _k in SHEETS){if(SHEETS[_k].src&&IMGDATA[SHEETS[_k].src])SHEETS[_k].src=IMGDATA[SHEETS[_k].src];}
 let loaded=0,started=false;const total=Object.keys(SHEETS).length;
 setTimeout(()=>{if(!started){loaded=total;start();}},4000);
-for(const k in SHEETS){const im=new Image();im.onload=()=>{loaded++;if(loaded>=total)start();};im.onerror=()=>{loaded++;if(loaded>=total)start();};im.src=SHEETS[k].src;IMG[k]=im;}
+for(const k in SHEETS){const im=new Image();im.onload=()=>{const sh=SHEETS[k];if(sh.tint){const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const cx=cv.getContext('2d');cx.filter=sh.tint;cx.drawImage(im,0,0);cv.complete=true;IMG[k]=cv;}loaded++;if(loaded>=total)start();};im.onerror=()=>{loaded++;if(loaded>=total)start();};im.src=SHEETS[k].src;IMG[k]=im;}
 // ---------- state ----------
 const SAVE_KEY='nero2d_save';
 let S={char:null,gold:0,level:1,xp:0,potions:1,inv:[],equip:{weapon:'w_worn',armor:null,relic:null},x:120,zone:0,mat:{stone:0,ore:0},placed:{}};
@@ -434,10 +444,10 @@ const ZONES=[
   walls:[{x:4300,hp:3,loot:'gold_big'},{x:9800,hp:3,loot:'gold_big'},{x:13600,hp:3,loot:'gold_big'}],
   ores:[[1300,'stone'],[2800,'ore'],[4700,'stone'],[6600,'ore'],[8400,'stone'],[10200,'stone'],[12000,'ore'],[13300,'stone']],
   terra:mkTerra(16000,[{x0:900,x1:1800,y:446},{x0:2600,x1:3500,y:438},{x0:5200,x1:6100,y:450},{x0:7000,x1:7900,y:440},{x0:8700,x1:9500,y:448},{x0:11100,x1:12000,y:438},{x0:12600,x1:13400,y:446},{pit:true,x0:2200,x1:2290},{pit:true,x0:6400,x1:6490},{pit:true,x0:10000,x1:10090},{pit:true,x0:12300,x1:12390},{pit:true,x0:14100,x1:14190}])},
- mkZoneAuto('DROWNED ORGAN HALL',17600,['ghost','countess','eye','archer','spear','vgirl','skull','warrior'],'boss6','#10202c','#1a3244',['p_heal','a_oath','p_heal'],3),
- mkZoneAuto('BONE FORGE',19200,['skull','warrior','tyra','spear','hound','warrior','spider','archer','tyra'],'boss7','#2a1410','#40201a',['p_heal','w_crimson','p_heal'],3),
- mkZoneAuto('HOLLOW SPIRE',20800,['bat','countess','eye','spider','ghost','tyra','archer','vgirl','skull','warrior'],'boss8','#141a30','#202a48',['p_heal','a_oath','p_heal'],4),
- mkZoneAuto('THRONE OF MALCHOR',22400,['warrior','countess','tyra','spear','ghost','vgirl','archer','skull','tyra','warrior','eye'],'boss9','#2a0c14','#3e1420',['p_heal','p_heal','gold_big'],4),
+ mkZoneAuto('DROWNED ORGAN HALL',17600,['gh2','cs2','eye','archer','spear','vgirl','sp2','wk2'],'boss6','#10202c','#1a3244',['p_heal','a_oath','p_heal'],3),
+ mkZoneAuto('BONE FORGE',19200,['skull','wk2','ty2','spear','hound','wk2','sp2','archer','ty2'],'boss7','#2a1410','#40201a',['p_heal','w_crimson','p_heal'],3),
+ mkZoneAuto('HOLLOW SPIRE',20800,['bat','cs2','eye','sp2','gh2','ty2','archer','vgirl','skull','wk2'],'boss8','#141a30','#202a48',['p_heal','a_oath','p_heal'],4),
+ mkZoneAuto('THRONE OF MALCHOR',22400,['wk2','cs2','ty2','spear','gh2','vgirl','archer','skull','ty2','wk2','eye'],'boss9','#2a0c14','#3e1420',['p_heal','p_heal','gold_big'],4),
 ];
 const SUBS={
  z0_crypt:{name:'FORGOTTEN CRYPT',w:2800,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#08060f',tint:'rgba(10,10,30,.55)',floor:'#191526',floorEdge:'#241f38',
@@ -545,17 +555,23 @@ const ETYPES={
  spider:{idle:'spider_idle',run:'spider_idle',attack:'spider_atk',hp:22,atk:8,spd:2.3,w:56,h:36,xp:16,gold:7,sc:1.15},
  boss4:{idle:'tyraboss_idle',run:'tyraboss_atk',hp:560,atk:20,spd:1.0,w:150,h:110,xp:700,gold:420,sc:3.2,boss:true,name:'HOUND-KING OF THE CLOISTER',ph:['THE HOUND-KING ROARS - BONES RATTLE','THE HOUND-KING ENRAGES - THE PACK COMES']},
  boss5:{idle:'nightmare',run:'nightmare_run',hp:700,atk:22,spd:1.2,w:110,h:80,xp:900,gold:520,sc:3.0,boss:true,name:'ARCHIVIST OF ASH',ph:['THE ARCHIVIST TURNS A PAGE - THE FLOOR BURNS','THE ARCHIVIST UNBINDS THE STACKS - ASH RISES']},
- boss6:{idle:'nightmare',run:'nightmare_run',hp:850,atk:24,spd:1.3,w:110,h:80,xp:1100,gold:600,sc:3.4,boss:true,name:'CANTOR OF THE DROWNED ORGAN',ph:['THE CANTOR SINGS - THE WATER RISES','THE CANTOR HOLDS THE LAST NOTE - THE CHOIR WAKES']},
- boss7:{idle:'demon_idle',run:'demon_attack',hp:1000,atk:26,spd:1.0,w:120,h:130,xp:1300,gold:700,sc:1.5,boss:true,name:'FORGEMASTER OF BONE',ph:['THE FORGE ROARS - SPARKS EVERYWHERE','THE FORGEMASTER HAMMERS THE ANVIL - THE DEAD RISE']},
- boss8:{idle:'tyraboss_idle',run:'tyraboss_atk',hp:1150,atk:28,spd:1.5,w:150,h:110,xp:1500,gold:800,sc:3.8,boss:true,name:'SPIREKEEPER',ph:['THE SPIREKEEPER SHRIEKS - THE TOWER SHAKES','THE SPIREKEEPER SWARMS - WINGS IN THE DARK']},
- boss9:{idle:'demon_idle',run:'demon_attack',hp:1800,atk:32,spd:1.1,w:120,h:130,xp:4000,gold:2000,sc:2.0,boss:true,name:'MALCHOR, THE CRIMSON ECHO',ph:['MALCHOR RISES - THE THRONE BLEEDS','MALCHOR CALLS HIS COURT - THE ECHO IS ANGRY']},
+ wk2:{idle:'wk2_idle',run:'wk2_run',attack:'wk2_attack',death:'wk2_dead',hp:74,atk:18,spd:1.7,w:46,h:88,xp:44,gold:24,sc:1.0,name:'CRIMSON KNIGHT'},
+ cs2:{idle:'cs2_idle',run:'cs2_run',attack:'cs2_attack',death:'cs2_dead',hp:44,atk:14,spd:.9,w:44,h:84,xp:38,gold:20,sc:1.0,fly:true,shoots:true,name:'ICE COUNTESS'},
+ gh2:{idle:'gh2',run:'gh2',attack:'gh2_shriek',hp:34,atk:11,spd:.7,w:48,h:56,xp:26,gold:10,sc:1.5,fly:true,name:'WILL-O-WISP'},
+ ty2:{idle:'ty2_idle',run:'ty2_idle',attack:'ty2_atk',hp:90,atk:17,spd:1.9,w:84,h:62,xp:50,gold:26,sc:1.7,name:'ASH TYRA'},
+ sp2:{idle:'sp2_idle',run:'sp2_idle',attack:'sp2_atk',hp:34,atk:11,spd:2.5,w:56,h:36,xp:24,gold:10,sc:1.15,name:'VENOM SPIDER'},
+ boss6:{idle:'b6_idle',run:'b6_run',hp:850,atk:24,spd:1.3,w:110,h:80,xp:1100,gold:600,sc:3.4,boss:true,name:'CANTOR OF THE DROWNED ORGAN',ph:['THE CANTOR SINGS - THE WATER RISES','THE CANTOR HOLDS THE LAST NOTE - THE CHOIR WAKES']},
+ boss7:{idle:'b7_idle',run:'b7_run',hp:1000,atk:26,spd:1.0,w:120,h:130,xp:1300,gold:700,sc:1.5,boss:true,name:'FORGEMASTER OF BONE',ph:['THE FORGE ROARS - SPARKS EVERYWHERE','THE FORGEMASTER HAMMERS THE ANVIL - THE DEAD RISE']},
+ boss8:{idle:'b8_idle',run:'b8_run',hp:1150,atk:28,spd:1.5,w:150,h:110,xp:1500,gold:800,sc:3.8,boss:true,name:'SPIREKEEPER',ph:['THE SPIREKEEPER SHRIEKS - THE TOWER SHAKES','THE SPIREKEEPER SWARMS - WINGS IN THE DARK']},
+ boss9:{idle:'b9_idle',run:'b9_run',hp:1800,atk:32,spd:1.1,w:120,h:130,xp:4000,gold:2000,sc:2.5,boss:true,name:'MALCHOR, THE CRIMSON ECHO',ph:['MALCHOR RISES - THE THRONE BLEEDS','MALCHOR CALLS HIS COURT - THE ECHO IS ANGRY']},
  boss3:{idle:'demon_idle',run:'demon_attack',hp:430,atk:18,spd:.9,w:120,h:130,xp:520,gold:320,sc:1.15,boss:true,name:'WARDEN OF THE THRESHOLD',ph:['THE WARDEN STIRS - THE THRESHOLD SHAKES','THE WARDEN ENRAGES']},
 };
 const LORE=[["Mist Gate: 'They called it the Crimson Echo. A voice that answers the dead.'", "Mist Gate: 'Ghurab keeps the gate. He remembers who walked in. Few walked out.'"], ["Vestibule: 'The Bishop turned himself to stone to stop listening.'", "Vestibule: 'Every pew is carved with one word: ANSWER.'"], ["Glass Garden: 'The Lady grew roses from the screams. They never wilt.'", "Glass Garden: 'Do not drink from the fountain. It drinks back.'"], ["Sanctum: 'The Warden was a man once. He swore to keep the door shut.'", "Sanctum: 'Behind the threshold, the echo grows louder with each step.'"], ["Cloister: 'The hounds were the choir's pets. The monks fed them bad news.'", "Cloister: 'A monk's last note: Malchor does not want a throne. He wants a listener.'"], ["Library: 'Every book here ends mid-sentence. The Archivist ate the endings.'", "Library: 'Ash on the shelves is old ink. It still whispers if you blow on it.'"], ["Organ Hall: 'The Cantor sings the dead's names. Hear yours and you stay.'", "Organ Hall: 'The pipes are bones. The wind is a drowned prayer.'"], ["Bone Forge: 'Malchor's armor was beaten from the Forgemaster's own ribs.'", "Bone Forge: 'The anvil rings once for every soul the echo takes.'"], ["Spire: 'The Spirekeeper climbed to escape the voice. The voice climbed faster.'", "Spire: 'From up here you can see the throne. It is lit from inside.'"], ["Throne: 'Malchor: I only wanted someone to answer me.'", "Throne: 'The echo was never evil. It was lonely. It is still dangerous.'"]];
 function initStructures(){
  for(let zi=0;zi<ZONES.length;zi++){const Z=ZONES[zi];Z.lore=[];Z.shrines=[];
   for(let k=0;k<2;k++){let x=Math.round(Z.w*(k?0.72:0.34)/10)*10;for(let t=0;t<30;t++){if(!Z.plats||!Z.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+300))break;x+=100;}Z.lore.push({x,t:LORE[zi][k],id:'l'+zi+'_'+k});}
-  {let x=Math.round(Z.w*0.52/10)*10;for(let t=0;t<40;t++){if(!Z.plats||!Z.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+300))break;x+=100;}Z.shrines.push({x,used:0});}}
+  {let x=Math.round(Z.w*0.52/10)*10;for(let t=0;t<40;t++){if(!Z.plats||!Z.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+300))break;x+=100;}Z.shrines.push({x,used:0});}
+  {let x=Math.round(Z.w*0.44/10)*10;for(let t=0;t<40;t++){if(!Z.plats||!Z.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+320)&&Math.abs(x-Z.shrines[0].x)>260)break;x+=100;}Z.altars=[{x,state:0}];}}
 
 addStructures(ZONES[0],[{type:'hall',x:2700,rw:520,loot:'p_heal'},{type:'zig',x:6600,top:260,loot:'gold_big'}]);
 addStructures(ZONES[1],[{type:'zig',x:2500,top:240},{type:'hall',x:5000,rw:560,guard:'spear'},{type:'hall',x:8700,rw:520}]);
@@ -853,6 +869,10 @@ function update(){
    if(zone===0&&!inSub&&Math.abs(hero.x-ghurab.x)<70){if(!S.ghMet){dlgI=0;dlgChar=0;}else panel='shop';}
    else{let dn=null;for(const d of (STAGE.doors||[]))if(Math.abs(hero.x-d.x)<55){dn=d;break;}
    if(dn){if(inSub)exitSub();else enterSub(dn.to);}
+   else if(!inSub&&(STAGE.altars||[]).some(al=>!al.state&&Math.abs(hero.x-al.x)<60)){const al=STAGE.altars.find(a=>!a.state&&Math.abs(hero.x-a.x)<60);al.state=1;al.mobs=[];
+    const ks=[...new Set(STAGE.layout.map(l=>l[0]).filter(k=>ETYPES[k]&&!ETYPES[k].boss))];
+    for(let i=0;i<5;i++){const k=ks[(i*2+zone)%ks.length],dd=ETYPES[k],sx=Math.max(120,Math.min(STAGE.w-200,al.x+(i%2?1:-1)*(260+i*50))),en={kind:k,x:sx,y:dd.fly?FLOOR-100:(groundY(sx)===Infinity?FLOOR:groundY(sx)),w:dd.w,h:dd.h,hp:Math.round(dd.hp*1.2),maxhp:Math.round(dd.hp*1.2),face:-1,hurtT:0,t:i*20,anim:dd.idle,frame:0,ft:0,dead:0,dying:0,state:'chase',home:sx,cd:0,phase:1,pdir:1,pt:80};enemies.push(en);al.mobs.push(en);}
+    msg='CURSED ALTAR - THE ECHO SENDS ITS COURT';msgT=120;shake(8);}
    else for(const c of chests){if(!c.open&&Math.abs(hero.x-c.x)<60&&Math.abs((c.y||FLOOR)-hero.y)<60){c.open=1;
     if(c.loot==='gold_big'){S.gold+=100;msg='FOUND: HIDDEN GOLD CACHE! +100g';}
     else if(c.loot==='p_heal'){S.potions++;msg='FOUND: BLOOD POTION!';}
@@ -1108,6 +1128,7 @@ function update(){
  if(boss&&boss.hp>0&&boss.state!=='patrol'&&!arena){arena={x0:boss.home-560,x1:boss.home+560};msg='THE ARENA SEALS!';msgT=90;shake(6);}
  if(arena){hero.x=Math.max(arena.x0+40,Math.min(arena.x1-40,hero.x));
   if(!boss||boss.hp<=0){arena=null;msg='THE SEAL BREAKS';msgT=90;}}
+ for(const al of (STAGE.altars||[])){if(al.state===1&&al.mobs&&al.mobs.every(m=>m.hp<=0)){al.state=2;chests.push({x:al.x,open:0,loot:'gold_big'});chests.push({x:al.x+70,open:0,loot:'p_heal'});S.gold+=150;msg='THE ALTAR IS SATED - +150g AND TWO CACHES';msgT=140;save();}}
  if(!inSub&&!hero.dead){
   for(const lr of (STAGE.lore||[])){if(Math.abs(hero.x-lr.x)<50){S.lore=S.lore||{};if(!S.lore[lr.id]){S.lore[lr.id]=1;save();}msg=lr.t;msgT=300;}}
   for(const sh of (STAGE.shrines||[])){if(!sh.used&&Math.abs(hero.x-sh.x)<44){sh.used=1;hero.hp=hero.maxhp;msg='ECHO SHRINE - YOUR WOUNDS CLOSE, THE ECHO FADES';msgT=140;for(let bi=0;bi<14;bi++)fx.push({t:'num',x:hero.x+(bi-7)*6,y:hero.y-60-bi*5,v:'+',l:30,c:'#ff6a82'});}}}
@@ -1281,6 +1302,11 @@ function render(){
  ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#9adfff';
  ui.fillText('GHURAB',ghurab.x-cam,ghurab.y-134);
  if(Math.abs(hero.x-ghurab.x)<70&&!panel&&dlgI<0){ui.fillStyle='#ffd54f';ui.fillText(S.ghMet?'▲ UP: SHOP & CRAFT':'▲ UP: TALK',ghurab.x-cam,ghurab.y-150);}}
+ for(const al of (STAGE.altars||[])){const ax=al.x-cam;if(ax<-60||ax>W+60)continue;const ag=groundY(al.x)===Infinity?FLOOR:groundY(al.x);
+  ui.fillStyle='#1a1018';ui.fillRect(ax-24,ag-14,48,14);ui.fillStyle='#2e1a28';ui.fillRect(ax-18,ag-30,36,16);ui.fillStyle='#3e2434';ui.fillRect(ax-18,ag-30,36,3);
+  ui.fillStyle='#120a14';ui.fillRect(ax-3,ag-62,6,32);ui.fillRect(ax-12,ag-54,24,5);
+  ui.save();ui.globalCompositeOperation='lighter';const pu=.5+.5*Math.sin(tick*.09+al.x);ui.fillStyle=al.state===2?'rgba(90,60,90,.3)':al.state===1?'rgba(255,40,40,'+(0.5+0.4*pu).toFixed(3)+')':'rgba(180,60,255,'+(0.4+0.4*pu).toFixed(3)+')';ui.beginPath();ui.arc(ax,ag-36,al.state===1?12:8,0,6.3);ui.fill();ui.restore();
+  if(!al.state&&Math.abs(hero.x-al.x)<60){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#ffd54f';ui.fillText('▲ UP: CURSED ALTAR (AMBUSH)',ax,ag-72);}}
  // lore stones + echo shrines
  for(const lr of (STAGE.lore||[])){const lx=lr.x-cam;if(lx<-40||lx>W+40)continue;const lg=groundY(lr.x)===Infinity?FLOOR:groundY(lr.x);const got=S.lore&&S.lore[lr.id];
   ui.fillStyle='#2a2238';ui.fillRect(lx-12,lg-34,24,34);ui.fillStyle='#3a3050';ui.fillRect(lx-12,lg-34,24,4);
