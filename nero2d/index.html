@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NERO - Echo of the Eternal Castle (2D)</title>
+<style>
+html,body{margin:0;padding:0;background:#07050f;height:100%;overflow:hidden;touch-action:none}
+canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated;image-rendering:crisp-edges}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#c9b46a;font:14px monospace;background:#07050f}
+</style>
+</head>
+<body>
+<div id="load">raising the castle...</div>
+<canvas id="c" width="960" height="540"></canvas>
+<script>
+'use strict';
+const cv=document.getElementById('c'),ui=cv.getContext('2d');
+const W=960,H=540,FLOOR=470;
+// ---------- assets ----------
+const IMG={};
+const SHEETS={
+ knight_Idle:{src:'assets/knight_Idle.png',cw:120,ch:80,n:10,fps:10},
+ knight_Run:{src:'assets/knight_Run.png',cw:120,ch:80,n:10,fps:14},
+ knight_Jump:{src:'assets/knight_Jump.png',cw:120,ch:80,n:3,fps:10},
+ knight_Fall:{src:'assets/knight_Fall.png',cw:120,ch:80,n:3,fps:10},
+ knight_Attack:{src:'assets/knight_Attack.png',cw:120,ch:80,n:4,fps:16},
+ knight_Attack2:{src:'assets/knight_Attack2.png',cw:120,ch:80,n:6,fps:16},
+ knight_Hit:{src:'assets/knight_Hit.png',cw:120,ch:80,n:1,fps:8},
+ knight_Death:{src:'assets/knight_Death.png',cw:120,ch:80,n:10,fps:10},
+ hound_idle:{src:'assets/hound_idle.png',cw:64,ch:32,n:6,fps:8},
+ hound_run:{src:'assets/hound_run.png',cw:67,ch:32,n:5,fps:12},
+ skull:{src:'assets/skull.png',cw:64,ch:112,n:12,fps:10},
+ ghost:{src:'assets/ghost.png',cw:64,ch:80,n:7,fps:8},
+ demon_idle:{src:'assets/demon_idle.png',cw:160,ch:144,n:6,fps:8},
+ demon_attack:{src:'assets/demon_attack.png',cw:240,ch:192,n:11,fps:14},
+ bg:{src:'assets/bg.png'},
+ slash:{src:'assets/slash.png'},
+};
+let loaded=0;const total=Object.keys(SHEETS).length;
+for(const k in SHEETS){const im=new Image();im.onload=()=>{loaded++;if(loaded>=total)start();};im.onerror=()=>{loaded++;if(loaded>=total)start();};im.src=SHEETS[k].src;IMG[k]=im;}
+// ---------- state ----------
+const SAVE_KEY='nero2d_save';
+let S={gold:0,level:1,xp:0,inv:[],equip:{weapon:'w_worn',armor:null,relic:null},x:120};
+try{const d=JSON.parse(localStorage.getItem(SAVE_KEY));if(d)S=Object.assign(S,d);}catch(e){}
+function save(){localStorage.setItem(SAVE_KEY,JSON.stringify(S));}
+// ---------- items (ported from the loot design) ----------
+const ITEMS={
+ w_worn:{name:'Worn Blade',type:'weapon',atk:4,tint:null,desc:'ATK +4'},
+ w_fang:{name:'Iron Fang',type:'weapon',atk:9,price:120,tint:'#d8dce8',desc:'ATK +9'},
+ w_crimson:{name:'Crimson Reaver',type:'weapon',atk:15,price:320,tint:'#ff5060',desc:'ATK +15 · red blade'},
+ w_moon:{name:'Moonlit Rapier',type:'weapon',atk:22,price:600,tint:'#9adfff',desc:'ATK +22 · moonlight'},
+ a_cloth:{name:'Traveler Garb',type:'armor',hp:0,price:0,desc:'no bonus'},
+ a_leather:{name:'Hunter Leather',type:'armor',hp:25,price:150,desc:'HP +25'},
+ a_oath:{name:'Oathplate',type:'armor',hp:60,price:400,desc:'HP +60 · silver sheen'},
+ a_night:{name:'Nightweave',type:'armor',hp:35,price:450,spd:.3,desc:'HP +35 · faster'},
+};
+function itemAtk(){const w=ITEMS[S.equip.weapon];return w?w.atk:0;}
+function itemHp(){const a=ITEMS[S.equip.armor];return a&&a.hp?a.hp:0;}
+function itemSpd(){const a=ITEMS[S.equip.armor];return a&&a.spd?a.spd:0;}
+// ---------- world ----------
+const STAGE={name:'MIST GATE',w:3400};
+const hero={x:S.x||120,y:FLOOR,vx:0,vy:0,face:1,hp:100,maxhp:100,anim:'knight_Idle',frame:0,ft:0,onGround:true,atkT:0,atkCd:0,combo:0,hurtT:0,dead:0};
+let enemies=[],fx=[],cam=0,msg=null,msgT=0,shakeT=0,stopT=0,tick=0;
+const ETYPES={
+ hound:{idle:'hound_idle',run:'hound_run',hp:26,atk:9,spd:1.5,w:56,h:30,xp:10,gold:6,sc:2.4},
+ skull:{idle:'skull',run:'skull',hp:16,atk:7,spd:.9,w:44,h:66,xp:9,gold:5,sc:1.2,fly:true},
+ ghost:{idle:'ghost',run:'ghost',hp:22,atk:8,spd:.6,w:48,h:56,xp:12,gold:7,sc:1.5,fly:true},
+};
+function spawn(){
+ enemies=[];
+ const lay=[['hound',500],['hound',900],['skull',1250],['hound',1550],['ghost',1900],['hound',2200],['skull',2500],['hound',2800],['hound',3050],['ghost',3250]];
+ for(const [k,x] of lay){const d=ETYPES[k];enemies.push({kind:k,x,y:d.fly?FLOOR-120:FLOOR,hp:d.hp,maxhp:d.hp,face:-1,hurtT:0,t:Math.random()*60,anim:d.idle,frame:0,ft:0,dead:0,dying:0});}
+}
+function shake(n){shakeT=n;}
+// ---------- input ----------
+const keys={};let touchL=false,touchR=false,touchA=false,touchB=false;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowleft','arrowright','arrowup',' '].includes(e.key.toLowerCase()))e.preventDefault();});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+function btnHit(x,y){const bs=btns();for(const b of bs)if(Math.hypot(x-b.x,y-b.y)<b.r)return b.id;return null;}
+function btns(){return[{id:'L',x:64,y:H-64,r:44},{id:'R',x:172,y:H-64,r:44},{id:'B',x:W-172,y:H-64,r:44},{id:'A',x:W-64,y:H-64,r:44}];}
+function ptr(e,down){const r=cv.getBoundingClientRect();
+ for(const t of (e.changedTouches||[e])){const x=(t.clientX-r.left)*W/r.width,y=(t.clientY-r.top)*H/r.height;const b=btnHit(x,y);
+  if(b==='L')touchL=down;if(b==='R')touchR=down;if(b==='A')touchA=down;if(b==='B')touchB=down;}}
+cv.addEventListener('touchstart',e=>{e.preventDefault();ptr(e,true);},{passive:false});
+cv.addEventListener('touchend',e=>{e.preventDefault();ptr(e,false);},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();},{passive:false});
+cv.addEventListener('mousedown',e=>ptr(e,true));cv.addEventListener('mouseup',e=>ptr(e,false));
+// ---------- combat ----------
+function heroAtk(){return 10+S.level*2+itemAtk();}
+function hitEnemy(e,dmg,dir){
+ e.hp-=dmg;e.hurtT=10;e.x+=dir*8;stopT=Math.max(stopT,4);shake(3);
+ fx.push({t:'hit',x:e.x,y:e.y-e.h/2,l:8,max:8});
+ fx.push({t:'num',x:e.x,y:e.y-e.h-6,v:dmg,l:40,c:'#fff'});
+ if(e.hp<=0&&!e.dying){e.dying=1;S.gold+=ETYPES[e.kind].gold;S.xp+=ETYPES[e.kind].xp;
+  fx.push({t:'num',x:e.x,y:e.y-e.h-18,v:'+'+ETYPES[e.kind].gold+'g',l:50,c:'#ffd54f'});
+  if(S.xp>=S.level*60){S.xp=0;S.level++;msg='LEVEL '+S.level+'!';msgT=120;shake(4);}
+  save();}
+}
+function heroHit(dmg){
+ if(hero.hurtT>0||hero.dead)return;
+ hero.hp-=dmg;hero.hurtT=40;shake(6);
+ fx.push({t:'num',x:hero.x,y:hero.y-100,v:dmg,l:44,c:'#ff5252'});
+ if(hero.hp<=0){hero.dead=1;setAnim(hero,'knight_Death');msg='YOU DIED - the mist takes you back';msgT=200;
+  setTimeout(()=>{hero.hp=hero.maxhp=100+itemHp();hero.x=120;hero.dead=0;S.gold=Math.floor(S.gold*.8);spawn();save();},2600);}
+}
+// ---------- anim ----------
+function setAnim(o,a){if(o.anim!==a){o.anim=a;o.frame=0;o.ft=0;}}
+function stepAnim(o){const s=SHEETS[o.anim];if(!s)return;o.ft++;
+ if(o.ft>=60/s.fps){o.ft=0;o.frame++;if(o.frame>=s.n){if(o.anim==='knight_Death')o.frame=s.n-1;else o.frame=0;}}}
+function draw(o,scale,flip){
+ const s=SHEETS[o.anim];if(!s||!IMG[o.anim].complete)return;
+ const f=Math.min(o.frame,s.n-1);
+ ui.save();ui.translate(Math.round(o.x-cam),Math.round(o.y));
+ if(flip)ui.scale(-1,1);
+ ui.drawImage(IMG[o.anim],f*s.cw,0,s.cw,s.ch,-s.cw*scale/2,-s.ch*scale,s.cw*scale,s.ch*scale);
+ ui.restore();
+}
+// ---------- update ----------
+function update(){
+ tick++;
+ if(stopT>0){stopT--;return;}
+ if(shakeT>0)shakeT--;
+ if(msgT>0)msgT--;
+ if(!hero.dead){
+  const L=keys['arrowleft']||keys['a']||touchL,R=keys['arrowright']||keys['d']||touchR;
+  const J=keys['arrowup']||keys['w']||touchB,A=keys['z']||keys['j']||keys[' ']||touchA;
+  const spd=(4.2+itemSpd());
+  if(hero.atkT<=0){
+   if(L){hero.vx=-spd;hero.face=-1;}else if(R){hero.vx=spd;hero.face=1;}else hero.vx=0;
+   if(J&&hero.onGround){hero.vy=-15.5;hero.onGround=false;}
+  }else hero.vx*=.7;
+  hero.vy+=.8;hero.x+=hero.vx;hero.y+=hero.vy;
+  if(hero.y>=FLOOR){hero.y=FLOOR;hero.vy=0;hero.onGround=true;}
+  hero.x=Math.max(40,Math.min(STAGE.w-60,hero.x));
+  if(hero.atkCd>0)hero.atkCd--;
+  if(hero.hurtT>0)hero.hurtT--;
+  if(A&&hero.atkCd<=0&&hero.atkT<=0){
+   hero.combo=(hero.combo+1)%2;
+   setAnim(hero,hero.combo?'knight_Attack2':'knight_Attack');
+   hero.atkT=hero.combo?22:15;hero.atkCd=hero.combo?30:20;
+   const scol=(ITEMS[S.equip.weapon]||{}).tint||'#ffd54f';
+   fx.push({t:'slash',x:hero.x+hero.face*66,y:hero.y-56,face:hero.face,l:12,max:12,col:scol});
+   for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*60))<80&&Math.abs((e.y-e.h/2)-(hero.y-50))<70)
+    setTimeout(()=>{},0),hitEnemy(e,heroAtk()+Math.floor(Math.random()*4),hero.face);}
+  }
+  if(hero.atkT>0){hero.atkT--;if(hero.atkT===0)setAnim(hero,'knight_Idle');}
+  if(hero.hurtT>30)setAnim(hero,'knight_Hit');
+  else if(hero.atkT<=0){
+   if(!hero.onGround)setAnim(hero,hero.vy<0?'knight_Jump':'knight_Fall');
+   else if(hero.vx!==0)setAnim(hero,'knight_Run');else setAnim(hero,'knight_Idle');
+  }
+ }
+ for(const e of enemies){
+  if(e.dying){e.dead++;continue;}
+  const d=ETYPES[e.kind];e.t++;
+  if(e.hurtT>0){e.hurtT--;}
+  else{
+   const dx=hero.x-e.x;
+   if(Math.abs(dx)<420&&!hero.dead){e.face=dx>0?1:-1;
+    if(Math.abs(dx)>54){e.x+=e.face*d.spd;setAnim(e,d.run);}
+    else{setAnim(e,d.idle);if(e.t%70===0)heroHit(d.atk);}
+   }else setAnim(e,d.idle);
+   if(d.fly)e.y=FLOOR-120+Math.sin(e.t*.05)*26;
+  }
+  if(Math.abs(e.x-hero.x)<(e.w+40)/2&&Math.abs((e.y-e.h/2)-(hero.y-50))<(e.h+80)/2-8&&hero.hurtT<=0&&!hero.dead)heroHit(d.atk);
+ }
+ enemies=enemies.filter(e=>!e.dying||e.dead<26);
+ for(const f of fx)f.l--;fx=fx.filter(f=>f.l>0);
+ cam=Math.max(0,Math.min(STAGE.w-W,hero.x-W*0.42));
+ if(!enemies.some(e=>e.hp>0)&&hero.x>STAGE.w-260){msg='MIST GATE CLEARED';msgT=240;}
+}
+// ---------- render ----------
+function render(){
+ ui.clearRect(0,0,W,H);
+ ui.save();
+ if(shakeT>0)ui.translate(Math.random()*6-3,Math.random()*4-2);
+ // background: parallax interior, tiled
+ const bw=1920,bh=608;const off=-(cam*0.35)%bw;
+ ui.fillStyle='#0a0716';ui.fillRect(-8,-8,W+16,H+16);
+ for(let x=off-bw;x<W+bw;x+=bw)ui.drawImage(IMG.bg,Math.round(x),-40,bw,bh);
+ // floor
+ ui.fillStyle='#241d33';ui.fillRect(-8,FLOOR,W+16,H-FLOOR+8);
+ ui.fillStyle='#2f2742';ui.fillRect(-8,FLOOR,W+16,6);
+ ui.fillStyle='#1a1428';
+ for(let x=-(cam%96);x<W;x+=96)ui.fillRect(x,FLOOR+18,48,10);
+ // enemies
+ for(const e of enemies){const d=ETYPES[e.kind];
+  ui.globalAlpha=e.dying?1-e.dead/26:(e.hurtT>5?.5:1);
+  draw(e,d.sc,e.face<0);ui.globalAlpha=1;}
+ // hero
+ if(!(hero.hurtT>0&&tick%8<4)){ui.globalAlpha=hero.hurtT>30?.7:1;draw(hero,1.7,hero.face<0);ui.globalAlpha=1;}
+ // fx
+ for(const f of fx){
+  const fade=f.l/f.max;
+  if(f.t==='slash'){
+   ui.save();ui.translate(f.x-cam,f.y);if(f.face<0)ui.scale(-1,1);
+   ui.globalAlpha=fade;ui.globalCompositeOperation='lighter';
+   const sc=1.05-fade*.45;ui.rotate(-.15+fade*.5);
+   ui.drawImage(IMG.slash,-150*sc,-70*sc,300*sc,150*sc);
+   // tint gold via overlay
+   ui.globalCompositeOperation='source-atop';
+   ui.restore();
+   // colored glow pass
+   ui.save();ui.translate(f.x-cam,f.y);if(f.face<0)ui.scale(-1,1);
+   ui.globalAlpha=fade*.55;ui.globalCompositeOperation='lighter';
+   ui.fillStyle=f.col;
+   ui.beginPath();ui.arc(40,0,54,-.9,.9);ui.arc(40,0,26,.9,-.9,true);ui.closePath();ui.fill();
+   ui.restore();
+  }else if(f.t==='hit'){
+   const p=1-fade,cx=f.x-cam,cy=f.y;
+   ui.save();ui.globalCompositeOperation='lighter';ui.globalAlpha=fade;
+   ui.fillStyle='#fff';ui.beginPath();ui.arc(cx,cy,3+p*7,0,7);ui.fill();
+   ui.strokeStyle='#ffd54f';ui.lineWidth=2;
+   for(let k=0;k<6;k++){const an=k*Math.PI/3+.4;ui.beginPath();ui.moveTo(cx+Math.cos(an)*5,cy+Math.sin(an)*5);ui.lineTo(cx+Math.cos(an)*(9+p*14),cy+Math.sin(an)*(9+p*14));ui.stroke();}
+   ui.restore();
+  }else if(f.t==='num'){
+   ui.globalAlpha=Math.min(1,f.l/16);
+   ui.font='bold 17px monospace';ui.textAlign='center';
+   ui.fillStyle='#000';ui.fillText(f.v,f.x-cam+1,f.y-((44-f.l)*.8)+1);
+   ui.fillStyle=f.c;ui.fillText(f.v,f.x-cam,f.y-((44-f.l)*.8));
+   ui.globalAlpha=1;
+  }
+ }
+ ui.restore();
+ // HUD
+ ui.fillStyle='rgba(6,4,14,.75)';ui.fillRect(8,8,250,52);
+ ui.strokeStyle='#6b5426';ui.lineWidth=2;ui.strokeRect(8,8,250,52);
+ ui.fillStyle='#3a1010';ui.fillRect(66,18,180,12);
+ ui.fillStyle='#e53935';ui.fillRect(66,18,180*Math.max(0,hero.hp)/hero.maxhp,12);
+ ui.fillStyle='#fff';ui.font='12px monospace';ui.textAlign='center';
+ ui.fillText(Math.max(0,Math.ceil(hero.hp))+'/'+hero.maxhp,156,28);
+ ui.textAlign='left';ui.fillStyle='#ffd54f';ui.fillText('Lv '+S.level,16,28);
+ ui.fillStyle='#b0a6c0';ui.fillText('XP '+S.xp+'/'+(S.level*60),16,44);
+ ui.fillStyle='#ffd54f';ui.fillText('GOLD '+S.gold,120,44);
+ ui.font='bold 15px monospace';ui.textAlign='center';ui.fillStyle='#c9d4ff';
+ ui.fillText(STAGE.name,W/2,26);
+ const wname=(ITEMS[S.equip.weapon]||{}).name||'';
+ ui.font='11px monospace';ui.fillStyle='#9a90b8';ui.fillText(wname,W/2,42);
+ if(msgT>0&&msg){ui.globalAlpha=Math.min(1,msgT/40);ui.font='bold 24px monospace';ui.fillStyle='#ffd54f';ui.textAlign='center';ui.fillText(msg,W/2,120);ui.globalAlpha=1;}
+ // touch buttons
+ for(const b of btns()){
+  ui.globalAlpha=.35;ui.fillStyle=b.id==='A'?'#6c1f2c':'#1d2a4a';
+  ui.beginPath();ui.arc(b.x,b.y,b.r,0,7);ui.fill();
+  ui.globalAlpha=.8;ui.strokeStyle='#8a90b8';ui.lineWidth=2;ui.stroke();
+  ui.globalAlpha=.9;ui.fillStyle='#dfe4ff';ui.font='bold 20px monospace';ui.textAlign='center';
+  ui.fillText(b.id==='L'?'◀':b.id==='R'?'▶':b.id==='B'?'▲':'⚔',b.x,b.y+7);
+  ui.globalAlpha=1;
+ }
+}
+function loop(){update();render();requestAnimationFrame(loop);}
+function start(){
+ document.getElementById('load').style.display='none';
+ hero.maxhp=100+itemHp();hero.hp=hero.maxhp;
+ spawn();
+ loop();
+}
+</script>
+</body>
+</html>
+<!--
+ATTRIBUTION (all licenses verified on their pages, kept voluntarily):
+- ansimuz "Gothicvania Patreon's Collection" (castle background, hell hound, fire skull, ghost, demon) - CC0
+  https://opengameart.org/content/gothicvania-patreons-collection
+- LuizMelo "Monsters Creatures Fantasy" - CC0 https://luizmelo.itch.io/monsters-creatures-fantasy
+- aamatniekss "Fantasy Knight" (hero sprites) - free for commercial use, no standalone redistribution, credit appreciated
+  https://aamatniekss.itch.io/fantasy-knight-free-pixelart-animated-character
+- "Slash Effect Collection" - CC0 https://opengameart.org/content/slash-effect-collection
+Story, names and game code are original (Adel Rafat + Instinct). No Konami assets or names.
+-->
