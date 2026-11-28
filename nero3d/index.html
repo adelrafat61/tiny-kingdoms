@@ -819,8 +819,10 @@ function drawMap(){
   });
   text('NERO',W/2,26,30,'#ffd54f','center');
   text('the cursed castle',W/2,56,10,'#b0a6d0','center');
-  text('tap a glowing seal to enter  ·  arrows + Z also work',W/2,H-24,9,'#9a90b8','center');
+  text('tap a glowing seal to enter  ·  arrows + Z also work  ·  SHOP / GEAR top right',W/2,H-24,9,'#9a90b8','center');
+  text('GEAR',W-136,10,9,'#ffd54f','left');text('SHOP',W-84,10,9,'#ffd54f','left');
   if(msgT>0&&msg){ui.globalAlpha=Math.min(1,msgT/30);text(msg,W/2,H-44,10,'#ffd54f','center');ui.globalAlpha=1;msgT--;}
+  if(panel)drawPanel();
 }
 // map keyboard
 addEventListener('keydown',e=>{
