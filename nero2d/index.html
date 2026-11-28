@@ -153,7 +153,7 @@ cv.addEventListener('touchstart',e=>{if(typeof mode==='undefined'||mode!=='selec
 cv.addEventListener('mousedown',e=>{if(typeof mode==='undefined'||mode!=='select')return;const r=cv.getBoundingClientRect();
  const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;selTap(x,y);});
 const SEL_KEYS=Object.keys(CHARS);
-function selConfirm(){S.char=SEL_KEYS[selIdx];save();mode='game';
+function selConfirm(){S.char=SEL_KEYS[selIdx];S.ver=VER;save();mode='game';
  hero.maxhp=Math.round((100+itemHp())*ch().hp);hero.hp=hero.maxhp;spawn();requestAnimationFrame(loop);}
 function selTap(x,y){
  for(let i=0;i<3;i++){const cx=W/2+(i-1)*300;
@@ -574,6 +574,7 @@ function render(){
  ui.fillStyle='#7cff6b';ui.fillText('POTIONS '+S.potions,196,44);
  ui.font='bold 15px monospace';ui.textAlign='center';ui.fillStyle='#c9d4ff';
  ui.fillText(STAGE.name,W/2,26);
+ ui.font='10px monospace';ui.fillStyle='#6a6088';ui.textAlign='right';ui.fillText('v19.1',W-8,H-8);ui.textAlign='center';
  ui.font='11px monospace';ui.textAlign='right';ui.fillStyle='#ffd54f';
  ui.fillText('MAP',W-128,20);ui.fillText('GEAR',W-70,20);ui.fillText('SHOP',W-16,20);
  const wname=(ITEMS[S.equip.weapon]||{}).name||'';
@@ -637,6 +638,7 @@ function selectLoop(){
  ui.textAlign='center';ui.fillStyle='#ffd54f';ui.font='bold 34px monospace';
  ui.fillText('NERO',W/2,80);ui.font='13px monospace';ui.fillStyle='#b0a6d0';
  ui.fillText('echo of the eternal castle',W/2,104);
+ ui.font='11px monospace';ui.fillStyle='#6a6088';ui.fillText('v19.1 - knight update',W/2,124);
  SEL_KEYS.forEach((k,i)=>{
   const cx=W/2+(i-1)*300,cy=420;
   const h=selHeroes[i];h.x=cx;h.y=cy;stepAnim(h);
@@ -657,7 +659,7 @@ function selectLoop(){
  requestAnimationFrame(selectLoop);
 }
 let selCd=0,selTapT=0;
-let mode=S.char?'game':'select';let selIdx=0;
+const VER='19.1';let mode=(S.char&&S.ver===VER)?'game':'select';let selIdx=0;
 function start(){if(started)return;started=true;
  document.getElementById('load').style.display='none';
  if(mode==='select'){requestAnimationFrame(selectLoop);return;}
