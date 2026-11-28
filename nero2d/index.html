@@ -94,7 +94,7 @@ const ZONES=[
   chests:[{x:1200,open:0,loot:'w_crimson'}]},
 ];
 let zone=S.zone||0;let STAGE=ZONES[zone];let fade=0;
-const hero={x:S.x||120,y:FLOOR,vx:0,vy:0,face:1,hp:100,maxhp:100,hero:true,anim:'nero_Idle',frame:0,ft:0,onGround:true,atkT:0,atkCd:0,combo:0,hurtT:0,dead:0,block:false,rollT:0,potionCd:0,drinkT:0};
+const hero={x:S.x||120,y:FLOOR,vx:0,vy:0,face:1,hp:100,maxhp:100,hero:true,anim:'nero_Idle',frame:0,ft:0,onGround:true,atkT:0,atkCd:0,combo:0,hurtT:0,dead:0,block:false,rollT:0,potionCd:0,drinkT:0,stam:100,maxstam:100,brT:0,pdDone:0};
 let enemies=[],fx=[],projs=[],cam=0,msg=null,msgT=0,shakeT=0,stopT=0,tick=0,panel=null;
 const ghurab={x:340,y:FLOOR,anim:'ghost',frame:0,ft:0};
 let chests=[];
@@ -170,9 +170,19 @@ function hitEnemy(e,dmg,dir){
   save();}
 }
 function heroHit(dmg){
- if(hero.hurtT>0||hero.dead||hero.rollT>0)return;
- if(hero.block){dmg=Math.max(1,Math.round(dmg*.25));shake(2);
-  fx.push({t:'num',x:hero.x,y:hero.y-96,v:'BLOCK',l:30,c:'#7cc4ff'});}
+ if(hero.hurtT>0||hero.dead)return;
+ if(hero.rollT>0){ // i-frames: dodged through - reward tight dodges
+  if(!hero.pdDone){hero.pdDone=1;hero.stam=Math.min(hero.maxstam,hero.stam+14);
+   fx.push({t:'num',x:hero.x,y:hero.y-104,v:'PERFECT',l:34,c:'#ffd54f'});}
+  return;}
+ if(hero.block){
+  if(hero.stam<14){ // guard break: full damage + stagger
+   hero.brT=70;shake(9);
+   fx.push({t:'num',x:hero.x,y:hero.y-96,v:'GUARD BREAK',l:44,c:'#ff8a65'});
+  }else{
+   hero.stam-=14;dmg=Math.max(1,Math.round(dmg*.25));shake(2);
+   fx.push({t:'num',x:hero.x,y:hero.y-96,v:'BLOCK',l:30,c:'#7cc4ff'});
+  }}
  else shake(6);
  hero.hp-=dmg;hero.hurtT=40;
  fx.push({t:'num',x:hero.x,y:hero.y-100,v:dmg,l:44,c:'#ff5252'});
@@ -207,6 +217,11 @@ function update(){
   // potion
   if(PT&&S.potions>0&&hero.potionCd<=0&&hero.drinkT<=0&&hero.hp<hero.maxhp){S.potions--;hero.potionCd=60;hero.drinkT=42;setAnim(hero,'Drink');save();}
   if(hero.potionCd>0)hero.potionCd--;
+  // stamina (Souls): regen when idle, drains on block-hold
+  if(hero.block)hero.stam=Math.max(0,hero.stam-.32);
+  else if(hero.atkT<=0&&hero.rollT<=0&&hero.drinkT<=0)hero.stam=Math.min(hero.maxstam,hero.stam+.85);
+  if(hero.brT>0){hero.brT--;hero.vx=0;setAnim(hero,'Hit');}
+  const exhausted=hero.brT>0;
   if(hero.drinkT>0){hero.drinkT--;hero.vx=0;
    if(hero.drinkT===12){hero.hp=Math.min(hero.maxhp,hero.hp+45);
     fx.push({t:'num',x:hero.x,y:hero.y-100,v:'+45',l:44,c:'#7cff6b'});}}
@@ -219,9 +234,9 @@ function update(){
     msgT=110;shake(3);save();break;}}
   }
   // dodge roll (i-frames)
-  if(DG&&hero.rollT<=0&&hero.atkT<=0&&hero.onGround){hero.rollT=20;setAnim(hero,'Roll');}
+  if(DG&&hero.rollT<=0&&hero.atkT<=0&&hero.onGround&&hero.stam>=20&&hero.brT<=0){hero.rollT=20;hero.stam-=22;hero.pdDone=0;setAnim(hero,'Roll');}
   // block
-  hero.block=SH&&hero.onGround&&hero.atkT<=0&&hero.rollT<=0;
+  hero.block=SH&&hero.onGround&&hero.atkT<=0&&hero.rollT<=0&&hero.brT<=0;
   if(hero.rollT>0){hero.rollT--;hero.vx=hero.face*7.5;}
   else if(hero.block||hero.drinkT>0){hero.vx=0;}
   else if(hero.atkT<=0){
@@ -233,7 +248,8 @@ function update(){
   hero.x=Math.max(40,Math.min(STAGE.w-60,hero.x));
   if(hero.atkCd>0)hero.atkCd--;
   if(hero.hurtT>0)hero.hurtT--;
-  if(A&&hero.atkCd<=0&&hero.atkT<=0){
+  if(A&&hero.atkCd<=0&&hero.atkT<=0&&hero.stam>=15&&hero.brT<=0){
+   hero.stam-=18;
    hero.combo=(hero.combo+1)%2;
    setAnim(hero,hero.combo?'Attack2':'Attack');
    hero.atkT=hero.combo?22:15;hero.atkCd=hero.combo?30:20;
@@ -281,8 +297,14 @@ function update(){
    e.face=e.pdir;e.x+=e.pdir*d.spd*.45;setAnim(e,d.run);
   }
   else if(e.state==='windup'){
-   e.wt--;e.face=dx>0?1:-1;setAnim(e,d.idle);
-   if(e.wt<=0){e.state='strike';e.st=d.boss?(e.phase>=3?26:18):16;e.struck=false;}
+   e.wt--;if(e.wt>8)e.face=dx>0?1:-1; // commit: stop tracking late in the telegraph
+   setAnim(e,d.idle);
+   if(e.wt<=0){e.state='strike';e.st=d.boss?(e.ak==='heavy'?26:14):16;e.struck=false;}
+  }
+  else if(e.state==='recover'){
+   e.rt--;setAnim(e,d.idle); // punish window: stands still
+   if(e.rt<=0){e.state='chase';e.comboN=0;
+    e.cd=d.boss?(e.phase>=3?30:e.phase===2?44:66):(e.kind==='eye'?95:e.kind==='ghost'?85:e.kind==='hound'?60:80);}
   }
   else if(e.state==='strike'){
    e.st--;
@@ -297,14 +319,22 @@ function update(){
    }
    else{
     setAnim(e,d.run);
-    const lunge=d.boss?(e.phase>=3?4.6:e.phase===2?3.8:3.0):4.2;
+    const lunge=d.boss?(e.ak==='heavy'?3.2:(e.phase>=3?5.0:4.2)):4.2;
     e.x+=e.face*lunge;
-    if(!e.struck&&adx<(d.boss?96:64)){e.struck=true;heroHit(d.atk);}
+    const bdmg=d.boss?Math.round(d.atk*(e.ak==='heavy'?1.6:.85)):d.atk;
+    if(!e.struck&&adx<(d.boss?(e.ak==='heavy'?110:92):64)){e.struck=true;heroHit(bdmg);if(d.boss&&e.ak==='heavy')shake(8);}
    }
    if(e.st<=0){
-    e.state='chase';
-    e.cd=d.boss?(e.phase>=3?36:e.phase===2?50:74):(e.kind==='eye'?95:e.kind==='ghost'?85:e.kind==='hound'?70:80);
-    if(lowHp&&!d.boss&&Math.random()<.55){e.state='retreat';e.rt=90+Math.floor(Math.random()*40);}
+    // combo chains: hound double-lunge, boss quick chains in later phases
+    const maxCombo=d.boss?(e.ak==='quick'?(e.phase>=3?2:e.phase===2?1:0):0):(e.kind==='hound'&&Math.random()<.45?1:0);
+    if((e.comboN||0)<maxCombo&&!(lowHp&&!d.boss)){
+     e.comboN=(e.comboN||0)+1;e.state='windup';e.wt=d.boss?12:10;e.struck=false;
+    }
+    else{
+     e.state='recover';
+     e.rt=d.boss?(e.ak==='heavy'?40:e.phase>=3?18:26):(e.kind==='hound'?26:e.kind==='ghost'?30:20);
+     if(lowHp&&!d.boss&&Math.random()<.55){e.state='retreat';e.rt=90+Math.floor(Math.random()*40);}
+    }
    }
   }
   else{ // chase
@@ -314,12 +344,14 @@ function update(){
     if(adx<band-60){e.x-=e.face*d.spd;setAnim(e,d.run);}
     else if(adx>band+90){e.x+=e.face*d.spd;setAnim(e,d.run);}
     else setAnim(e,d.idle);
-    if(adx<band+110&&adx>60&&e.cd<=0){e.state='windup';e.wt=16;}
+    if(adx<band+110&&adx>60&&e.cd<=0){e.state='windup';e.wt=24;e.ak='quick';}
    }
    else{
     const range=d.boss?88:54;
     if(adx>range){e.x+=e.face*d.spd*(d.boss&&e.phase>=2?1.5:1);setAnim(e,d.run);}
-    else if(e.cd<=0){e.state='windup';e.wt=d.boss?(e.phase>=3?12:e.phase===2?18:24):(e.kind==='ghost'?16:18);}
+    else if(e.cd<=0){e.state='windup';
+     if(d.boss){e.ak=Math.random()<(e.phase===1?.7:e.phase===2?.5:.3)?'heavy':'quick';e.wt=e.ak==='heavy'?38:16;}
+     else{e.ak='normal';e.wt=e.kind==='ghost'?30:e.kind==='hound'?30:26;}}
     else setAnim(e,d.idle);
    }
   }
@@ -394,7 +426,13 @@ function render(){
  // enemies
  for(const e of enemies){const d=ETYPES[e.kind];
   ui.globalAlpha=e.dying?1-e.dead/26:(e.hurtT>5?.5:1);
-  draw(e,d.sc,e.face<0);ui.globalAlpha=1;}
+  draw(e,d.sc,e.face<0);ui.globalAlpha=1;
+  if(e.state==='windup'&&e.hp>0){ // readable telegraph flash
+   ui.globalCompositeOperation='lighter';
+   ui.globalAlpha=.22+.28*Math.abs(Math.sin(tick*.45));
+   ui.fillStyle=e.ak==='heavy'?'#ff5030':'#fff0c0';
+   ui.beginPath();ui.arc(e.x-cam,e.y-(d.h*d.sc)/2,14*d.sc,0,7);ui.fill();
+   ui.globalCompositeOperation='source-over';ui.globalAlpha=1;}}
  // hero (cape behind, bats for Hamo)
  drawCape(hero.x-cam,hero.y,ch().cape,hero.face,1.7,0);
  if(ch().bats)drawBats(hero.x-cam,hero.y);
@@ -455,6 +493,8 @@ function render(){
  ui.fillStyle='#e53935';ui.fillRect(66,18,180*Math.max(0,hero.hp)/hero.maxhp,12);
  ui.fillStyle='#fff';ui.font='12px monospace';ui.textAlign='center';
  ui.fillText(Math.max(0,Math.ceil(hero.hp))+'/'+hero.maxhp,156,28);
+ ui.fillStyle='#1c2410';ui.fillRect(66,33,180,5);
+ ui.fillStyle=hero.stam<20?'#c9a13c':'#9ccc3c';ui.fillRect(66,33,180*Math.max(0,hero.stam)/hero.maxstam,5);
  ui.textAlign='left';ui.fillStyle='#ffd54f';ui.fillText('Lv '+S.level,16,28);
  ui.fillStyle='#b0a6c0';ui.fillText('XP '+S.xp+'/'+(S.level*60),16,44);
  ui.fillStyle='#ffd54f';ui.fillText('GOLD '+S.gold,120,44);
