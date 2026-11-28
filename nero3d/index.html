@@ -125,11 +125,20 @@ let S=fresh();
 try{const d=localStorage.getItem('nero3d_save');if(d)S=Object.assign(fresh(),JSON.parse(d));}catch(e){}
 function save(){try{localStorage.setItem('nero3d_save',JSON.stringify(S));}catch(e){}}
 setInterval(save,5000);
+// ---------- playable trio ----------
+const CHARS={
+ nero:{name:'NERO',model:'Barbarian',tint:0x8a7a70,spd:1,hp:1,desc:'The exiled heir - balanced blade'},
+ hamo:{name:'HAMO',model:'Knight',tint:0xb8bcc8,spd:.85,hp:1.35,desc:'Heavy armor - slow, mighty'},
+ shadow:{name:'SHADOW',model:'Rogue_Hooded',tint:0x8a92b4,spd:1.18,hp:.85,desc:'Hooded - swift and deadly'},
+};
+const CKEYS=['nero','hamo','shadow'];
+let csel=0,selectModels=[];
+function ch(){return CHARS[S.char||'nero'];}
 // ---------- hero state (2D logic in px) ----------
 const hero={x:60,y:FLOOR-48,vx:0,vy:0,w:14,h:44,face:1,hp:100,maxhp:100,atkT:0,atkCd:0,hurtT:0,onGround:true};
 function heroAtk(){return 10+S.level*2+S.wtier*8;}
 let enemies=[],drops=[],fx=[],cam=0,msg=null,msgT=0,boss=null,bossGate=false,shakeT=0;
-let gscene='map',sel=0,selCd=0,mapT=0,stageRoot=null,heroModel=null,mixers=[];
+let gscene='select',sel=0,selCd=0,mapT=0,stageRoot=null,heroModel=null,mixers=[];
 function shake(n){shakeT=n;}
 // ---------- character wrapper ----------
 function makeChar(model,tint,scale,anim){
@@ -210,7 +219,8 @@ function buildStage(i){
   put('pillar_decorated',(st.w-400)*U,0,-1.2,0,0xd8b060);
   put('banner_patternA_red',(st.w-400)*U,3.0,-1.9,0);
   // hero
-  heroModel=makeChar('Barbarian',0xc8b8b0,1.0,true);
+  heroModel=makeChar(ch().model,ch().tint,1.0,true);
+  heroModel.g.traverse(n=>{if(/shield|sword|dagger|axe|bow|staff|arrow|crossbow|quiver|spellbook/i.test(n.name))n.visible=false;});
   // Nero's red cape (code-built) attached to model root, plus thin sword in right hand
   if(heroModel){
     const capeGeo=new THREE.PlaneGeometry(.55,.85,6,8);
@@ -259,7 +269,7 @@ function spawnBoss(){
 }
 function loadStage(i){
   S.stage=i;
-  hero.x=60;hero.y=FLOOR-48;hero.vx=0;hero.vy=0;hero.hp=hero.maxhp=100+S.level*15;hero.hurtT=0;
+  hero.x=60;hero.y=FLOOR-48;hero.vx=0;hero.vy=0;hero.hp=hero.maxhp=Math.round((100+S.level*15)*ch().hp);hero.hurtT=0;
   buildStage(i);
   spawnEnemies(i);
   msg=STAGES[i].name.toUpperCase();msgT=140;cam=0;
@@ -283,7 +293,7 @@ function hitEnemy(e,dmg,dir){
         else{const h=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8),new THREE.MeshLambertMaterial({color:0xff4060}));g.add(h);}
         scene.add(g);return g;})()});
     if(Math.random()<.06&&S.wtier<3){S.wtier++;msg='SWORD UPGRADED!';msgT=120;}
-    if(S.xp>=S.level*60){S.xp=0;S.level++;hero.maxhp=100+S.level*15;hero.hp=hero.maxhp;msg='LEVEL '+S.level+'!';msgT=120;}
+    if(S.xp>=S.level*60){S.xp=0;S.level++;hero.maxhp=Math.round((100+S.level*15)*ch().hp);hero.hp=hero.maxhp;msg='LEVEL '+S.level+'!';msgT=120;}
     if(e===boss)bossDefeated();
   }
 }
@@ -324,9 +334,31 @@ const NODES=[
  {x:300,y:200,n:'Drowned Ruins',soon:true},
  {x:420,y:170,n:'Silent Forest',soon:true},
 ];
+function enterSelect(){
+  for(const c of selectModels){if(c){scene.remove(c.g);scene.remove(c.blob);}}
+  selectModels=[];
+  CKEYS.forEach((k,i)=>{
+    const c=makeChar(CHARS[k].model,CHARS[k].tint,1.0,true);
+    c.g.position.set(2.0+i*2.2,0,0);c.g.rotation.y=.4;c.blob.position.set(2.0+i*2.2,.02,0);
+    play(c,'Idle',.3);
+    selectModels.push(c);
+  });
+  camera.position.set(4.2,1.7,4.8);camera.lookAt(4.2,1.0,0);
+}
+function leaveSelect(){
+  for(const c of selectModels){if(c){c.g.visible=false;c.blob.visible=false;}}
+}
 function handlePointer(e){
   const r=uic.getBoundingClientRect();
   const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+  if(gscene==='select'){
+    const i=Math.floor(x/(W/3));
+    if(i>=0&&i<3){
+      if(csel===i){S.char=CKEYS[i];save();leaveSelect();gscene='map';}
+      else csel=i;
+    }
+    return;
+  }
   if(gscene==='map'){
     NODES.forEach((n,i)=>{
       if(Math.abs(x-n.x)<30&&Math.abs(y-n.y)<26){
@@ -346,7 +378,7 @@ function update(){
   const L=keys['ArrowLeft']||keys['a']||BTN.left, R=keys['ArrowRight']||keys['d']||BTN.right;
   const J=keys['ArrowUp']||keys['w']||keys[' ']||BTN.jump;
   const A=keys['z']||keys['x']||keys['j']||BTN.atk;
-  const spd=2.1;
+  const spd=2.1*ch().spd;
   if(hero.hurtT>0)hero.hurtT--;
   if(hero.atkCd>0)hero.atkCd--;
   if(hero.atkT>0)hero.atkT--;
@@ -488,8 +520,25 @@ function rrect(x,y,w,h,r,fill,stroke,lw){
   if(fill){ui.fillStyle=fill;ui.fill();}
   if(stroke){ui.strokeStyle=stroke;ui.lineWidth=lw||2;ui.stroke();}
 }
+function drawSelect(){
+  mapT++;if(selCd>0)selCd--;
+  ui.fillStyle='rgba(8,6,18,.45)';ui.fillRect(0,0,W,H);
+  text('CHOOSE YOUR HUNTER',W/2,18,16,'#ffd54f','center');
+  CKEYS.forEach((k,i)=>{
+    const c=CHARS[k];
+    const px=W/6+i*(W/3);
+    const on=csel===i;
+    rrect(px-58,44,116,150,8,on?'#00000055':'#00000033',on?'#ffd54f':'#4a4066',on?3:2);
+    text(c.name,px,180,13,on?'#ffd54f':'#b0a6d0','center');
+    text(c.desc,px,196,7,'#9a90b8','center');
+    text(on?'tap again to confirm':'tap to view',px,208,7,on?'#7ceaff':'#5c5478','center');
+    if(on){ui.strokeStyle='#ffd54f';ui.lineWidth=2;ui.beginPath();ui.arc(px,120,34,0,7);ui.stroke();}
+  });
+  text('arrows + Z also work',W/2,H-16,8,'#5c5478','center');
+}
 function drawUI(){
   ui.clearRect(0,0,W,H);
+  if(gscene==='select'){drawSelect();return;}
   if(gscene==='map'){drawMap();return;}
   const st=STAGES[S.stage];
   // fx
@@ -584,6 +633,12 @@ function drawMap(){
 }
 // map keyboard
 addEventListener('keydown',e=>{
+  if(gscene==='select'&&selCd<=0){
+    if(e.key==='ArrowRight'||e.key==='d'){csel=(csel+1)%3;selCd=16;}
+    else if(e.key==='ArrowLeft'||e.key==='a'){csel=(csel+2)%3;selCd=16;}
+    else if(e.key==='z'||e.key==='Enter'||e.key===' '){S.char=CKEYS[csel];save();leaveSelect();gscene='map';selCd=16;}
+    return;
+  }
   if(gscene!=='map'||selCd>0)return;
   if(e.key==='ArrowRight'||e.key==='d'){sel=Math.min(STAGES.length-1,sel+1);selCd=16;}
   else if(e.key==='ArrowLeft'||e.key==='a'){sel=Math.max(0,sel-1);selCd=16;}
@@ -592,8 +647,9 @@ addEventListener('keydown',e=>{
 // map scene needs a backdrop render too: render last stage or sky only
 loadAll(()=>{
   document.getElementById('load').style.display='none';
-  buildStage(0); // backdrop behind map
-  camera.position.set(4,2.9,8.4);camera.lookAt(5,1.0,-1);
+  buildStage(0); // backdrop
+  if(S.char){gscene='map';camera.position.set(4,2.9,8.4);camera.lookAt(5,1.0,-1);}
+  else enterSelect();
   requestAnimationFrame(render);
 });
 /*
