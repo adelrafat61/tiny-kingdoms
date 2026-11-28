@@ -58,13 +58,14 @@ Object.assign(SHEETS,{
  eye_death:{src:'assets/eye_death.png',cw:56,ch:40,n:4,fps:8},
  eye_proj:{src:'assets/eye_proj.png',cw:44,ch:44,n:8,fps:16},
 });
-let loaded=0;const total=Object.keys(SHEETS).length;
+let loaded=0,started=false;const total=Object.keys(SHEETS).length;
+setTimeout(()=>{if(!started){loaded=total;start();}},4000);
 for(const k in SHEETS){const im=new Image();im.onload=()=>{loaded++;if(loaded>=total)start();};im.onerror=()=>{loaded++;if(loaded>=total)start();};im.src=SHEETS[k].src;IMG[k]=im;}
 // ---------- state ----------
 const SAVE_KEY='nero2d_save';
 let S={char:null,gold:0,level:1,xp:0,potions:1,inv:[],equip:{weapon:'w_worn',armor:null,relic:null},x:120,zone:0};
 try{const d=JSON.parse(localStorage.getItem(SAVE_KEY));if(d)S=Object.assign(S,d);}catch(e){}
-function save(){localStorage.setItem(SAVE_KEY,JSON.stringify(S));}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
 // ---------- items (ported from the loot design) ----------
 const ITEMS={
  w_worn:{name:'Worn Blade',type:'weapon',atk:4,tint:null,desc:'ATK +4'},
@@ -596,7 +597,7 @@ function selectLoop(){
 }
 let selCd=0,selTapT=0;
 let mode=S.char?'game':'select';let selIdx=0;
-function start(){
+function start(){if(started)return;started=true;
  document.getElementById('load').style.display='none';
  if(mode==='select'){requestAnimationFrame(selectLoop);return;}
  hero.maxhp=Math.round((100+itemHp())*ch().hp);hero.hp=hero.maxhp;
