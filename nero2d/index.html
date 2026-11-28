@@ -613,7 +613,7 @@ function termX(Z,x,w,r){ // nearest x >= x with flat free ground: no structures,
  const bad=(q)=>{if(Z.plats.some(p=>Math.abs(p.x-q)<p.w/2+r))return 1;if(groundY2(Z,q-r)===Infinity||groundY2(Z,q+r)===Infinity||groundY2(Z,q)===Infinity)return 1;
   const near=a=>(a||[]).some(o=>Math.abs((o.x!==undefined?o.x:o[0])-q)<r);
   return near(Z.doors)||near(Z.ladders)||near(Z.walls)||near(Z.ways)||near(Z.lore)||near(Z.shrines)||near(Z.altars)||near(Z.bdoors)||near(Z.relics)||near(Z.links)||near(Z.chests)||(Z.layout.some(l=>ETYPES[l[0]]&&ETYPES[l[0]].boss&&Math.abs(l[1]-q)<500));};
- const lo=400,hi=Z.w-1900;x=Math.max(lo,Math.min(hi,x));for(let d=0;d<8000;d+=60){for(const q of [x+d,x-d]){if(q>=lo&&q<=hi&&!bad(q))return q;}}return x;}
+ const lo=400,hi=Z.branch?Z.w-200:Z.w-1900;x=Math.max(lo,Math.min(hi,x));for(let d=0;d<8000;d+=60){for(const q of [x+d,x-d]){if(q>=lo&&q<=hi&&!bad(q))return q;}}return x;}
 function groundY2(Z,x){for(const p of Z.terra.pits)if(x>=p.x0&&x<=p.x1)return Infinity;return 1;}
 function freeSpan(Z,from,w,lim){for(let x=from;x<lim;x+=50){let ok=true;
   for(const p of Z.plats)if(p.x+p.w/2>x-140&&p.x-p.w/2<x+w+140){ok=false;break;}
