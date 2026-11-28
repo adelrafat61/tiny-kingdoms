@@ -34,6 +34,7 @@ const SHEETS={
  hound_run:{src:'assets/hound_run.png',cw:67,ch:32,n:5,fps:12},
  skull:{src:'assets/skull.png',cw:64,ch:112,n:12,fps:10},
  ghost:{src:'assets/ghost.png',cw:64,ch:80,n:7,fps:8},
+ ghost_shriek:{src:'assets/ghost_shriek.png',cw:64,ch:80,n:4,fps:10},
  demon_idle:{src:'assets/demon_idle.png',cw:160,ch:144,n:6,fps:8},
  demon_attack:{src:'assets/demon_attack.png',cw:240,ch:192,n:11,fps:14},
  bg:{src:'assets/bg.png'},
@@ -88,7 +89,7 @@ let chests=[];
 const ETYPES={
  hound:{idle:'hound_idle',run:'hound_run',hp:26,atk:9,spd:1.5,w:56,h:30,xp:10,gold:6,sc:2.4},
  skull:{idle:'skull',run:'skull',hp:16,atk:7,spd:.9,w:44,h:66,xp:9,gold:5,sc:1.2,fly:true},
- ghost:{idle:'ghost',run:'ghost',hp:22,atk:8,spd:.6,w:48,h:56,xp:12,gold:7,sc:1.5,fly:true},
+ ghost:{idle:'ghost',run:'ghost',attack:'ghost_shriek',hp:22,atk:8,spd:.6,w:48,h:56,xp:12,gold:7,sc:1.5,fly:true},
  eye:{idle:'eye_flight',run:'eye_flight',attack:'eye_attack',death:'eye_death',hp:18,atk:6,spd:1.0,w:52,h:40,xp:11,gold:6,sc:1.7,fly:true,shoots:true},
  boss:{idle:'demon_idle',run:'demon_attack',hp:220,atk:14,spd:.5,w:120,h:130,xp:120,gold:150,sc:1.0,boss:true,name:'THE PETRIFIED BISHOP'},
  boss2:{idle:'nightmare',run:'nightmare_run',hp:260,atk:16,spd:1.1,w:110,h:80,xp:160,gold:200,sc:2.2,boss:true,name:'LADY OF IRON ROSES'},
@@ -247,7 +248,7 @@ function update(){
      if(e.t%95===0){projs.push({x:e.x+e.face*26,y:e.y-20,vx:e.face*3.4,l:200,f:0,ft:0});}
     }
     else if(Math.abs(dx)>54){e.x+=e.face*d.spd;setAnim(e,d.run);}
-    else{setAnim(e,d.idle);if(e.t%70===0)heroHit(d.atk);}
+    else{setAnim(e,d.attack||d.idle);if(e.t%70===0)heroHit(d.atk);}
    }else setAnim(e,d.shoots?d.idle:d.idle);
    if(d.fly)e.y=FLOOR-120+Math.sin(e.t*.05)*26;
   }
@@ -279,6 +280,9 @@ function render(){
  const bw=1920,bh=608;const off=-(cam*0.35)%bw;
  ui.fillStyle='#0a0716';ui.fillRect(-8,-8,W+16,H+16);
  for(let x=off-bw;x<W+bw;x+=bw)ui.drawImage(IMG[STAGE.bg],Math.round(x),-40,bw,bh);
+ if(zone===2){ui.fillStyle='rgba(120,220,230,.08)';ui.fillRect(-8,-8,W+16,H+16);
+  ui.fillStyle='rgba(180,240,250,.25)';
+  for(let i=0;i<14;i++){const sx=((i*173+tick*0)%W);ui.fillRect((sx-cam*0.5%W+W)%W,40+(i*97)%380,2,6);}}
  // floor
  ui.fillStyle=STAGE.floor;ui.fillRect(-8,FLOOR,W+16,H-FLOOR+8);
  ui.fillStyle=STAGE.floorEdge;ui.fillRect(-8,FLOOR,W+16,6);
