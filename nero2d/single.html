@@ -319,15 +319,15 @@ function mkLayout(w,pat,start,end,gap){const L=[];let i=0;for(let x=start;x<=end
 // deterministic pseudo-random from an x position (terrain props, speckles)
 function h1(x){let h=(x*2654435761)>>>0;h^=h>>>13;h=(h*2246822519)>>>0;h^=h>>>16;return h/4294967296;}
 // terrain: plateaus [{x0,x1,y}] + pits [{x0,x1}]; groundY(x) is the walkable surface (Infinity = pit)
-function mkTerra(w,segs){const T={segs:[{x0:0,x1:w,y:FLOOR}],pits:[]};
+function mkTerra(w,segs){const T={segs:[{x0:0,x1:w,y:FLOOR,dflt:true}],pits:[]};
  for(const s of (segs||[])){if(s.pit)T.pits.push({x0:s.x0,x1:s.x1});else T.segs.push({x0:s.x0,x1:s.x1,y:s.y});}
  return T;}
 function groundY(x){const T=STAGE.terra;if(!T)return FLOOR;
  for(const p of T.pits)if(x>=p.x0&&x<=p.x1)return Infinity;
- let y=FLOOR;for(const s of T.segs)if(x>=s.x0&&x<=s.x1){y=s.y;break;}
- return y;}
+ for(const s of T.segs){if(s.dflt)continue;if(x>=s.x0&&x<=s.x1)return s.y;}
+ return FLOOR;}
 function flattenTerra(){ // keep interactions on level ground: flatten around doors, chests, ladders, walls, Ghurab, boss homes
- if(!STAGE.terra)return;const pts=[ghurab.x];
+ if(!STAGE.terra||STAGE._flat)return;STAGE._flat=true;const pts=[ghurab.x];
  for(const d of (STAGE.doors||[]))pts.push(d.x);
  for(const c of (STAGE.chests||[]))if(!c.y)pts.push(c.x);
  for(const l of (STAGE.ladders||[]))pts.push(l.x);
