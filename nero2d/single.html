@@ -1090,11 +1090,17 @@ function update(){
   if(hero.rollT>0){hero.rollT--;hero.vx=hero.face*7.5;if(tick%2===0){const air=!hero.onGround;burst(hero.x-hero.face*14,hero.y-44,2,air?'#ffb060':'#a0c8ff',.6,.1,0,3.2);}}
   else if(hero.block||hero.drinkT>0){hero.vx=0;}
   else if(hero.atkT<=0&&hero.spT<=0){
-   if(L){hero.vx=-spd;hero.face=-1;}else if(R){hero.vx=spd;hero.face=1;}else hero.vx=0;
-   if(J&&hero.onGround){hero.vy=-15.5;hero.onGround=false;sfx('jump');burst(hero.x,hero.y-2,5,'#8a7f70',1.8,1,.05,2);}
+   {const og=hero.onGround,acc=og?1.05:.6,fr=og?.95:.22,tg=L?-spd:R?spd:0;
+    if(tg){if(Math.sign(hero.vx)===-Math.sign(tg)&&Math.abs(hero.vx)>2.4&&og&&tick%3===0)burst(hero.x,hero.y-2,2,'#8a7f70',1.2,.8,.04,2);
+     hero.vx+=Math.max(-acc,Math.min(acc,tg-hero.vx));hero.face=tg<0?-1:1;}
+    else hero.vx=Math.abs(hero.vx)<=fr?0:hero.vx-Math.sign(hero.vx)*fr;}
+   hero.coy=hero.onGround?7:Math.max(0,(hero.coy||0)-1);
+   hero.jb=(J&&!jPrev)?7:Math.max(0,(hero.jb||0)-1);
+   if(hero.jb>0&&hero.coy>0){hero.vy=-15.5;hero.onGround=false;hero.coy=0;hero.jb=0;hero.jumpHeld=1;sfx('jump');burst(hero.x,hero.y-2,5,'#8a7f70',1.8,1,.05,2);}
    else if(J&&!jPrev&&!hero.onGround&&hero.rollT<=0){const ab=abilities();
     if(ab.dj&&!hero.djUsed){hero.djUsed=true;hero.vy=-13.5;fx.push({t:'hit',x:hero.x,y:hero.y-8,l:10,max:10});}}
-  }else hero.vx*=.7;
+   if(!J&&hero.vy<-5.5&&!hero.onGround&&hero.rollT<=0)hero.vy*=.84; // short hop when the button is released
+  }else hero.vx*=hero.onGround?.7:.985;
   jPrev=!!J;
   {const ab=abilities();
    if(hero.onGround){hero.djUsed=false;hero.adUsed=false;}
@@ -1107,7 +1113,7 @@ function update(){
    hero.y=Math.max(ld.y1,Math.min(ld.y0,hero.y));
    if(hero.y===ld.y1&&UP){hero.y=ld.y1;hero.onGround=true;}
    break;}}
-  if(!onLad){hero.vy+=hero.rollT>0?0:.8;}
+  if(!onLad){hero.vy+=hero.rollT>0?0:(hero.vy>0?1.0:(hero.vy>-3&&J?.55:.8));if(hero.vy>17)hero.vy=17;}
   hero.x+=hero.vx;hero.y+=hero.vy;
   if(onLad){/* climb handled above */}
   else{
