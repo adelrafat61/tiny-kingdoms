@@ -1420,7 +1420,7 @@ function render(){
  for(const e of enemies){const d=ETYPES[e.kind];
   ui.globalAlpha=e.dying?1-e.dead/26:(e.hurtT>5?.5:1);
   draw(e,d.sc,e.face<0);ui.globalAlpha=1;
-  if(d.boss&&!e.dying&&e.hp>0&&/^boss([4-9]|1[0-4])$/.test(e.kind)){const per=(e.phase||1)===3?130:(e.phase||1)===2?190:260;if((e.spT||0)>per-26&&Math.abs(e.x-hero.x)<760){const tx=e.x-cam,ty=e.y-e.h*d.sc*0.5-30,k=((e.spT||0)-(per-26))/26;ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(255,60,70,'+(0.25+0.45*Math.abs(Math.sin(tick*.5))).toFixed(3)+')';ui.beginPath();ui.arc(tx,ty+30,34+k*30,0,6.3);ui.fill();ui.restore();ui.fillStyle='#ffe066';ui.font='bold 28px monospace';ui.textAlign='center';ui.fillText('!',tx,ty-(e.h*d.sc*0.45));}}
+  if(d.boss&&!e.dying&&e.hp>0&&/^boss([4-9]|1[0-4])$/.test(e.kind)){const per=(e.phase||1)===3?130:(e.phase||1)===2?190:260;if((e.spT||0)>per-26&&Math.abs(e.x-hero.x)<760){const tx=e.x-cam,ty=e.y-e.h*0.5-30,k=((e.spT||0)-(per-26))/26;ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(255,60,70,'+(0.25+0.45*Math.abs(Math.sin(tick*.5))).toFixed(3)+')';ui.beginPath();ui.arc(tx,ty+30,34+k*30,0,6.3);ui.fill();ui.restore();ui.fillStyle='#ffe066';ui.font='bold 28px monospace';ui.textAlign='center';ui.fillText('!',tx,ty-(e.h*0.45));}}
   if(e.burnT>0){ui.globalCompositeOperation='lighter';ui.globalAlpha=.18+.1*Math.sin(tick*.5);
    ui.fillStyle='#ff6a20';ui.beginPath();ui.ellipse(e.x-cam,e.y-e.h/2,e.w*.5,e.h*.55,0,0,7);ui.fill();
    ui.globalCompositeOperation='source-over';ui.globalAlpha=1;}
