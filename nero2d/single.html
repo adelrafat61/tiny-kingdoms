@@ -197,6 +197,18 @@ cv.addEventListener('touchstart',e=>{e.preventDefault();ptr(e,true);},{passive:f
 cv.addEventListener('touchend',e=>{e.preventDefault();ptr(e,false);},{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault();},{passive:false});
 cv.addEventListener('mousedown',e=>ptr(e,true));cv.addEventListener('mouseup',e=>ptr(e,false));
+cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;ptr(e,true);});
+// select screen: tap a character card directly to pick, tap again to enter
+cv.addEventListener('touchstart',e=>{if(typeof mode==='undefined'||mode!=='select')return;const r=cv.getBoundingClientRect();
+ for(const t of e.changedTouches){const x=(t.clientX-r.left)*W/r.width,y=(t.clientY-r.top)*H/r.height;selTap(x,y);}},{passive:false});
+cv.addEventListener('mousedown',e=>{if(typeof mode==='undefined'||mode!=='select')return;const r=cv.getBoundingClientRect();
+ const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;selTap(x,y);});
+const SEL_KEYS=Object.keys(CHARS);
+function selConfirm(){S.char=SEL_KEYS[selIdx];save();mode='game';
+ hero.maxhp=Math.round((100+itemHp())*ch().hp);hero.hp=hero.maxhp;spawn();requestAnimationFrame(loop);}
+function selTap(x,y){
+ for(let i=0;i<3;i++){const cx=W/2+(i-1)*300;
+  if(Math.abs(x-cx)<150&&y>230){if(selIdx===i&&selTapT>0){selConfirm();}else{selIdx=i;selTapT=40;}return;}}}
 function panelTap(x,y){
  if(!panel)return;
  if(y>236){panel=null;return;}
@@ -630,8 +642,7 @@ function selectLoop(){
  ui.textAlign='center';ui.fillStyle='#ffd54f';ui.font='bold 34px monospace';
  ui.fillText('NERO',W/2,80);ui.font='13px monospace';ui.fillStyle='#b0a6d0';
  ui.fillText('echo of the eternal castle',W/2,104);
- const keys3=Object.keys(CHARS);
- keys3.forEach((k,i)=>{
+ SEL_KEYS.forEach((k,i)=>{
   const cx=W/2+(i-1)*300,cy=420;
   const h=selHeroes[i];h.x=cx;h.y=cy;stepAnim(h);
   drawCape(cx,cy,CHARS[k].cape,1,2.6,0);
@@ -643,14 +654,14 @@ function selectLoop(){
   if(i===selIdx){ui.strokeStyle='#ffd54f';ui.lineWidth=2;ui.beginPath();ui.arc(cx,cy-104,112,0,7);ui.stroke();}
  });
  ui.font='12px monospace';ui.fillStyle='#9a90b8';
- ui.fillText('◀ ▶ choose   ·   Z / tap to enter the castle',W/2,H-40);
+ ui.fillText('◀ ▶ or tap a hero to choose   ·   tap again / X to enter',W/2,H-40);
  const L=keys['arrowleft']||keys['a']||touchL,R=keys['arrowright']||keys['d']||touchR,Ok=keys['z']||keys[' ']||touchA;
- if(selCd>0)selCd--;
+ if(selCd>0)selCd--;if(selTapT>0)selTapT--;
  if(selCd<=0){if(L){selIdx=(selIdx+2)%3;selCd=16;}else if(R){selIdx=(selIdx+1)%3;selCd=16;}
-  else if(Ok){S.char=keys3[selIdx];save();mode='game';hero.maxhp=Math.round((100+itemHp())*ch().hp);hero.hp=hero.maxhp;spawn();requestAnimationFrame(loop);return;}}
+  else if(Ok){selConfirm();return;}}
  requestAnimationFrame(selectLoop);
 }
-let selCd=0;
+let selCd=0,selTapT=0;
 let mode=S.char?'game':'select';let selIdx=0;
 function start(){
  document.getElementById('load').style.display='none';
