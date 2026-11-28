@@ -906,7 +906,7 @@ function drawDlg(){
  ui.strokeStyle=GOLD;ui.lineWidth=3;ui.strokeRect(bx,by,bw,bh);
  ui.strokeStyle='#5a4a20';ui.lineWidth=1;ui.strokeRect(bx+5,by+5,bw-10,bh-10);
  ui.textAlign='left';ui.fillStyle=GOLD;ui.font='22px "Pirata One",serif';ui.fillText('GHURAB',bx+20,by+32);
- ui.fillStyle='#e8ddc8';ui.font='19px "Grenze Gotisch",serif';
+ ui.fillStyle='#e8ddc8';ui.font='19px "Grenze Gotisch",serif';ui.textAlign='center';
  const t=GH[dlgI].slice(0,Math.floor(dlgChar));wrapText(t,bx+bw/2,by+62,bw-44,26);
  if(tick%70<44){ui.fillStyle='#ffd54f';ui.textAlign='right';ui.font='15px monospace';ui.fillText('\u25BC',bx+bw-16,by+bh-12);}}
 function render(){
