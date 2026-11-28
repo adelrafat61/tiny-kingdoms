@@ -497,8 +497,12 @@ function render(){
     // torch lights pool
     const sorted=torches.map(x=>[Math.abs(x-camera.position.x),x]).sort((a,b)=>a[0]-b[0]).slice(0,3);
     sorted.forEach((s,i)=>{torchPool[i].position.set(s[1],2.4,-1.2);torchPool[i].intensity=1+Math.sin(performance.now()*.01+i)*.25;});
-    renderer.render(scene,camera);
+  }else{
+    // select/map: gentle idle camera
+    if(gscene==='select'){camera.position.set(4.2,1.7,4.8);camera.lookAt(4.2,1.0,0);}
+    torchPool.forEach((t,i)=>{t.intensity=1+Math.sin(performance.now()*.01+i)*.2;});
   }
+  renderer.render(scene,camera);
   drawUI();
   // fps auto-degrade
   fpsN++;fpsT+=dt;
