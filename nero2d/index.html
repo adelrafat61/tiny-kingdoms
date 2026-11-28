@@ -268,7 +268,7 @@ function update(){
    hero.atkT=hero.combo?22:15;hero.atkCd=hero.combo?30:20;
    const scol=(ITEMS[S.equip.weapon]||{}).tint||'#ffd54f';
    fx.push({t:'slash',x:hero.x+hero.face*66,y:hero.y-56,face:hero.face,l:12,max:12,col:scol});
-   for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*60))<80&&(e.y-e.h)<hero.y&&e.y>(hero.y-112))
+   for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*60))<80&&(e.y-e.h)<hero.y&&e.y>(hero.y-132))
     hitEnemy(e,heroAtk()+Math.floor(Math.random()*4),hero.face);}
   }
   if(hero.atkT>0){hero.atkT--;if(hero.atkT===0)setAnim(hero,'Idle');}
