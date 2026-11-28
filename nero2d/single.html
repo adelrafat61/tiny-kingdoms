@@ -261,8 +261,9 @@ function drawMap(){
   ui.fillText(z.name,cx,ny-28);
   ui.font='11px monospace';
   const gk=z.layout[z.layout.length-1][0];
+  const hasBoss=z.layout.some(([k])=>ETYPES[k].boss);
   ui.fillStyle=done?'#5a8a64':'#8a7aa8';
-  ui.fillText(done?'CLEARED':('guardian: '+(ETYPES[gk].name||gk)),cx,ny-8);
+  ui.fillText(done?'CLEARED':(hasBoss?('guardian: '+(ETYPES[gk].name||gk)):'seal: slay all fiends'),cx,ny-8);
   if(cur){
    ui.fillStyle='#ff5252';ui.font='bold 12px monospace';
    ui.fillText('- YOU ARE HERE -',cx,ny+16);
@@ -270,7 +271,7 @@ function drawMap(){
    ui.fillStyle='#7a5aff';ui.fillRect(cx-90,ny+28,180*Math.min(1,Math.max(0,hero.x/STAGE.w)),9);
    ui.strokeStyle='#4a3a68';ui.lineWidth=1;ui.strokeRect(cx-90,ny+28,180,9);
    ui.fillStyle='#9a90b8';ui.font='10px monospace';
-   ui.fillText(Math.round(100*Math.min(1,Math.max(0,hero.x/STAGE.w)))+'% through this zone',cx,ny+52);
+   ui.fillText(Math.round(100*Math.min(1,Math.max(0,hero.x/STAGE.w)))+'% through this zone',cx,ny+49);
   }});
  ui.lineWidth=1;
  ui.fillStyle='#b0a6d0';ui.font='13px monospace';
