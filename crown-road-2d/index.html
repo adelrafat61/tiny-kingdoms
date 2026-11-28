@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tiny Kingdoms: Crown Road</title>
+<style>
+  html,body{margin:0;padding:0;background:#14101e;height:100%;overflow:hidden;font-family:monospace;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  #wrap{position:relative;max-width:420px;margin:0 auto;height:100%}
+  canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+  #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffe;background:#14101e;font-size:14px}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="360" height="640"></canvas><div id="load">Loading...</div></div>
+<script>
+const ATLAS={"img": "data:image/png;base64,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", "cell": 64, "names": ["slime", "demon", "bat", "ghost", "spider", "zombie", "skeleton", "mimic", "dagger", "sword", "sword_fire", "broadsword", "goldsword", "hammer", "axe", "axe2", "wand_blue", "wand_red", "hero", "knight", "wizard", "rogue", "ranger", "masked", "dwarf", "elf", "shield", "potion_blue", "potion_green", "potion_red", "potion_purple", "potion_teal", "chest"]};
+</script>
+<script>
+"use strict";
+/* Tiny Kingdoms: Crown Road - pixel idle RPG. All art CC0 (Kenney) or procedural. */
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const W=360,H=640;
+const AIMG=new Image(); let AREADY=false;
+AIMG.onload=()=>{AREADY=true;document.getElementById('load').style.display='none';};
+AIMG.src=ATLAS.img;
+const SPR={}; ATLAS.names.forEach((n,i)=>SPR[n]=i);
+function spr(name,x,y,scale,flip){
+  if(!AREADY)return; const i=SPR[name]; if(i===undefined)return;
+  const s=scale||1, c=ATLAS.cell;
+  ctx.save(); ctx.imageSmoothingEnabled=false;
+  if(flip){ctx.translate(x+c*s/2,y);ctx.scale(-1,1);ctx.drawImage(AIMG,i*c,0,c,c,-c*s/2,0,c*s,c*s);}
+  else ctx.drawImage(AIMG,i*c,0,c,c,x,y,c*s,c*s);
+  ctx.restore();
+}
+// ---------- state ----------
+const SLOTS=['weapon','helmet','armor','necklace','boots','ring','amulet','pet'];
+const SLOT_ICON={weapon:'sword',helmet:'knight',armor:'shield',necklace:'potion_teal',boots:'rogue',ring:'potion_purple',amulet:'wand_blue',pet:'slime'};
+const RAR=[{n:'Common',c:'#8bc34a',w:60},{n:'Rare',c:'#42a5f5',w:26},{n:'Epic',c:'#ab47bc',w:10},{n:'Legend',c:'#ff9800',w:4}];
+function fresh(){return {coins:0,gems:0,level:1,xp:0,hp:100,section:1,sub:1,kills:0,boss:false,
+  equip:{},inv:[],autoSell:true,autoSellRar:0,chatT:0,chatI:0,vip:false,seq:1};}
+let S=fresh();
+try{const d=localStorage.getItem('cr_save');if(d)S=Object.assign(fresh(),JSON.parse(d));}catch(e){}
+function save(){try{localStorage.setItem('cr_save',JSON.stringify(S));}catch(e){}}
+setInterval(save,5000);
+// derived stats
+function gearPower(){let p=0;for(const k of SLOTS){const it=S.equip[k];if(it)p+=it.lvl*(it.rar+1);}return p;}
+function atk(){return 8+S.level*3+gearPower()*2;}
+function maxhp(){return 80+S.level*20+gearPower()*4;}
+function monsterDef(){
+  const sec=S.section, sub=S.sub;
+  const pool=['slime','bat','spider','zombie','ghost','skeleton'];
+  const name=pool[(sec*7+sub*3)%pool.length];
+  const boss=S.boss;
+  const hp=Math.floor((30+sec*22+sub*8)*(boss?6:1));
+  return {name:boss?'demon':name, hp, maxhp:hp, atk:Math.floor((3+sec*2+sub)*(boss?2:1)), boss,
+    scale:boss?2.6:1.6+Math.min(.6,sec*.04), coin:(4+sec*3+sub*2)*(boss?8:1), xp:(6+sec*2)*(boss?5:1)};
+}
+let M=null, spawnT=0, dmgNums=[], swing=0, shakeT=0, walkT=0;
+function spawn(){M=monsterDef(); M.x=W/2; M.y=150; M.approach=true;}
+function rollDrop(){
+  if(Math.random()<0.35)return;
+  let r=Math.random()*100, rar=0, acc=0;
+  for(let i=0;i<RAR.length;i++){acc+=RAR[i].w;if(r<acc){rar=i;break;}}
+  const slot=SLOTS[Math.floor(Math.random()*SLOTS.length)];
+  const lvl=Math.max(1,S.section*5+Math.floor(Math.random()*10)-3+ (S.boss?8:0));
+  const it={id:S.seq++,slot,rar,lvl};
+  if(S.autoSell&&rar<=S.autoSellRar){S.coins+=lvl*2;dmgNums.push({x:70,y:400,t:'+'+lvl*2,c:'#ffd54f',l:60});}
+  else S.inv.push(it);
+}
+function killMonster(){
+  S.coins+=M.coin; S.xp+=M.xp;
+  dmgNums.push({x:M.x,y:M.y-30,t:'+'+M.coin,c:'#ffd54f',l:70});
+  rollDrop(); S.kills++;
+  if(S.xp>=S.level*40){S.xp=0;S.level++;S.hp=maxhp();dmgNums.push({x:W/2,y:300,t:'LEVEL UP!',c:'#7cff6b',l:90});}
+  const need=S.boss?1:8;
+  if(S.kills>=need){
+    S.kills=0;
+    if(S.boss){S.boss=false;S.section++;S.sub=1;S.gems+=5;dmgNums.push({x:W/2,y:250,t:'SECTION CLEAR! +5 gems',c:'#7ceaff',l:100});}
+    else if(S.sub>=5){S.boss=true;}
+    else S.sub++;
+  }
+  M=null; spawnT=45;
+}
+function heroHit(){
+  if(!M)return;
+  swing=12;
+  const d=Math.floor(atk()*(0.85+Math.random()*0.3));
+  M.hp-=d; shakeT=4;
+  dmgNums.push({x:M.x+(Math.random()*30-15),y:M.y-14,t:'-'+d,c:'#fff',l:45});
+  if(M.hp<=0)killMonster();
+}
+// ---------- input ----------
+let panel=null; // null | 'tavern' | 'shop' | 'pvp' | 'bosses' | 'rank'
+const NAV=[['tavern','TAVERN'],['shop','SHOP'],['pvp','PVP RAID'],['bosses','BOSSES'],['rank','RANK']];
+cv.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)*W/r.width, y=(e.clientY-r.top)*H/r.height;
+  handleTap(x,y);
+});
+function inR(x,y,rx,ry,rw,rh){return x>=rx&&x<=rx+rw&&y>=ry&&y<=ry+rh;}
+function handleTap(x,y){
+  // bottom nav
+  if(y>=586){
+    const i=Math.floor(x/72);
+    if(NAV[i]){panel=(panel===NAV[i][0])?null:NAV[i][0];return;}
+  }
+  // auto sell toggle
+  if(inR(x,y,286,424,64,26)){S.autoSell=!S.autoSell;save();return;}
+  // equipment cells
+  for(const c of cellRects){ if(inR(x,y,c.x,c.y,c.w,c.h)){tapCell(c);return;} }
+  if(panel){panel=null;return;}
+}
+let cellRects=[];
+function tapCell(c){
+  if(c.kind==='equip'){
+    const it=S.equip[c.slot];
+    if(it){ // unequip to inventory
+      S.inv.push(it); delete S.equip[c.slot]; save();
+    }
+  } else if(c.kind==='inv'){
+    const it=S.inv[c.i]; if(!it)return;
+    const cur=S.equip[it.slot];
+    S.equip[it.slot]=it; S.inv.splice(c.i,1);
+    if(cur)S.inv.push(cur);
+    save();
+  } else if(c.kind==='sell'){
+    const it=S.inv[c.i]; if(!it)return;
+    S.coins+=it.lvl*2; S.inv.splice(c.i,1); save();
+  }
+}
+// ---------- drawing helpers ----------
+function text(t,x,y,size,color,align,outline){
+  ctx.font='bold '+size+'px monospace'; ctx.textAlign=align||'left'; ctx.textBaseline='top';
+  if(outline!==false){ctx.fillStyle='#1a1024';ctx.fillText(t,x+1,y+1);ctx.fillText(t,x-1,y+1);ctx.fillText(t,x+1,y-1);ctx.fillText(t,x-1,y-1);}
+  ctx.fillStyle=color||'#fff'; ctx.fillText(t,x,y);
+}
+function rrect(x,y,w,h,r,fill,stroke,lw){
+  ctx.beginPath();ctx.roundRect(x,y,w,h,r);
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||2;ctx.stroke();}
+}
+function bar(x,y,w,h,pct,fill,bg){
+  rrect(x,y,w,h,3,bg||'#3a2432'); rrect(x+2,y+2,Math.max(0,(w-4)*Math.min(1,pct)),h-4,2,fill);
+}
+// ---------- scene ----------
+function drawSky(t){
+  const g=ctx.createLinearGradient(0,0,0,300);
+  g.addColorStop(0,'#3ec6f0'); g.addColorStop(1,'#aef3ff');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,300);
+  // pixel clouds
+  ctx.fillStyle='#ffffff';
+  const cx1=(t*0.008)%460-50, cx2=(t*0.005+200)%460-50;
+  cloud(cx1,36); cloud(cx2,90); cloud((t*0.006+80)%460-50,140);
+}
+function cloud(x,y){
+  ctx.fillRect(x,y,34,10); ctx.fillRect(x+8,y-6,20,6); ctx.fillRect(x+4,y+10,26,6);
+  ctx.fillRect(x+2,y-2,4,4); ctx.fillRect(x+30,y+2,4,4);
+}
+function drawForest(t){
+  // grass
+  ctx.fillStyle='#4da63b'; ctx.fillRect(0,140,W,160);
+  ctx.fillStyle='#3f8c31';
+  for(let i=0;i<24;i++){const gx=(i*47+13)%W, gy=150+(i*29)%140; ctx.fillRect(gx,gy,6,3);}
+  // pines both sides, bigger toward bottom (fake perspective)
+  for(let i=0;i<6;i++){
+    const s=0.5+i*0.22, off=i*i*2;
+    pine(18-off,120+i*30,s); pine(W-30+off,126+i*30,s);
+  }
+}
+function pine(x,y,s){
+  const u=Math.max(2,Math.round(6*s));
+  ctx.fillStyle='#5a3a1e'; ctx.fillRect(x-u/2,y+u*3,u,u*1.6);
+  ctx.fillStyle='#1f7a33';
+  for(let i=0;i<4;i++){const w=u*(5-i), py=y+u*3-i*u*1.1; ctx.fillRect(x-w/2,py,w,u*1.3);}
+  ctx.fillStyle='#2fae4a';
+  for(let i=0;i<4;i++){const w=u*(4-i), py=y+u*3-i*u*1.1+1; ctx.fillRect(x-w/2,py,w/2,u);}
+}
+function drawPath(t){
+  // dirt path widening toward viewer
+  ctx.fillStyle='#7a4a26';
+  ctx.beginPath();
+  ctx.moveTo(W/2-16,150); ctx.lineTo(W/2+16,150); ctx.lineTo(W/2+95,430); ctx.lineTo(W/2-95,430); ctx.closePath(); ctx.fill();
+  // cobble dashes
+  ctx.fillStyle='#935c31';
+  for(let i=0;i<10;i++){
+    const p=((t*0.0004+i*0.11)%1);
+    const y=150+p*280, w=8+p*22;
+    ctx.fillRect(W/2-w/2+(i%2?p*14:-p*14),y,w*.7,3+p*4);
+  }
+  ctx.fillStyle='#5f3a1d';
+  ctx.fillRect(W/2-17,150,2,0); // keep
+}
+function drawBattle(t,dt){
+  walkT+=dt;
+  // hero: bottom-left on path edge, walking in place
+  const bob=Math.sin(walkT*0.008)*2;
+  spr('hero',58,318+bob,1.5);
+  // oversized weapon on the right, swings on attack
+  let ang=0;
+  if(swing>0){swing--;ang=Math.sin((12-swing)/12*Math.PI)*0.9;}
+  ctx.save();
+  ctx.translate(288,300); ctx.rotate(-ang);
+  const wpn=S.equip.weapon?weaponSprite(S.equip.weapon):'broadsword';
+  spr(wpn,-32,-110,2.6);
+  ctx.restore();
+  // monster
+  if(M){
+    if(M.approach){M.y+=dt*0.045; if(M.y>=250)M.approach=false;}
+    else {
+      // monster attacks on interval
+      M.atkT=(M.atkT||0)+dt;
+      if(M.atkT>900){M.atkT=0;S.hp-=M.atk;dmgNums.push({x:80,y:330,t:'-'+M.atk,c:'#ff5252',l:45});
+        if(S.hp<=0){S.hp=maxhp();S.kills=0;dmgNums.push({x:W/2,y:300,t:'KNOCKED OUT!',c:'#ff8a80',l:80});M=null;spawnT=60;}}
+    }
+    if(M){
+      const mbob=Math.sin(walkT*0.006+2)*2;
+      spr(M.name,M.x-24*M.scale/1.6,M.y-24*M.scale/1.6+mbob,M.scale,false);
+      bar(M.x-26,M.y-34*M.scale/1.6,52,6,M.hp/M.maxhp,'#ff5252');
+    }
+  } else { spawnT--; if(spawnT<=0)spawn(); }
+  // hero auto attack timer
+  heroT+=dt;
+  if(M&&!M.approach&&heroT>650){heroT=0;heroHit();}
+  else if(M&&M.approach&&heroT>900){heroT=0;heroHit();}
+  // damage numbers
+  for(const d of dmgNums){d.y-=dt*0.03;d.l--;}
+  dmgNums=dmgNums.filter(d=>d.l>0);
+  for(const d of dmgNums)text(d.t,d.x,d.y,11,d.c,'center');
+}
+let heroT=0;
+function weaponSprite(it){
+  const byRar=['dagger','sword','sword_fire','goldsword'];
+  return byRar[Math.min(it.rar,3)]||'sword';
+}
+// ---------- UI ----------
+function drawTop(){
+  // settings gear
+  rrect(8,8,26,26,6,'#00000055','#ffffff88'); text('⚙',14,12,16,'#fff','left',false);
+  // section + dots
+  text('Section '+S.section+'-'+S.sub,W/2,12,15,'#fff','center');
+  for(let i=0;i<5;i++){
+    ctx.beginPath();ctx.arc(W/2-44+i*22,40,8,0,7);
+    ctx.fillStyle=(i<S.sub-1||(S.boss&&i===4))?'#7cff6b':'#5a4632';ctx.fill();
+    ctx.strokeStyle='#2c2016';ctx.lineWidth=2;ctx.stroke();
+  }
+  // counters
+  rrect(252,8,100,22,10,'#3a2432','#ffb74d');
+  text(fmtN(S.coins),330,12,13,'#ffd54f','right'); text('●',344,13,12,'#ffb74d','left',false);
+  rrect(252,34,100,22,10,'#3a2432','#ce93d8');
+  text(fmtN(S.gems),330,38,13,'#e1bee7','right'); text('◆',344,39,12,'#ba68c8','left',false);
+}
+function fmtN(n){return n>=1000?(n/1000).toFixed(2)+'K':''+Math.floor(n);}
+function drawChatStrip(t){
+  const msgs=[['RoadWatcher','slimes again? easy coins'],['PixelPal','boss at sub-stage 5 hits hard'],['CoinGoblin','sold 3 commons, thanks auto sell'],['NightOwl','anyone else grinding section 2?']];
+  S.chatT++;
+  if(S.chatT>420){S.chatT=0;S.chatI=(S.chatI+1)%msgs.length;}
+  const m=msgs[S.chatI];
+  text('💬 '+m[0]+': '+m[1],10,388,10,'#ffe9b0','left');
+}
+function drawMid(){
+  // portrait + level
+  rrect(6,406,54,54,8,'#2c1e3e','#9575cd');
+  spr('hero',11,411,1.1);
+  text('Lvl '+S.level,33,462,13,'#fff','center');
+  // hp bar
+  rrect(66,416,180,26,6,'#3a2432','#8d6e63');
+  bar(70,420,172,18,S.hp/maxhp(),'#ef5350');
+  text(fmtN(Math.max(0,S.hp))+'/'+fmtN(maxhp()),156,423,13,'#fff','center');
+  // auto sell
+  rrect(286,424,64,26,6,S.autoSell?'#4a7c3f':'#4a3a52','#8d6e63');
+  text('AUTO',318,428,10,'#fff','center'); text('SELL',318,438,10,'#fff','center');
+  text('AUTO SELL',318,406,9,'#d7ccc8','center',false);
+}
+function drawEquip(){
+  cellRects=[];
+  const y0=472, cw=64, ch=54;
+  // row 1: 5 equip slots
+  const row1=['weapon','helmet','armor','necklace','boots'];
+  row1.forEach((slot,i)=>{
+    const x=8+i*(cw+4);
+    rrect(x,y0,cw,ch,6,'#2c2036','#6d5a7c');
+    const it=S.equip[slot];
+    if(it){spr(itemSprite(it),x+8,y0+2,1.2);text('Level '+it.lvl,x+cw/2,y0+ch-14,10,RAR[it.rar].c,'center');cellRects.push({x,y:y0,w:cw,h:ch,kind:'equip',slot});}
+    else {spr(SLOT_ICON[slot],x+16,y0+8,1,true);ctx.fillStyle='#ffffff22';ctx.fillRect(x+4,y0+4,cw-8,ch-8);text(slot,x+cw/2,y0+ch-14,8,'#9b8ba8','center',false);}
+  });
+  // row 2: ring, amulet, pet (big), inventory hint
+  const x2=8;
+  ['ring','amulet'].forEach((slot,i)=>{
+    const x=x2+i*(cw+4);
+    rrect(x,y0+ch+6,cw,ch,6,'#2c2036','#6d5a7c');
+    const it=S.equip[slot];
+    if(it){spr(itemSprite(it),x+8,y0+ch+8,1.2);text('Level '+it.lvl,x+cw/2,y0+2*ch-8,10,RAR[it.rar].c,'center');cellRects.push({x,y:y0+ch+6,w:cw,h:ch,kind:'equip',slot});}
+    else {spr(SLOT_ICON[slot],x+16,y0+ch+14,1,true);ctx.fillStyle='#ffffff22';ctx.fillRect(x+4,y0+ch+10,cw-8,ch-8);text(slot,x+cw/2,y0+2*ch-8,8,'#9b8ba8','center',false);}
+  });
+  // pet big cell
+  rrect(8+2*(cw+4),y0+ch+6,144,ch,6,'#3c1e46','#ce93d8');
+  const pet=S.equip.pet;
+  if(pet){spr('slime',8+2*(cw+4)+44,y0+ch+10,1.6);text('Level '+pet.lvl,8+2*(cw+4)+72,y0+2*ch-8,10,RAR[pet.rar].c,'center');cellRects.push({x:8+2*(cw+4),y:y0+ch+6,w:144,h:ch,kind:'equip',slot:'pet'});}
+  else {spr('slime',8+2*(cw+4)+48,y0+ch+12,1.4);ctx.fillStyle='#ffffff18';ctx.fillRect(8+2*(cw+4)+4,y0+ch+10,136,ch-8);text('pet',8+2*(cw+4)+72,y0+2*ch-8,9,'#d7aee0','center',false);}
+  // inventory count chip
+  rrect(300,y0+ch+6,52,ch,6,'#33242c','#8d6e63');
+  text('BAG',326,y0+ch+14,10,'#d7ccc8','center',false);
+  text(''+S.inv.length,326,y0+ch+30,15,'#ffd54f','center');
+}
+function itemSprite(it){
+  if(it.slot==='weapon')return weaponSprite(it);
+  return SLOT_ICON[it.slot]||'chest';
+}
+function drawNav(){
+  NAV.forEach((n,i)=>{
+    const x=i*72;
+    rrect(x+3,588,66,48,8,panel===n[0]?'#5c4a72':'#332640','#6d5a7c');
+    text(n[1],x+36,610,9,'#fff','center');
+    // badge
+    ctx.beginPath();ctx.arc(x+58,594,7,0,7);ctx.fillStyle='#e53935';ctx.fill();
+    text('!',x+58,589,11,'#fff','center',false);
+  });
+}
+function drawPanel(){
+  if(!panel)return;
+  rrect(12,120,336,280,10,'#241a30f2','#9575cd',3);
+  text(panel.toUpperCase(),W/2,132,16,'#ffe082','center');
+  if(panel==='tavern'){
+    text('Hero level: '+S.level,30,166,12,'#fff');
+    text('Attack: '+atk(),30,186,12,'#fff');
+    text('Max HP: '+maxhp(),30,206,12,'#fff');
+    text('Gear power: '+gearPower(),30,226,12,'#fff');
+    text('Tap an equipped item to unequip,',30,256,11,'#b0a6c0',  'left',false);
+    text('tap a bag item below to equip.',30,272,11,'#b0a6c0','left',false);
+    // inventory grid
+    S.inv.slice(0,12).forEach((it,i)=>{
+      const x=30+(i%6)*50, y=292+Math.floor(i/6)*56;
+      rrect(x,y,46,50,5,'#33244a',RAR[it.rar].c);
+      spr(itemSprite(it),x+7,y+2,1);
+      text('L'+it.lvl,x+23,y+38,9,'#fff','center',false);
+      cellRects.push({x,y,w:46,h:50,kind:'inv',i});
+    });
+  } else if(panel==='shop'){
+    text('Gear bundles and gem packs',30,166,12,'#fff','left',false);
+    text('will live here.',30,184,12,'#fff','left',false);
+    rrect(30,214,300,40,8,'#4a3a2a','#ffb74d');
+    text('Real-money purchases are disabled.',180,226,11,'#ffd54f','center');
+  } else if(panel==='pvp'){
+    text('PvP Raid (offline simulation)',30,166,12,'#d7ccc8','left',false);
+    const p=atk()+Math.floor(Math.random()*60);
+    text('Your power: '+atk(),30,196,12,'#fff','left',false);
+    text('Rival power: ~'+(atk()+20),30,216,12,'#fff','left',false);
+    rrect(30,248,140,36,8,'#4a2c3c','#ef5350');
+    text('RAID (soon)',100,258,12,'#ffcdd2','center');
+    text('Matchmaking needs a server - not yet wired.',30,300,10,'#b0a6c0','left',false);
+  } else if(panel==='bosses'){
+    text('Boss every section, sub-stage 5.',30,166,12,'#d7ccc8','left',false);
+    for(let i=0;i<4;i++){
+      const sec=S.section+i;
+      rrect(30,190+i*44,300,38,6,'#33244a','#6d5a7c');
+      spr('demon',36,192+i*44,1);
+      text('Section '+sec+' Demon',80,198+i*44,12,'#fff','left',false);
+      text(sec<S.section?'cleared':(sec===S.section?'current':'locked'),300,198+i*44,10,sec<=S.section?'#7cff6b':'#9b8ba8','right',false);
+    }
+  } else if(panel==='rank'){
+    text('Local rankings (this device only)',30,166,12,'#d7ccc8','left',false);
+    const rows=[['You',S.section*5+S.sub],['PixelPal',42],['RoadWatcher',35],['CoinGoblin',28],['NightOwl',19]].sort((a,b)=>b[1]-a[1]);
+    rows.forEach((r,i)=>{text((i+1)+'. '+r[0],40,196+i*26,12,r[0]==='You'?'#7cff6b':'#fff','left',false);text('score '+r[1],320,196+i*26,11,'#b0a6c0','right',false);});
+    text('Global ranks need a server - not yet wired.',30,340,10,'#b0a6c0','left',false);
+  }
+}
+// ---------- main loop ----------
+let last=0;
+function frame(t){
+  const dt=Math.min(50,t-last); last=t;
+  ctx.clearRect(0,0,W,H);
+  const sx=shakeT>0?(shakeT--,Math.random()*3-1.5):0;
+  ctx.save(); ctx.translate(sx,0);
+  drawSky(t); drawForest(t); drawPath(t); drawBattle(t,dt);
+  ctx.restore();
+  drawChatStrip(t); drawMid(); drawEquip(); drawNav(); drawTop();
+  drawPanel();
+  requestAnimationFrame(frame);
+}
+spawn();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
