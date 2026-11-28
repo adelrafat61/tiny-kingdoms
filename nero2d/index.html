@@ -567,11 +567,17 @@ const ETYPES={
  boss3:{idle:'demon_idle',run:'demon_attack',hp:430,atk:18,spd:.9,w:120,h:130,xp:520,gold:320,sc:1.15,boss:true,name:'WARDEN OF THE THRESHOLD',ph:['THE WARDEN STIRS - THE THRESHOLD SHAKES','THE WARDEN ENRAGES']},
 };
 const LORE=[["Mist Gate: 'They called it the Crimson Echo. A voice that answers the dead.'", "Mist Gate: 'Ghurab keeps the gate. He remembers who walked in. Few walked out.'"], ["Vestibule: 'The Bishop turned himself to stone to stop listening.'", "Vestibule: 'Every pew is carved with one word: ANSWER.'"], ["Glass Garden: 'The Lady grew roses from the screams. They never wilt.'", "Glass Garden: 'Do not drink from the fountain. It drinks back.'"], ["Sanctum: 'The Warden was a man once. He swore to keep the door shut.'", "Sanctum: 'Behind the threshold, the echo grows louder with each step.'"], ["Cloister: 'The hounds were the choir's pets. The monks fed them bad news.'", "Cloister: 'A monk's last note: Malchor does not want a throne. He wants a listener.'"], ["Library: 'Every book here ends mid-sentence. The Archivist ate the endings.'", "Library: 'Ash on the shelves is old ink. It still whispers if you blow on it.'"], ["Organ Hall: 'The Cantor sings the dead's names. Hear yours and you stay.'", "Organ Hall: 'The pipes are bones. The wind is a drowned prayer.'"], ["Bone Forge: 'Malchor's armor was beaten from the Forgemaster's own ribs.'", "Bone Forge: 'The anvil rings once for every soul the echo takes.'"], ["Spire: 'The Spirekeeper climbed to escape the voice. The voice climbed faster.'", "Spire: 'From up here you can see the throne. It is lit from inside.'"], ["Throne: 'Malchor: I only wanted someone to answer me.'", "Throne: 'The echo was never evil. It was lonely. It is still dangerous.'"]];
-function initStructures(){
- for(let zi=0;zi<ZONES.length;zi++){const Z=ZONES[zi];Z.lore=[];Z.shrines=[];
+function placeExtras(){
+ for(let zi=0;zi<ZONES.length;zi++){const Z=ZONES[zi];Z.plats=Z.plats||[];Z.chests=Z.chests||[];Z.lore=[];Z.shrines=[];
   for(let k=0;k<2;k++){let x=Math.round(Z.w*(k?0.72:0.34)/10)*10;for(let t=0;t<30;t++){if(!Z.plats||!Z.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+300))break;x+=100;}Z.lore.push({x,t:LORE[zi][k],id:'l'+zi+'_'+k});}
   {let x=Math.round(Z.w*0.52/10)*10;for(let t=0;t<40;t++){if(!Z.plats||!Z.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+300))break;x+=100;}Z.shrines.push({x,used:0});}
-  {let x=Math.round(Z.w*0.44/10)*10;for(let t=0;t<40;t++){if(!Z.plats||!Z.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+320)&&Math.abs(x-Z.shrines[0].x)>260)break;x+=100;}Z.altars=[{x,state:0}];}}
+  {let x=Math.round(Z.w*0.44/10)*10;for(let t=0;t<40;t++){if(!Z.plats||!Z.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+320)&&Math.abs(x-Z.shrines[0].x)>260)break;x+=100;}Z.altars=[{x,state:0}];}
+  Z.ways=[{x:zi===0?520:320,id:'w'+zi+'a'},{x:Z.w-(zi===0?1400:620),id:'w'+zi+'b'}];
+  if(zi>=1){let x=Math.round(Z.w*0.63/10)*10;for(let t=0;t<40;t++){if(!Z.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+360)&&Math.abs(x-Z.shrines[0].x)>400&&Math.abs(x-Z.altars[0].x)>400)break;x+=100;}
+   const SKY=['w_moon','a_oath','w_fang','w_crimson'];
+   Z.plats.push({x,y:FLOOR-235,w:220,gate:'dj'});Z.chests.push({x:x+10,y:FLOOR-235,open:0,loot:SKY[zi%SKY.length]});}}
+}
+function initStructures(){
 
 addStructures(ZONES[0],[{type:'hall',x:2700,rw:520,loot:'p_heal'},{type:'zig',x:6600,top:260,loot:'gold_big'}]);
 addStructures(ZONES[1],[{type:'zig',x:2500,top:240},{type:'hall',x:5000,rw:560,guard:'spear'},{type:'hall',x:8700,rw:520}]);
@@ -585,7 +591,8 @@ addStructures(ZONES[5],[{type:'hall',x:2200,rw:600,guard:'countess'},{type:'zig'
    while(x<Z.w-2800){const t=kinds[(zi+j)%3][j%2==0?0:1]||'hall';sp.push(t==='hall'?{type:'hall',x,rw:560+((j*60)%200),guard:['warrior','countess','spear','tyra'][(zi+j)%4]}:{type:'zig',x,top:240+((j*20)%60)});x+=2300;j++;}
    addStructures(Z,sp);}}
 }
-initStructures();
+initStructures();placeExtras();
+const ALLWAYS=[];ZONES.forEach((Z,zi)=>Z.ways.forEach(w=>ALLWAYS.push({zi,x:w.x,id:w.id})));
 function spawn(){
  flattenTerra();
  if(!S.introSeen){S.introSeen=1;save();introI=0;}
@@ -869,6 +876,11 @@ function update(){
    if(zone===0&&!inSub&&Math.abs(hero.x-ghurab.x)<70){if(!S.ghMet){dlgI=0;dlgChar=0;}else panel='shop';}
    else{let dn=null;for(const d of (STAGE.doors||[]))if(Math.abs(hero.x-d.x)<55){dn=d;break;}
    if(dn){if(inSub)exitSub();else enterSub(dn.to);}
+   else if(!inSub&&(STAGE.ways||[]).some(w=>Math.abs(hero.x-w.x)<55)){const w=STAGE.ways.find(w=>Math.abs(hero.x-w.x)<55);S.ways=S.ways||{};
+    if(!S.ways[w.id]){S.ways[w.id]=1;save();msg='WAYSTONE ATTUNED - '+Object.keys(S.ways).length+' OF '+ALLWAYS.length+' - UP AGAIN TO TRAVEL';msgT=160;shake(4);}
+    else{const un=ALLWAYS.filter(a=>S.ways[a.id]);const idx=un.findIndex(a=>a.id===w.id);
+     if(un.length<2){msg='NO OTHER WAYSTONE ATTUNED YET';msgT=100;}
+     else{const nx=un[(idx+1)%un.length];zone=nx.zi;STAGE=ZONES[zone];S.zone=zone;hero.x=nx.x+70;hero.y=groundY(hero.x)===Infinity?FLOOR:groundY(hero.x);hero.vy=0;cam=Math.max(0,hero.x-W*0.42);spawn();save();fade=24;msg='WAYSTONE TRAVEL - '+STAGE.name;msgT=120;}}}
    else if(!inSub&&(STAGE.altars||[]).some(al=>!al.state&&Math.abs(hero.x-al.x)<60)){const al=STAGE.altars.find(a=>!a.state&&Math.abs(hero.x-a.x)<60);al.state=1;al.mobs=[];
     const ks=[...new Set(STAGE.layout.map(l=>l[0]).filter(k=>ETYPES[k]&&!ETYPES[k].boss))];
     for(let i=0;i<5;i++){const k=ks[(i*2+zone)%ks.length],dd=ETYPES[k],sx=Math.max(120,Math.min(STAGE.w-200,al.x+(i%2?1:-1)*(260+i*50))),en={kind:k,x:sx,y:dd.fly?FLOOR-100:(groundY(sx)===Infinity?FLOOR:groundY(sx)),w:dd.w,h:dd.h,hp:Math.round(dd.hp*1.2),maxhp:Math.round(dd.hp*1.2),face:-1,hurtT:0,t:i*20,anim:dd.idle,frame:0,ft:0,dead:0,dying:0,state:'chase',home:sx,cd:0,phase:1,pdir:1,pt:80};enemies.push(en);al.mobs.push(en);}
@@ -1302,6 +1314,13 @@ function render(){
  ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#9adfff';
  ui.fillText('GHURAB',ghurab.x-cam,ghurab.y-134);
  if(Math.abs(hero.x-ghurab.x)<70&&!panel&&dlgI<0){ui.fillStyle='#ffd54f';ui.fillText(S.ghMet?'▲ UP: SHOP & CRAFT':'▲ UP: TALK',ghurab.x-cam,ghurab.y-150);}}
+ for(const w of (STAGE.ways||[])){const wx=w.x-cam;if(wx<-60||wx>W+60)continue;const wg=groundY(w.x)===Infinity?FLOOR:groundY(w.x),on=S.ways&&S.ways[w.id];
+  ui.fillStyle='#262a3a';ui.beginPath();ui.moveTo(wx-14,wg);ui.lineTo(wx-8,wg-70);ui.lineTo(wx,wg-86);ui.lineTo(wx+8,wg-70);ui.lineTo(wx+14,wg);ui.fill();ui.fillStyle='#3a4058';ui.fillRect(wx-18,wg-6,36,6);
+  ui.save();ui.globalCompositeOperation='lighter';const pu=.5+.5*Math.sin(tick*.06+w.x);ui.fillStyle=on?'rgba(80,220,255,'+(0.5+0.4*pu).toFixed(3)+')':'rgba(110,120,150,.35)';ui.fillRect(wx-2,wg-66,4,40);ui.fillRect(wx-6,wg-52,12,3);ui.beginPath();ui.arc(wx,wg-92-pu*3,on?7:4,0,6.3);ui.fill();ui.restore();
+  if(Math.abs(hero.x-w.x)<55){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#8fe8ff';ui.fillText(on?'▲ UP: WAYSTONE TRAVEL':'▲ UP: ATTUNE WAYSTONE',wx,wg-112);}}
+ for(const p2 of (STAGE.plats||[])){if(!p2.gate)continue;const gx=p2.x-cam;if(gx<-150||gx>W+150)continue;const pu=.5+.5*Math.sin(tick*.07);
+  ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(180,255,200,'+(0.15+0.2*pu).toFixed(3)+')';ui.fillRect(gx-p2.w/2,p2.y-60,p2.w,60);ui.restore();
+  ui.font='10px monospace';ui.textAlign='center';ui.fillStyle=abilities().dj?'#9affb0':'#ff8a8a';ui.fillText(abilities().dj?'DOUBLE JUMP LEDGE':'NEEDS DOUBLE JUMP (LV5)',gx,p2.y-66);}
  for(const al of (STAGE.altars||[])){const ax=al.x-cam;if(ax<-60||ax>W+60)continue;const ag=groundY(al.x)===Infinity?FLOOR:groundY(al.x);
   ui.fillStyle='#1a1018';ui.fillRect(ax-24,ag-14,48,14);ui.fillStyle='#2e1a28';ui.fillRect(ax-18,ag-30,36,16);ui.fillStyle='#3e2434';ui.fillRect(ax-18,ag-30,36,3);
   ui.fillStyle='#120a14';ui.fillRect(ax-3,ag-62,6,32);ui.fillRect(ax-12,ag-54,24,5);
