@@ -110,7 +110,7 @@ function spawn(){
  enemies=[];projs=[];chests.length=0;
  for(const c of (STAGE.chests||[]))chests.push(Object.assign({},c));
  for(const [k,x] of STAGE.layout){const d=ETYPES[k];
-  enemies.push({kind:k,x,y:d.fly?FLOOR-120:FLOOR,hp:d.hp,maxhp:d.hp,face:-1,hurtT:0,t:Math.random()*60,anim:d.idle,frame:0,ft:0,dead:0,dying:0,boss:!!d.boss});}
+  enemies.push({kind:k,x,y:d.fly?FLOOR-120:FLOOR,hp:d.hp,maxhp:d.hp,face:-1,hurtT:0,t:Math.random()*60,anim:d.idle,frame:0,ft:0,dead:0,dying:0,boss:!!d.boss,state:'patrol',home:x,cd:40,phase:1,pdir:1,pt:80});}
 }
 function shake(n){shakeT=n;}
 // ---------- input ----------
@@ -255,19 +255,83 @@ function update(){
  for(const e of enemies){
   if(e.dying){e.dead++;const d2=ETYPES[e.kind];if(d2.death)setAnim(e,d2.death);continue;}
   const d=ETYPES[e.kind];e.t++;
-  if(e.hurtT>0){e.hurtT--;}
-  else{
-   const dx=hero.x-e.x;
-   if(Math.abs(dx)<420&&!hero.dead){e.face=dx>0?1:-1;
-    if(d.shoots&&Math.abs(dx)<330&&Math.abs(dx)>90){
-     setAnim(e,d.attack);
-     if(e.t%95===0){projs.push({x:e.x+e.face*26,y:e.y-20,vx:e.face*3.4,l:200,f:0,ft:0});}
-    }
-    else if(Math.abs(dx)>54){e.x+=e.face*d.spd;setAnim(e,d.run);}
-    else{setAnim(e,d.attack||d.idle);if(e.t%70===0)heroHit(d.atk);}
-   }else setAnim(e,d.shoots?d.idle:d.idle);
-   if(d.fly)e.y=FLOOR-120+Math.sin(e.t*.05)*26;
+  if(e.hurtT>0)e.hurtT--;
+  if(e.cd>0)e.cd--;
+  const dx=hero.x-e.x,adx=Math.abs(dx);
+  const lowHp=e.hp<e.maxhp*.3;
+  const aggroR=d.boss?560:400,deaggroR=d.boss?760:540;
+  // --- AI state machine ---
+  if(e.state==='retreat'){
+   e.rt--;e.x-=e.face*d.spd*1.4;setAnim(e,d.run);
+   if(e.rt<=0)e.state=(!hero.dead&&adx<aggroR)?'chase':'return';
   }
+  else if(hero.dead||adx>deaggroR){if(e.state!=='return'&&e.state!=='patrol')e.state='return';}
+  else if(adx<aggroR&&(e.state==='patrol'||e.state==='return')){
+   e.state='chase';
+   if(!d.boss)fx.push({t:'num',v:'!',c:'#ffd54f',x:e.x,y:e.y-(d.h*d.sc)-16,l:24,max:24});
+  }
+  if(e.state==='return'){
+   const hx=e.home-e.x;
+   if(Math.abs(hx)<6){e.state='patrol';}
+   else{e.face=hx>0?1:-1;e.x+=e.face*d.spd*.7;setAnim(e,d.run);}
+  }
+  else if(e.state==='patrol'){
+   if(e.t%e.pt===0){e.pdir=Math.random()<.5?-1:1;e.pt=90+Math.floor(Math.random()*90);}
+   if(Math.abs(e.x-e.home)>90)e.pdir=e.x>e.home?-1:1;
+   e.face=e.pdir;e.x+=e.pdir*d.spd*.45;setAnim(e,d.run);
+  }
+  else if(e.state==='windup'){
+   e.wt--;e.face=dx>0?1:-1;setAnim(e,d.idle);
+   if(e.wt<=0){e.state='strike';e.st=d.boss?(e.phase>=3?26:18):16;e.struck=false;}
+  }
+  else if(e.state==='strike'){
+   e.st--;
+   if(d.shoots){
+    setAnim(e,d.attack);
+    if(!e.struck&&e.st<=8){e.struck=true;
+     projs.push({x:e.x+e.face*26,y:e.y-20,vx:e.face*3.4,l:220,f:0,ft:0});}
+   }
+   else if(e.kind==='ghost'){
+    setAnim(e,d.attack);
+    if(!e.struck&&e.st<=6){e.struck=true;shakeT=6;if(adx<170)heroHit(d.atk);}
+   }
+   else{
+    setAnim(e,d.run);
+    const lunge=d.boss?(e.phase>=3?4.6:e.phase===2?3.8:3.0):4.2;
+    e.x+=e.face*lunge;
+    if(!e.struck&&adx<(d.boss?96:64)){e.struck=true;heroHit(d.atk);}
+   }
+   if(e.st<=0){
+    e.state='chase';
+    e.cd=d.boss?(e.phase>=3?36:e.phase===2?50:74):(e.kind==='eye'?95:e.kind==='ghost'?85:e.kind==='hound'?70:80);
+    if(lowHp&&!d.boss&&Math.random()<.55){e.state='retreat';e.rt=90+Math.floor(Math.random()*40);}
+   }
+  }
+  else{ // chase
+   e.face=dx>0?1:-1;
+   if(d.shoots){
+    const band=lowHp?300:170;
+    if(adx<band-60){e.x-=e.face*d.spd;setAnim(e,d.run);}
+    else if(adx>band+90){e.x+=e.face*d.spd;setAnim(e,d.run);}
+    else setAnim(e,d.idle);
+    if(adx<band+110&&adx>60&&e.cd<=0){e.state='windup';e.wt=16;}
+   }
+   else{
+    const range=d.boss?88:54;
+    if(adx>range){e.x+=e.face*d.spd*(d.boss&&e.phase>=2?1.5:1);setAnim(e,d.run);}
+    else if(e.cd<=0){e.state='windup';e.wt=d.boss?(e.phase>=3?12:e.phase===2?18:24):(e.kind==='ghost'?16:18);}
+    else setAnim(e,d.idle);
+   }
+  }
+  // boss phase transitions
+  if(d.boss){
+   const r=e.hp/e.maxhp,np=r>.6?1:r>.3?2:3;
+   if(np>e.phase){e.phase=np;shakeT=14;
+    msg=e.kind==='boss'?(np===2?'THE BISHOP CRACKS - STONE SPLINTERS':'THE BISHOP ENRAGES'):(np===2?'THE LADY WILTS - THORNS UNLEASHED':'THE LADY ENRAGES');msgT=90;
+    if(e.kind==='boss2'&&np===3){for(let si=0;si<2;si++)enemies.push({kind:'hound',x:e.x+(si?120:-120),y:FLOOR,hp:26,maxhp:26,face:-1,hurtT:0,t:si*20,anim:'hound_idle',frame:0,ft:0,dead:0,dying:0,state:'chase',home:e.x,cd:0,phase:1,pdir:1,pt:80});}
+   }
+  }
+  if(d.fly)e.y=FLOOR-120+Math.sin(e.t*.05)*26;
   if(Math.abs(e.x-hero.x)<(e.w+40)/2&&Math.abs((e.y-e.h/2)-(hero.y-50))<(e.h+80)/2-8&&hero.hurtT<=0&&!hero.dead)heroHit(d.atk);
  }
  for(const pr of projs){pr.x+=pr.vx;pr.l--;pr.ft++;
