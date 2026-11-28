@@ -42,17 +42,17 @@ for(const c in CHARS){
 }
 // Nero v19 look: szadiart soulslike knight + Mattz Art block (free, commercial-use licensed)
 Object.assign(SHEETS,{
- nero_Idle:{src:'assets/nero2_Idle.png',cw:64,ch:47,n:16,fps:10},
- nero_Run:{src:'assets/nero2_Run.png',cw:64,ch:46,n:16,fps:18},
- nero_Jump:{src:'assets/nero2_Jump.png',cw:64,ch:44,n:3,fps:8},
- nero_Fall:{src:'assets/nero2_Fall.png',cw:64,ch:44,n:3,fps:8},
- nero_Attack:{src:'assets/nero2_Attack.png',cw:64,ch:47,n:8,fps:30},
- nero_Attack2:{src:'assets/nero2_Attack2.png',cw:64,ch:44,n:8,fps:24},
- nero_Hit:{src:'assets/nero2_Hit.png',cw:64,ch:45,n:6,fps:12},
- nero_Roll:{src:'assets/nero2_Roll.png',cw:64,ch:31,n:8,fps:24},
- nero_Drink:{src:'assets/nero2_Drink.png',cw:64,ch:44,n:24,fps:30},
- nero_Death:{src:'assets/nero2_Death.png',cw:64,ch:43,n:8,fps:10},
- nero_Block:{src:'assets/nero2_Block.png',cw:48,ch:36,n:6,fps:10},
+ nero_Idle:{src:'assets/nero2_Idle.png',cw:64,ch:64,n:16,fps:10},
+ nero_Run:{src:'assets/nero2_Run.png',cw:64,ch:64,n:16,fps:18},
+ nero_Jump:{src:'assets/nero2_Jump.png',cw:64,ch:64,n:3,fps:8},
+ nero_Fall:{src:'assets/nero2_Fall.png',cw:64,ch:64,n:3,fps:8},
+ nero_Attack:{src:'assets/nero2_Attack.png',cw:64,ch:64,n:8,fps:30},
+ nero_Attack2:{src:'assets/nero2_Attack2.png',cw:64,ch:64,n:8,fps:24},
+ nero_Hit:{src:'assets/nero2_Hit.png',cw:64,ch:64,n:6,fps:12},
+ nero_Roll:{src:'assets/nero2_Roll.png',cw:64,ch:64,n:8,fps:24},
+ nero_Drink:{src:'assets/nero2_Drink.png',cw:64,ch:64,n:24,fps:30},
+ nero_Death:{src:'assets/nero2_Death.png',cw:64,ch:64,n:8,fps:10},
+ nero_Block:{src:'assets/nero2_Block.png',cw:112,ch:96,n:6,fps:10},
 });
 Object.assign(SHEETS,{
  hound_idle:{src:'assets/hound_idle.png',cw:64,ch:32,n:6,fps:8},
@@ -507,7 +507,7 @@ function render(){
    ui.beginPath();ui.arc(e.x-cam,e.y-(d.h*d.sc)/2,14*d.sc,0,7);ui.fill();
    ui.globalCompositeOperation='source-over';ui.globalAlpha=1;}}
  // hero (cape behind, bats for Hamo)
- drawCape(hero.x-cam,hero.y,ch().cape,hero.face,1.7,0);
+ if(S.char!=='nero')drawCape(hero.x-cam,hero.y,ch().cape,hero.face,1.7,0);
  if(ch().bats)drawBats(hero.x-cam,hero.y);
  if(!(hero.hurtT>0&&tick%8<4)){ui.globalAlpha=hero.hurtT>30?.7:1;draw(hero,1.7,hero.face<0);ui.globalAlpha=1;}
  // Ghurab the gatekeeper spirit (Mist Gate only)
@@ -574,7 +574,7 @@ function render(){
  ui.fillStyle='#7cff6b';ui.fillText('POTIONS '+S.potions,196,44);
  ui.font='bold 15px monospace';ui.textAlign='center';ui.fillStyle='#c9d4ff';
  ui.fillText(STAGE.name,W/2,26);
- ui.font='10px monospace';ui.fillStyle='#6a6088';ui.textAlign='right';ui.fillText('v19.1',W-8,H-8);ui.textAlign='center';
+ ui.font='10px monospace';ui.fillStyle='#6a6088';ui.textAlign='right';ui.fillText('v19.2',W-8,H-8);ui.textAlign='center';
  ui.font='11px monospace';ui.textAlign='right';ui.fillStyle='#ffd54f';
  ui.fillText('MAP',W-128,20);ui.fillText('GEAR',W-70,20);ui.fillText('SHOP',W-16,20);
  const wname=(ITEMS[S.equip.weapon]||{}).name||'';
@@ -638,11 +638,11 @@ function selectLoop(){
  ui.textAlign='center';ui.fillStyle='#ffd54f';ui.font='bold 34px monospace';
  ui.fillText('NERO',W/2,80);ui.font='13px monospace';ui.fillStyle='#b0a6d0';
  ui.fillText('echo of the eternal castle',W/2,104);
- ui.font='11px monospace';ui.fillStyle='#6a6088';ui.fillText('v19.1 - knight update',W/2,124);
+ ui.font='11px monospace';ui.fillStyle='#6a6088';ui.fillText('v19.2 - knight update',W/2,124);
  SEL_KEYS.forEach((k,i)=>{
   const cx=W/2+(i-1)*300,cy=420;
   const h=selHeroes[i];h.x=cx;h.y=cy;stepAnim(h);
-  drawCape(cx,cy,CHARS[k].cape,1,2.6,0);
+  if(k!=='nero')drawCape(cx,cy,CHARS[k].cape,1,2.6,0);
   draw(h,2.6,false);
   if(CHARS[k].bats)drawBats(cx,cy);
   ui.font='bold 20px monospace';ui.fillStyle=i===selIdx?'#ffd54f':'#8a80a8';
@@ -659,7 +659,7 @@ function selectLoop(){
  requestAnimationFrame(selectLoop);
 }
 let selCd=0,selTapT=0;
-const VER='19.1';let mode=(S.char&&S.ver===VER)?'game':'select';let selIdx=0;
+const VER='19.2';let mode=(S.char&&S.ver===VER)?'game':'select';let selIdx=0;
 function start(){if(started)return;started=true;
  document.getElementById('load').style.display='none';
  if(mode==='select'){requestAnimationFrame(selectLoop);return;}
