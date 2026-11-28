@@ -897,8 +897,8 @@ function heroHit(dmg){
  else shake(6);
  hero.hp-=dmg;hero.hurtT=70;hero.sq=7;sfx('hurt');
  fx.push({t:'num',x:hero.x,y:hero.y-100,v:dmg,l:44,c:'#ff5252'});
- if(hero.hp<=0){hero.dead=1;setAnim(hero,'Death');msg='YOU DIED - the mist takes you back';msgT=200;sfx('die');
-  setTimeout(()=>{hero.hp=hero.maxhp=Math.round((100+itemHp())*ch().hp);hero.x=120;hero.dead=0;S.gold=Math.floor(S.gold*.8);spawn();save();},2600);}
+ if(hero.hp<=0){hero.dead=1;const deathX=hero.x;setAnim(hero,'Death');msg='YOU DIED - the mist takes you back';msgT=200;sfx('die');
+  setTimeout(()=>{hero.hp=hero.maxhp=Math.round((100+itemHp())*ch().hp);hero.x=120;{const dx=hero.x;const wy=(STAGE.ways||[]).filter(w=>S.ways&&S.ways[w.id]&&w.x<=deathX+200).sort((p,q)=>q.x-p.x)[0];if(wy&&!inSub)hero.x=wy.x+70;}hero.dead=0;S.gold=Math.floor(S.gold*.8);spawn();hero.y=groundY(hero.x)===Infinity?FLOOR:groundY(hero.x);cam=Math.max(0,hero.x-W*0.42);if(hero.x>200)msg='THE WAYSTONE PULLS YOU BACK';save();},2600);}
 }
 // ---------- anim ----------
 function A(a){return (S.char||'nero')+'_'+a;}
