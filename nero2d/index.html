@@ -457,6 +457,10 @@ const SPECIALS={
 };
 function abilities(){return{dj:S.level>=5,ad:S.level>=10,gl:S.level>=15};}
 function abilityMsg(l){return l===5?'NEW ABILITY: DOUBLE JUMP!':l===10?'NEW ABILITY: AIR DASH!':l===15?'NEW ABILITY: GLIDE!':null;}
+function flame(fx,fy,sz,ph){const f1=Math.sin(tick*.35+ph),f2=Math.sin(tick*.23+ph*2.1);
+ ui.save();ui.globalCompositeOperation='lighter';const g=ui.createRadialGradient(fx,fy-sz*.6,2,fx,fy-sz*.6,sz*5);g.addColorStop(0,'rgba(255,170,60,'+(0.30+0.08*f1).toFixed(3)+')');g.addColorStop(1,'rgba(255,120,30,0)');ui.fillStyle=g;ui.fillRect(fx-sz*5,fy-sz*6,sz*10,sz*10);ui.restore();
+ ui.fillStyle='#ff7a1a';ui.beginPath();ui.moveTo(fx-sz*.5,fy);ui.quadraticCurveTo(fx-sz*.7+f2,fy-sz*1.2,fx+f1*1.2,fy-sz*(1.8+0.25*f1));ui.quadraticCurveTo(fx+sz*.7+f2,fy-sz*1.2,fx+sz*.5,fy);ui.closePath();ui.fill();
+ ui.fillStyle='#ffd24a';ui.beginPath();ui.moveTo(fx-sz*.25,fy);ui.quadraticCurveTo(fx-sz*.3,fy-sz*.8,fx+f1*.6,fy-sz*(1.1+0.15*f2));ui.quadraticCurveTo(fx+sz*.3,fy-sz*.8,fx+sz*.25,fy);ui.closePath();ui.fill();}
 function fitText(t,x,y,maxW,px,pre,fam,two){ui.font=pre+px+'px '+fam;if(ui.measureText(t).width<=maxW){ui.fillText(t,x,y);return;}
  if(two||t.length>16){const w=t.split(' ');let a=w.slice(0,Math.ceil(w.length/2)).join(' '),b=w.slice(Math.ceil(w.length/2)).join(' ');if(!b){fitText(t,x,y,maxW,px-1,pre,fam,false);return;}
   let f=px;ui.font=pre+f+'px '+fam;while(f>7&&Math.max(ui.measureText(a).width,ui.measureText(b).width)>maxW){f--;ui.font=pre+f+'px '+fam;}
@@ -1189,9 +1193,15 @@ function render(){
  for(const ld of (STAGE.ladders||[])){const lx=ld.x-cam;
   ui.fillStyle='#5a4426';ui.fillRect(lx-14,ld.y1,6,ld.y0-ld.y1);ui.fillRect(lx+8,ld.y1,6,ld.y0-ld.y1);
   ui.fillStyle='#7a5c34';for(let ry=ld.y1+8;ry<ld.y0-4;ry+=18)ui.fillRect(lx-14,ry,28,4);}
+ // standing torches (animated flames, every ~1300px)
+ for(let tx0=700+Math.floor((cam-700)/1300)*1300;tx0<cam+W+60;tx0+=1300){if(tx0<0||tx0>STAGE.w-80)continue;const tg=groundY(tx0),tf=tg===Infinity?FLOOR:tg,tsx=tx0-cam;
+  ui.fillStyle='#3a2a1a';ui.fillRect(tsx-3,tf-62,6,62);ui.fillStyle='#5a4426';ui.fillRect(tsx-9,tf-70,18,10);flame(tsx,tf-70,7,tx0*.013);}
  // doors
  for(const d of (STAGE.doors||[])){const F5=groundY(d.x)===Infinity?FLOOR:groundY(d.x),dx=d.x-cam;
   ui.fillStyle='#120c1e';ui.fillRect(dx-26,F5-96,52,96);
+  {const pu=.5+.5*Math.sin(tick*.06+d.x);ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(201,162,39,'+(0.10+0.16*pu).toFixed(3)+')';ui.fillRect(dx-24,F5-94,48,94);
+   for(let mi=0;mi<5;mi++){const my=F5-((tick*.7+mi*31)%90);ui.fillStyle='rgba(255,224,140,.5)';ui.fillRect(dx-16+((mi*13+tick*.2)%32),my,2,2);}ui.restore();}
+  flame(dx-38,F5-52,5,d.x*.01);flame(dx+38,F5-52,5,d.x*.01+2);ui.fillStyle='#5a4426';ui.fillRect(dx-41,F5-52,6,6);ui.fillRect(dx+35,F5-52,6,6);
   ui.strokeStyle='#c9a227';ui.lineWidth=3;ui.beginPath();ui.moveTo(dx-26,F5);ui.lineTo(dx-26,F5-70);
   ui.quadraticCurveTo(dx-26,F5-96,dx,F5-96);ui.quadraticCurveTo(dx+26,F5-96,dx+26,F5-70);ui.lineTo(dx+26,F5);ui.stroke();
   ui.fillStyle='rgba(201,162,39,.22)';ui.fillRect(dx-20,F5-88,40,88);
@@ -1200,7 +1210,8 @@ function render(){
  for(const u of urns){if(u.dead)continue;const F2=groundY(u.x)===Infinity?FLOOR:groundY(u.x),ux=u.x-cam;
   ui.fillStyle='#8a5a30';ui.beginPath();ui.ellipse(ux,F2-14,13,14,0,0,7);ui.fill();
   ui.fillStyle='#a06a3a';ui.beginPath();ui.ellipse(ux,F2-26,8,5,0,0,7);ui.fill();
-  ui.fillStyle='#6a4420';ui.fillRect(ux-9,F2-30,18,4);}
+  ui.fillStyle='#6a4420';ui.fillRect(ux-9,F2-30,18,4);
+  {const gl=Math.max(0,Math.sin(tick*.05+u.x*.7));ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle=(u.loot==='potion'?'rgba(255,80,90,':'rgba(255,220,120,')+(0.55*gl*gl).toFixed(3)+')';ui.fillRect(ux-5+gl*6,F2-22-gl*4,3,3);ui.restore();}}
  // ore veins (mineable, Terraria-style)
  for(const o of ores){if(o.hp<=0)continue;const F3=groundY(o.x)===Infinity?FLOOR:groundY(o.x),ox=o.x-cam;
   ui.fillStyle='#413a52';ui.beginPath();ui.ellipse(ox-14,F3-8,14,9,0,0,7);ui.fill();
@@ -1209,6 +1220,7 @@ function render(){
   if(o.kind==='ore'){ui.fillStyle='#7ad4ff';
    ui.beginPath();ui.moveTo(ox-4,F3-16);ui.lineTo(ox,F3-30);ui.lineTo(ox+4,F3-16);ui.closePath();ui.fill();
    ui.fillStyle='#aee6ff';ui.fillRect(ox-1,F3-26,2,8);
+   {const tw=Math.max(0,Math.sin(tick*.07+o.x));ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(180,235,255,'+(0.8*tw*tw).toFixed(3)+')';ui.fillRect(ox-3,F3-32,6,2);ui.fillRect(ox-1,F3-34,2,6);ui.restore();}
    ui.fillStyle='#7ad4ff';ui.beginPath();ui.moveTo(ox+8,F3-12);ui.lineTo(ox+12,F3-22);ui.lineTo(ox+15,F3-12);ui.closePath();ui.fill();}
   else{ui.fillStyle='#5c5474';ui.fillRect(ox-6,F3-20,12,4);}
   if(Math.abs(hero.x-o.x)<90&&!panel){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#9a90b0';
@@ -1230,8 +1242,9 @@ function render(){
   if(Math.abs(hero.x-wl.x)<90&&!panel){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#9a90b0';ui.fillText('cracked stone - strike it',wx,F4-132);}}
  // pickups
  for(const pk of pickups){const px=pk.x-cam;
-  if(pk.kind==='gold'){ui.fillStyle='#ffd54f';ui.beginPath();ui.arc(px,pk.y,5,0,7);ui.fill();ui.fillStyle='#c9a227';ui.fillRect(px-2,pk.y-2,4,4);}
-  else{ui.fillStyle='#d94b4b';ui.beginPath();ui.ellipse(px,pk.y,6,8,0,0,7);ui.fill();ui.fillStyle='#e8e0c8';ui.fillRect(px-2,pk.y-12,4,4);}}
+  const pb=Math.sin(tick*.12+pk.x*.05)*2.5;
+  if(pk.kind==='gold'){const sp=Math.abs(Math.cos(tick*.15+pk.x*.03));ui.fillStyle='#ffd54f';ui.beginPath();ui.ellipse(px,pk.y+pb,Math.max(1.2,5*sp),5,0,0,7);ui.fill();ui.fillStyle='#c9a227';ui.fillRect(px-Math.max(.6,2*sp),pk.y+pb-2,Math.max(1.2,4*sp),4);}
+  else{ui.fillStyle='#d94b4b';ui.beginPath();ui.ellipse(px,pk.y+pb,6,8,0,0,7);ui.fill();ui.fillStyle='#e8e0c8';ui.fillRect(px-2,pk.y+pb-12,4,4);ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(255,90,100,'+(0.18+0.12*Math.sin(tick*.1)).toFixed(3)+')';ui.beginPath();ui.arc(px,pk.y+pb,13,0,7);ui.fill();ui.restore();}}
  // arena gates
  if(arena){for(const gx of [arena.x0,arena.x1]){const sx=gx-cam;
    ui.fillStyle='#241f36';ui.fillRect(sx-14,60,28,FLOOR-60);
@@ -1239,9 +1252,11 @@ function render(){
    ui.fillStyle='#c9a227';ui.beginPath();ui.moveTo(sx-20,60);ui.lineTo(sx+20,60);ui.lineTo(sx,34);ui.closePath();ui.fill();}}
  // chests
  for(const c of chests){const cx=c.x-cam,cy2=c.y||(groundY(c.x)===Infinity?FLOOR:groundY(c.x));
+  c.ot=c.open?Math.min(20,(c.ot||0)+1):0;const oa=c.ot/20;
   ui.fillStyle=c.open?'#3a2c1a':'#6a4a26';ui.fillRect(cx-20,cy2-26,40,26);
-  ui.fillStyle=c.open?'#2c2214':'#8a6436';ui.fillRect(cx-22,cy2-32,44,8);
-  ui.fillStyle='#ffd54f';ui.fillRect(cx-3,cy2-30,6,10);
+  if(c.open&&c.ot<20){ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(255,220,120,'+(0.35*(1-oa)).toFixed(3)+')';ui.fillRect(cx-16,cy2-26-60*oa,32,60*oa);ui.restore();}
+  ui.save();ui.translate(cx-22,cy2-28);ui.rotate(-oa*1.15);ui.fillStyle=c.open?'#2c2214':'#8a6436';ui.fillRect(0,-4,44,8);ui.restore();
+  if(!c.open){ui.fillStyle='#ffd54f';ui.fillRect(cx-3,cy2-30,6,10);const gs=((tick*.6+c.x*.1)%140);if(gs<44){ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(255,240,170,.6)';ui.fillRect(cx-22+gs,cy2-30,3,26);ui.restore();}}
   if(!c.open&&Math.abs(hero.x-c.x)<60&&Math.abs(cy2-hero.y)<60&&!panel){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#ffd54f';ui.fillText('▲ UP: OPEN',cx,cy2-44);}}
  // projectiles
  for(const pr of projs){
