@@ -41,6 +41,10 @@ const SHEETS={
  nightmare:{src:'assets/nightmare.png',cw:64,ch:96,n:8,fps:8},
  nightmare_run:{src:'assets/nightmare_run.png',cw:64,ch:96,n:9,fps:12},
  slash:{src:'assets/slash.png'},
+ eye_flight:{src:'assets/eye_flight.png',cw:42,ch:33,n:8,fps:12},
+ eye_attack:{src:'assets/eye_attack.png',cw:45,ch:31,n:8,fps:14},
+ eye_death:{src:'assets/eye_death.png',cw:56,ch:40,n:4,fps:8},
+ eye_proj:{src:'assets/eye_proj.png',cw:44,ch:44,n:8,fps:16},
 };
 let loaded=0;const total=Object.keys(SHEETS).length;
 for(const k in SHEETS){const im=new Image();im.onload=()=>{loaded++;if(loaded>=total)start();};im.onerror=()=>{loaded++;if(loaded>=total)start();};im.src=SHEETS[k].src;IMG[k]=im;}
@@ -67,29 +71,30 @@ function itemSpd(){const a=ITEMS[S.equip.armor];return a&&a.spd?a.spd:0;}
 // ---------- world ----------
 const ZONES=[
  {name:'MIST GATE',w:3400,bg:'bg',floor:'#241d33',floorEdge:'#2f2742',
-  layout:[['hound',700],['hound',1100],['skull',1450],['hound',1750],['ghost',2100],['hound',2400],['skull',2700],['hound',3000],['hound',3200]],
+  layout:[['hound',700],['hound',1100],['eye',1450],['hound',1750],['ghost',2100],['hound',2400],['eye',2700],['hound',3000],['hound',3200]],
   chests:[{x:1050,open:0,loot:'a_leather'},{x:2050,open:0,loot:'w_fang'},{x:2900,open:0,loot:'p_heal'}]},
  {name:'LOWER VESTIBULE',w:3200,bg:'bg2',floor:'#1d2333',floorEdge:'#27304a',
-  layout:[['skull',600],['hound',900],['ghost',1300],['hound',1650],['skull',2000],['ghost',2350],['boss',2850]],
+  layout:[['eye',600],['hound',900],['ghost',1300],['hound',1650],['eye',2000],['ghost',2350],['boss',2850]],
   chests:[{x:1500,open:0,loot:'p_heal'}]},
  {name:'BROKEN GLASS GARDEN',w:3200,bg:'bg',floor:'#231a2e',floorEdge:'#2e2440',
-  layout:[['ghost',700],['hound',1100],['skull',1500],['hound',1900],['ghost',2300],['boss2',2750]],
+  layout:[['ghost',700],['hound',1100],['eye',1500],['hound',1900],['ghost',2300],['boss2',2750]],
   chests:[{x:1200,open:0,loot:'w_crimson'}]},
 ];
 let zone=S.zone||0;let STAGE=ZONES[zone];let fade=0;
 const hero={x:S.x||120,y:FLOOR,vx:0,vy:0,face:1,hp:100,maxhp:100,anim:'knight_Idle',frame:0,ft:0,onGround:true,atkT:0,atkCd:0,combo:0,hurtT:0,dead:0,block:false,rollT:0,potionCd:0};
-let enemies=[],fx=[],cam=0,msg=null,msgT=0,shakeT=0,stopT=0,tick=0,panel=null;
+let enemies=[],fx=[],projs=[],cam=0,msg=null,msgT=0,shakeT=0,stopT=0,tick=0,panel=null;
 const ghurab={x:340,y:FLOOR,anim:'ghost',frame:0,ft:0};
 let chests=[];
 const ETYPES={
  hound:{idle:'hound_idle',run:'hound_run',hp:26,atk:9,spd:1.5,w:56,h:30,xp:10,gold:6,sc:2.4},
  skull:{idle:'skull',run:'skull',hp:16,atk:7,spd:.9,w:44,h:66,xp:9,gold:5,sc:1.2,fly:true},
  ghost:{idle:'ghost',run:'ghost',hp:22,atk:8,spd:.6,w:48,h:56,xp:12,gold:7,sc:1.5,fly:true},
+ eye:{idle:'eye_flight',run:'eye_flight',attack:'eye_attack',death:'eye_death',hp:18,atk:6,spd:1.0,w:52,h:40,xp:11,gold:6,sc:1.7,fly:true,shoots:true},
  boss:{idle:'demon_idle',run:'demon_attack',hp:220,atk:14,spd:.5,w:120,h:130,xp:120,gold:150,sc:1.0,boss:true,name:'THE PETRIFIED BISHOP'},
  boss2:{idle:'nightmare',run:'nightmare_run',hp:260,atk:16,spd:1.1,w:110,h:80,xp:160,gold:200,sc:2.2,boss:true,name:'LADY OF IRON ROSES'},
 };
 function spawn(){
- enemies=[];chests.length=0;
+ enemies=[];projs=[];chests.length=0;
  for(const c of (STAGE.chests||[]))chests.push(Object.assign({},c));
  for(const [k,x] of STAGE.layout){const d=ETYPES[k];
   enemies.push({kind:k,x,y:d.fly?FLOOR-120:FLOOR,hp:d.hp,maxhp:d.hp,face:-1,hurtT:0,t:Math.random()*60,anim:d.idle,frame:0,ft:0,dead:0,dying:0,boss:!!d.boss});}
@@ -231,19 +236,26 @@ function update(){
   }
  }
  for(const e of enemies){
-  if(e.dying){e.dead++;continue;}
+  if(e.dying){e.dead++;const d2=ETYPES[e.kind];if(d2.death)setAnim(e,d2.death);continue;}
   const d=ETYPES[e.kind];e.t++;
   if(e.hurtT>0){e.hurtT--;}
   else{
    const dx=hero.x-e.x;
    if(Math.abs(dx)<420&&!hero.dead){e.face=dx>0?1:-1;
-    if(Math.abs(dx)>54){e.x+=e.face*d.spd;setAnim(e,d.run);}
+    if(d.shoots&&Math.abs(dx)<330&&Math.abs(dx)>90){
+     setAnim(e,d.attack);
+     if(e.t%95===0){projs.push({x:e.x+e.face*26,y:e.y-20,vx:e.face*3.4,l:200,f:0,ft:0});}
+    }
+    else if(Math.abs(dx)>54){e.x+=e.face*d.spd;setAnim(e,d.run);}
     else{setAnim(e,d.idle);if(e.t%70===0)heroHit(d.atk);}
-   }else setAnim(e,d.idle);
+   }else setAnim(e,d.shoots?d.idle:d.idle);
    if(d.fly)e.y=FLOOR-120+Math.sin(e.t*.05)*26;
   }
   if(Math.abs(e.x-hero.x)<(e.w+40)/2&&Math.abs((e.y-e.h/2)-(hero.y-50))<(e.h+80)/2-8&&hero.hurtT<=0&&!hero.dead)heroHit(d.atk);
  }
+ for(const pr of projs){pr.x+=pr.vx;pr.l--;pr.ft++;
+  if(Math.abs(pr.x-hero.x)<30&&Math.abs(pr.y-(hero.y-50))<50){heroHit(ETYPES.eye.atk);pr.l=0;}}
+ projs=projs.filter(pr=>pr.l>0&&pr.x>cam-100&&pr.x<cam+W+100);
  enemies=enemies.filter(e=>!e.dying||e.dead<26);
  for(const f of fx)f.l--;fx=fx.filter(f=>f.l>0);
  cam=Math.max(0,Math.min(STAGE.w-W,hero.x-W*0.42));
@@ -290,6 +302,10 @@ function render(){
   ui.fillStyle=c.open?'#2c2214':'#8a6436';ui.fillRect(cx-22,FLOOR-32,44,8);
   ui.fillStyle='#ffd54f';ui.fillRect(cx-3,FLOOR-30,6,10);
   if(!c.open&&Math.abs(hero.x-c.x)<60&&!panel){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#ffd54f';ui.fillText('▲ UP: OPEN',cx,FLOOR-44);}}
+ // projectiles
+ for(const pr of projs){const s5=SHEETS.eye_proj;const fr=Math.floor(pr.ft/4)%s5.n;
+  ui.save();ui.translate(pr.x-cam,pr.y);if(pr.vx<0)ui.scale(-1,1);
+  ui.drawImage(IMG.eye_proj,fr*s5.cw,0,s5.cw,s5.ch,-22,-22,44,44);ui.restore();}
  // fx
  for(const f of fx){
   const fade=f.l/f.max;
