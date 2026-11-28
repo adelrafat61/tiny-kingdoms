@@ -93,6 +93,16 @@ Object.assign(SHEETS,{
  ghost_shriek:{src:'assets/ghost_shriek.png',cw:64,ch:80,n:4,fps:10},
  demon_idle:{src:'assets/demon_idle.png',cw:160,ch:144,n:6,fps:8},
  demon_attack:{src:'assets/demon_attack.png',cw:240,ch:192,n:11,fps:14},
+ vgirl_idle:{src:'assets/vgirl_Idle.png',cw:128,ch:128,n:5,fps:8},
+ vgirl_run:{src:'assets/vgirl_Run.png',cw:128,ch:128,n:6,fps:12},
+ vgirl_attack:{src:'assets/vgirl_Attack.png',cw:128,ch:128,n:5,fps:14},
+ vgirl_hurt:{src:'assets/vgirl_Hurt.png',cw:128,ch:128,n:2,fps:8},
+ vgirl_dead:{src:'assets/vgirl_Dead.png',cw:128,ch:128,n:10,fps:10},
+ countess_idle:{src:'assets/countess_Idle.png',cw:128,ch:128,n:5,fps:8},
+ countess_run:{src:'assets/countess_Run.png',cw:128,ch:128,n:6,fps:10},
+ countess_attack:{src:'assets/countess_Attack.png',cw:128,ch:128,n:3,fps:10},
+ countess_hurt:{src:'assets/countess_Hurt.png',cw:128,ch:128,n:2,fps:8},
+ countess_dead:{src:'assets/countess_Dead.png',cw:128,ch:128,n:8,fps:10},
  bg:{src:'assets/bg.png'},
  bg2:{src:'assets/bg2.png'},
  nightmare:{src:'assets/nightmare.png',cw:64,ch:96,n:8,fps:8},
@@ -137,26 +147,26 @@ const ZONES=[
   plats:[{x:7120,y:330,w:200},{x:7420,y:290,w:170},{x:7720,y:250,w:170},{x:8050,y:290,w:170},{x:8380,y:330,w:190}],
   doors:[{x:4600,to:'z0_crypt'}]},
  {name:'LOWER VESTIBULE',w:10400,floor:'#1d2333',floorEdge:'#27304a',
-  layout:mkLayout(10400,['eye','hound','skull','ghost','hound','eye','ghost','skull'],600,9800,430).concat([['boss',10080]]),
+  layout:mkLayout(10400,['eye','vgirl','skull','ghost','hound','vgirl','ghost','skull','eye','vgirl'],600,9800,430).concat([['boss',10080]]),
   chests:[{x:1800,open:0,loot:'p_heal'},{x:4600,open:0,loot:'a_leather'},{x:7600,open:0,loot:'p_heal'},{x:9700,open:0,loot:'p_heal'},{x:3950,y:300,open:0,loot:'w_crimson'}],
   ladders:[{x:3200,y0:470,y1:300}],
   plats:[{x:3320,y:300,w:200},{x:3620,y:260,w:180},{x:3950,y:300,w:190}],
   doors:[{x:8200,to:'z1_chapel'}]},
  {name:'BROKEN GLASS GARDEN',w:11200,floor:'#231a2e',floorEdge:'#2e2440',
-  layout:mkLayout(11200,['ghost','eye','hound','skull','ghost','hound','eye','skull'],700,10500,430).concat([['boss2',10900]]),
+  layout:mkLayout(11200,['ghost','vgirl','countess','skull','hound','countess','eye','vgirl','ghost','countess'],700,10500,430).concat([['boss2',10900]]),
   chests:[{x:1600,open:0,loot:'p_heal'},{x:5200,open:0,loot:'p_heal'},{x:8400,open:0,loot:'p_heal'},{x:10500,open:0,loot:'p_heal'},{x:7000,y:260,open:0,loot:'w_moon'}],
   plats:[{x:6100,y:400,w:150},{x:6400,y:350,w:140},{x:6700,y:300,w:140},{x:7000,y:260,w:150}],
   doors:[{x:5600,to:'z2_vault'}]},
 ];
 const SUBS={
  z0_crypt:{name:'FORGOTTEN CRYPT',w:2800,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#08060f',tint:'rgba(10,10,30,.55)',floor:'#191526',floorEdge:'#241f38',
-  layout:[['skull',500],['skull',900],['ghost',1400],['skull',1900],['ghost',2300]],
+  layout:[['skull',500],['vgirl',900],['ghost',1400],['skull',1900],['vgirl',2300]],
   chests:[{x:1300,open:0,loot:'w_moon'},{x:2400,open:0,loot:'p_heal'}],doors:[{x:140}]},
  z1_chapel:{name:'DROWNED CHAPEL',w:2600,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#0a1216',tint:'rgba(20,60,70,.40)',floor:'#152028',floorEdge:'#1f2c38',
   layout:[['ghost',600],['eye',1000],['ghost',1500],['eye',2000]],
   chests:[{x:900,open:0,loot:'p_heal'},{x:2200,open:0,loot:'a_oath'}],doors:[{x:140}]},
  z2_vault:{name:'GLASS VAULT',w:2400,zbg:2,sky:'#0e1a12',tint:'rgba(40,90,60,.35)',floor:'#1c2418',floorEdge:'#28321f',
-  layout:[['skull',700],['ghost',1200],['skull',1700]],
+  layout:[['skull',700],['countess',1200],['skull',1700]],
   chests:[{x:800,open:0,loot:'p_heal'},{x:2000,open:0,loot:'w_fang'}],doors:[{x:140}]},
 };
 let inSub=null,returnPoint=null;
@@ -173,6 +183,8 @@ const ETYPES={
  skull:{idle:'skull',run:'skull',hp:16,atk:7,spd:.9,w:44,h:66,xp:9,gold:5,sc:0.55,fly:true},
  ghost:{idle:'ghost',run:'ghost',attack:'ghost_shriek',hp:22,atk:8,spd:.6,w:48,h:56,xp:12,gold:7,sc:1.5,fly:true},
  eye:{idle:'eye_flight',run:'eye_flight',attack:'eye_attack',death:'eye_death',hp:18,atk:6,spd:1.0,w:52,h:40,xp:11,gold:6,sc:1.7,fly:true,shoots:true},
+ vgirl:{idle:'vgirl_idle',run:'vgirl_run',attack:'vgirl_attack',death:'vgirl_dead',hp:34,atk:11,spd:1.9,w:40,h:84,xp:18,gold:12,sc:1.0},
+ countess:{idle:'countess_idle',run:'countess_run',attack:'countess_attack',death:'countess_dead',hp:30,atk:10,spd:.8,w:44,h:84,xp:20,gold:14,sc:1.0,fly:true,shoots:true},
  boss:{idle:'demon_idle',run:'demon_attack',hp:220,atk:14,spd:.5,w:120,h:130,xp:120,gold:150,sc:1.0,boss:true,name:'THE PETRIFIED BISHOP'},
  boss2:{idle:'nightmare',run:'nightmare_run',hp:260,atk:16,spd:1.1,w:110,h:80,xp:160,gold:200,sc:2.2,boss:true,name:'LADY OF IRON ROSES'},
 };
@@ -189,16 +201,26 @@ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowleft','a
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 function btnHit(x,y){const bs=btns();for(const b of bs)if(Math.hypot(x-b.x,y-b.y)<b.r)return b.id;return null;}
 function btns(){return[
- {id:'L',x:54,y:H-56,r:38},{id:'R',x:150,y:H-56,r:38},{id:'U',x:102,y:H-128,r:34},{id:'D',x:102,y:H-40,r:30},
+ {id:'L',x:52,y:H-60,r:40},{id:'R',x:156,y:H-60,r:40},{id:'U',x:238,y:H-132,r:34},{id:'D',x:238,y:H-48,r:30},
  {id:'A',x:W-54,y:H-56,r:40},{id:'SH',x:W-150,y:H-56,r:34},{id:'DG',x:W-102,y:H-138,r:32},
  {id:'B',x:W-198,y:H-120,r:32},{id:'PT',x:W-238,y:H-52,r:30}];}
+const touchMap={};
+function setFlag(b,down){
+ if(b==='L')touchL=down;if(b==='R')touchR=down;if(b==='A')touchA=down;if(b==='B')touchB=down;
+ if(b==='U')touchU=down;if(b==='D')touchD=down;if(b==='SH')touchSH=down;if(b==='DG')touchDG=down;if(b==='PT')touchPT=down;}
+function btnAt(t){const r=cv.getBoundingClientRect();const x=(t.clientX-r.left)*W/r.width,y=(t.clientY-r.top)*H/r.height;return btnHit(x,y);}
+cv.addEventListener('touchstart',e=>{e.preventDefault();
+ for(const t of e.changedTouches){const b=btnAt(t);if(b){touchMap[t.identifier]=b;setFlag(b,true);}}},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();
+ for(const t of e.changedTouches){const old=touchMap[t.identifier];const b=btnAt(t);
+  if(old!==b){if(old)setFlag(old,false);if(b){touchMap[t.identifier]=b;setFlag(b,true);}else delete touchMap[t.identifier];}}},{passive:false});
+function endTouch(e){e.preventDefault();
+ for(const t of e.changedTouches){const old=touchMap[t.identifier];if(old){setFlag(old,false);delete touchMap[t.identifier];}}}
+cv.addEventListener('touchend',endTouch,{passive:false});
+cv.addEventListener('touchcancel',endTouch,{passive:false});
 function ptr(e,down){const r=cv.getBoundingClientRect();
  for(const t of (e.changedTouches||[e])){const x=(t.clientX-r.left)*W/r.width,y=(t.clientY-r.top)*H/r.height;const b=btnHit(x,y);
-  if(b==='L')touchL=down;if(b==='R')touchR=down;if(b==='A')touchA=down;if(b==='B')touchB=down;
-  if(b==='U')touchU=down;if(b==='D')touchD=down;if(b==='SH')touchSH=down;if(b==='DG')touchDG=down;if(b==='PT')touchPT=down;}}
-cv.addEventListener('touchstart',e=>{e.preventDefault();ptr(e,true);},{passive:false});
-cv.addEventListener('touchend',e=>{e.preventDefault();ptr(e,false);},{passive:false});
-cv.addEventListener('touchmove',e=>{e.preventDefault();},{passive:false});
+  if(b)setFlag(b,down);}}
 cv.addEventListener('mousedown',e=>ptr(e,true));cv.addEventListener('mouseup',e=>ptr(e,false));
 cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;ptr(e,true);});
 // select screen: tap a character card directly to pick, tap again to enter
