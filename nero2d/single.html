@@ -804,7 +804,7 @@ function drawMap(){
    const upA=A.cy<300&&B.cy<300,x1=A.cx,x2=B.cx;let y1,y2,cyc;
    if(upA){y1=A.cy-chh/2;y2=B.cy-chh/2;cyc=96-((li%3)*10)-Math.min(30,Math.abs(x2-x1)/12);}
    else if(A.cy>300&&B.cy>300){y1=A.cy+chh/2;y2=B.cy+chh/2;cyc=A.cy+chh/2+36+(li%2)*12;}
-   else {y1=A.cy>300?A.cy+chh/2:A.cy+chh/2;y2=B.cy>300?B.cy+chh/2:B.cy+chh/2;cyc=Math.max(A.cy,B.cy)+chh/2+34;}
+   else {const up=A.cy<B.cy?A:B,lo=A.cy<B.cy?B:A;const au=A===up;y1=au?up.cy+chh/2:lo.cy-chh/2;y2=au?lo.cy-chh/2:up.cy+chh/2;cyc=(y1+y2)/2;}
    ui.strokeStyle=col;ui.lineWidth=2;ui.setLineDash(L.one?[5,4]:[]);ui.beginPath();ui.moveTo(x1,y1);ui.quadraticCurveTo((x1+x2)/2,cyc,x2,y2);ui.stroke();ui.setLineDash([]);
    const dx=x2-(x1+x2)/2,dy=y2-cyc,an=Math.atan2(dy,dx);
    if(L.one){ui.fillStyle=col;ui.save();ui.translate(x2,y2);ui.rotate(an);ui.beginPath();ui.moveTo(0,0);ui.lineTo(-9,-4);ui.lineTo(-9,4);ui.fill();ui.restore();}
@@ -820,7 +820,7 @@ function drawMap(){
  ui.textAlign='center';ui.lineWidth=1;
  const rl=abilities();ui.font='14px "Grenze Gotisch",monospace';ui.fillStyle=BONE;
  ui.fillText('RELICS:  WING '+(rl.dj?'[X]':'[ ]')+'   DASH '+(rl.ad?'[X]':'[ ]')+'   GLIDE '+(rl.gl?'[X]':'[ ]')+'      WAYSTONES: '+Object.keys(S.ways).length+' / '+ALLWAYS.length,W/2,H-120);
- ui.fillStyle='#9a90b0';ui.font='12px monospace';ui.fillText('solid = two-way passage   dashed arrow = one-way shortcut   dotted down = branch gate',W/2,H-36);ui.font='14px "Grenze Gotisch",monospace';ui.fillStyle=BONE;ui.fillText(mapTravel?'tap a glowing waystone to travel there':'branches open with relics found in the castle. Walk left from a branch to return.',W/2,H-96);
+ ui.fillStyle='#9a90b0';ui.font='12px monospace';ui.fillText('solid = two-way passage   dashed arrow = one-way shortcut   dotted down = branch gate',W/2,336);ui.font='14px "Grenze Gotisch",monospace';ui.fillStyle=BONE;ui.fillText(mapTravel?'tap a glowing waystone to travel there':'branches open with relics found in the castle. Walk left from a branch to return.',W/2,H-96);
  ui.fillStyle=DIM;ui.font='12px "Grenze Gotisch",monospace';
  ui.fillText('tap anywhere else to close',W/2,H-70);}
 function castSpecial(spn){const sp=SPECIALS[S.char||'nero'][spn-1];
