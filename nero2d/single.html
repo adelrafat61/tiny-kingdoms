@@ -612,7 +612,7 @@ function killCheck(e){
 function hitEnemy(e,dmg,dir){
  const pk=itemPerk();let crit=false;
  if(pk.crit&&Math.random()<pk.crit){dmg*=2;crit=true;}
- e.hp-=dmg;e.hurtT=10;e.x+=dir*(8+(pk.kb||0));stopT=Math.max(stopT,4);shake(3);sfx('hit');
+ e.hp-=dmg;e.hurtT=10;e.sq=7;e.x+=dir*(8+(pk.kb||0));stopT=Math.max(stopT,4);shake(3);sfx('hit');
  fx.push({t:'hit',x:e.x,y:e.y-e.h/2,l:8,max:8});burst(e.x,e.y-e.h/2,4,'#c03040',2.6,1.4,.16,2);
  fx.push({t:'num',x:e.x,y:e.y-e.h-6,v:dmg,l:40,c:crit?'#ffd54f':'#fff'});
  if(crit)fx.push({t:'num',x:e.x,y:e.y-e.h-26,v:'CRIT',l:34,c:'#ffd54f'});
@@ -637,21 +637,30 @@ function heroHit(dmg){
    fx.push({t:'num',x:hero.x,y:hero.y-96,v:'BLOCK',l:30,c:'#7cc4ff'});
   }}
  else shake(6);
- hero.hp-=dmg;hero.hurtT=70;sfx('hurt');
+ hero.hp-=dmg;hero.hurtT=70;hero.sq=7;sfx('hurt');
  fx.push({t:'num',x:hero.x,y:hero.y-100,v:dmg,l:44,c:'#ff5252'});
  if(hero.hp<=0){hero.dead=1;setAnim(hero,'Death');msg='YOU DIED - the mist takes you back';msgT=200;sfx('die');
   setTimeout(()=>{hero.hp=hero.maxhp=Math.round((100+itemHp())*ch().hp);hero.x=120;hero.dead=0;S.gold=Math.floor(S.gold*.8);spawn();save();},2600);}
 }
 // ---------- anim ----------
 function A(a){return (S.char||'nero')+'_'+a;}
-function setAnim(o,a){if(o.hero)a=A(a);if(o.anim!==a){o.anim=a;o.frame=0;o.ft=0;}}
-function stepAnim(o){const s=SHEETS[o.anim];if(!s)return;o.ft++;
+function setAnim(o,a){if(o.hero)a=A(a);if(o.anim!==a){o.anim=a;o.frame=0;o.ft=0;if(o.hero)o.arate=1;}}
+function stepAnim(o){const s=SHEETS[o.anim];if(!s)return;
+ let rate=o.arate||1;
+ if(o.hero&&(o.anim===A('Attack')||o.anim===A('Attack2'))){
+  rate=o.frame<1?.5:(o.frame>=s.n-2?.7:1.5);} // anticipation - strike - recovery
+ o.ft+=rate;
  if(o.ft>=60/s.fps){o.ft=0;o.frame++;if(o.frame>=s.n){if(o.hero&&o.anim===A('Death'))o.frame=s.n-1;else o.frame=0;}}}
 function draw(o,scale,flip){
  const s=SHEETS[o.anim];if(!s||!IMG[o.anim].complete)return;
  const f=Math.min(o.frame,s.n-1);
- ui.save();ui.translate(Math.round(o.x-cam),Math.round(o.y));
+ let bobY=0;
+ if(o.kind&&ETYPES[o.kind]&&ETYPES[o.kind].fly&&!o.dying)bobY=Math.sin(tick*.09+o.x*.13)*4; // wing bob
+ ui.save();ui.translate(Math.round(o.x-cam),Math.round(o.y+bobY));
  if(flip)ui.scale(-1,1);
+ const an=o.anim.toLowerCase();
+ if(an.includes('idle')&&!(o.hero&&(o.atkT>0||o.spT>0))){const br=1+Math.sin(tick*.07+o.x*.1)*.022;ui.scale(1,br);} // breathing
+ if(o.sq>0){o.sq--;ui.scale(1.16,.84);} // hit squash
  ui.drawImage(IMG[o.anim],f*s.cw,0,s.cw,s.ch,-s.cw*scale/2,-s.ch*scale,s.cw*scale,s.ch*scale);
  ui.restore();
 }
@@ -811,7 +820,7 @@ function update(){
    if(!hero.onGround)setAnim(hero,hero.vy<0?'Jump':'Fall');
    else if(hero.drinkT>0)setAnim(hero,'Drink');
    else if(hero.block)setAnim(hero,'Block');
-   else if(hero.vx!==0){setAnim(hero,'Run');
+   else if(hero.vx!==0){setAnim(hero,'Run');hero.arate=Math.min(1.6,Math.max(.65,Math.abs(hero.vx)/4.6));
     if(hero.onGround&&tick%7===0)parts.push({x:hero.x-hero.face*14,y:hero.y-4,vx:-hero.face*(0.4+Math.random()),vy:-0.5-Math.random(),l:20,max:20,col:'#8a7f70',r:2,grav:.02});}
    else setAnim(hero,'Idle');
   }
