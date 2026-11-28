@@ -93,6 +93,15 @@ Object.assign(SHEETS,{
  ghost_shriek:{src:'assets/ghost_shriek.png',cw:64,ch:80,n:4,fps:10},
  demon_idle:{src:'assets/demon_idle.png',cw:160,ch:144,n:6,fps:8},
  demon_attack:{src:'assets/demon_attack.png',cw:240,ch:192,n:11,fps:14},
+ nero_SP1:{src:'assets/nero_sp1.png',cw:128,ch:64,n:8,fps:26},
+ nero_SP2:{src:'assets/nero_sp2.png',cw:128,ch:64,n:4,fps:6},
+ nero_SP3:{src:'assets/nero_sp3.png',cw:128,ch:64,n:4,fps:16},
+ hamo_SP1:{src:'assets/hamo2_Attack2.png',cw:128,ch:128,n:4,fps:16},
+ hamo_SP2:{src:'assets/hamo2_Block.png',cw:128,ch:128,n:2,fps:3},
+ hamo_SP3:{src:'assets/hamo2_Attack.png',cw:128,ch:128,n:5,fps:16},
+ shadow_SP1:{src:'assets/shadow_Attack2.png',cw:120,ch:80,n:6,fps:26},
+ shadow_SP2:{src:'assets/shadow_Crouch.png',cw:120,ch:80,n:1,fps:4},
+ shadow_SP3:{src:'assets/shadow_Roll.png',cw:120,ch:80,n:12,fps:30},
  vgirl_idle:{src:'assets/vgirl_Idle.png',cw:128,ch:128,n:5,fps:8},
  vgirl_run:{src:'assets/vgirl_Run.png',cw:128,ch:128,n:6,fps:12},
  vgirl_attack:{src:'assets/vgirl_Attack.png',cw:128,ch:128,n:5,fps:14},
@@ -173,20 +182,33 @@ let inSub=null,returnPoint=null;
 function enterSub(id){returnPoint={zone,x:hero.x};inSub=id;STAGE=SUBS[id];hero.x=180;hero.y=FLOOR;hero.vy=0;cam=0;spawn();fade=20;msg=STAGE.name;msgT=120;}
 function exitSub(){inSub=null;zone=returnPoint.zone;STAGE=ZONES[zone];hero.x=returnPoint.x;hero.y=FLOOR;hero.vy=0;cam=Math.max(0,Math.min(STAGE.w-W,hero.x-W*0.42));spawn();fade=20;msg=STAGE.name;msgT=100;}
 let zone=S.zone||0;let STAGE=ZONES[zone];let fade=0;
-const hero={x:S.x||120,y:FLOOR,vx:0,vy:0,face:1,hp:100,maxhp:100,hero:true,anim:'nero_Idle',frame:0,ft:0,onGround:true,atkT:0,atkCd:0,combo:0,hurtT:0,dead:0,block:false,rollT:0,potionCd:0,drinkT:0,stam:100,maxstam:100,brT:0,pdDone:0};
-let enemies=[],fx=[],projs=[],cam=0,msg=null,msgT=0,shakeT=0,stopT=0,tick=0,panel=null;
-let mapOpen=false,mPrev=false,ptPrev=false;
+const hero={x:S.x||120,y:FLOOR,vx:0,vy:0,face:1,hp:100,maxhp:100,hero:true,anim:'nero_Idle',frame:0,ft:0,onGround:true,atkT:0,atkCd:0,combo:0,hurtT:0,dead:0,block:false,rollT:0,potionCd:0,drinkT:0,stam:100,maxstam:100,brT:0,pdDone:0,sp:0,spT:0,spHit:false,djUsed:false,adUsed:false};
+let enemies=[],fx=[],projs=[],hprojs=[],cam=0,msg=null,msgT=0,shakeT=0,stopT=0,tick=0,panel=null;
+const SPECIALS={
+ nero:[{name:'GRAND OATH SLASH',cost:35,dur:26,hit:14,kind:'slash',mul:2.3,range:120,col:'#ffd76a'},
+      {name:'DAWN PRAYER',cost:40,dur:40,hit:24,kind:'nova',mul:1.4,range:170,col:'#ffe9a0',heal:12},
+      {name:'SILVER DASH',cost:35,dur:20,hit:10,kind:'dash',mul:1.5,range:120,col:'#cfe4ff'}],
+ hamo:[{name:'CRIMSON CLAWS',cost:35,dur:22,hit:12,kind:'slash',mul:2.2,range:110,col:'#ff3050'},
+      {name:'BLOOD NOVA',cost:40,dur:30,hit:16,kind:'nova',mul:1.5,range:170,col:'#c01840',self:8},
+      {name:'BAT SWARM',cost:45,dur:24,hit:14,kind:'bats',mul:0.9,range:0,col:'#7a3a8c'}],
+ shadow:[{name:'UMBRAL FLURRY',cost:35,dur:24,hit:12,kind:'flurry',mul:0.9,range:100,col:'#9a6aff'},
+        {name:'NIGHT NOVA',cost:40,dur:30,hit:16,kind:'nova',mul:1.5,range:160,col:'#5a3a9c'},
+        {name:'SHADOW BOLT',cost:45,dur:20,hit:10,kind:'bolt',mul:1.8,range:0,col:'#b07aff'}],
+};
+function abilities(){return{dj:S.level>=5,ad:S.level>=10,gl:S.level>=15};}
+function abilityMsg(l){return l===5?'NEW ABILITY: DOUBLE JUMP!':l===10?'NEW ABILITY: AIR DASH!':l===15?'NEW ABILITY: GLIDE!':null;}
+let mapOpen=false,mPrev=false,ptPrev=false,jPrev=false;
 const ghurab={x:340,y:FLOOR,anim:'ghost',frame:0,ft:0};
 let chests=[];
 const ETYPES={
- hound:{idle:'hound_idle',run:'hound_run',hp:26,atk:9,spd:1.5,w:56,h:30,xp:10,gold:6,sc:2.4},
- skull:{idle:'skull',run:'skull',hp:16,atk:7,spd:.9,w:44,h:66,xp:9,gold:5,sc:0.55,fly:true},
- ghost:{idle:'ghost',run:'ghost',attack:'ghost_shriek',hp:22,atk:8,spd:.6,w:48,h:56,xp:12,gold:7,sc:1.5,fly:true},
- eye:{idle:'eye_flight',run:'eye_flight',attack:'eye_attack',death:'eye_death',hp:18,atk:6,spd:1.0,w:52,h:40,xp:11,gold:6,sc:1.7,fly:true,shoots:true},
- vgirl:{idle:'vgirl_idle',run:'vgirl_run',attack:'vgirl_attack',death:'vgirl_dead',hp:34,atk:11,spd:1.9,w:40,h:84,xp:18,gold:12,sc:1.0},
- countess:{idle:'countess_idle',run:'countess_run',attack:'countess_attack',death:'countess_dead',hp:30,atk:10,spd:.8,w:44,h:84,xp:20,gold:14,sc:1.0,fly:true,shoots:true},
- boss:{idle:'demon_idle',run:'demon_attack',hp:220,atk:14,spd:.5,w:120,h:130,xp:120,gold:150,sc:1.0,boss:true,name:'THE PETRIFIED BISHOP'},
- boss2:{idle:'nightmare',run:'nightmare_run',hp:260,atk:16,spd:1.1,w:110,h:80,xp:160,gold:200,sc:2.2,boss:true,name:'LADY OF IRON ROSES'},
+ hound:{idle:'hound_idle',run:'hound_run',hp:26,atk:9,spd:1.5,w:56,h:30,xp:14,gold:6,sc:2.4},
+ skull:{idle:'skull',run:'skull',hp:16,atk:7,spd:.9,w:44,h:66,xp:14,gold:5,sc:0.55,fly:true},
+ ghost:{idle:'ghost',run:'ghost',attack:'ghost_shriek',hp:22,atk:8,spd:.6,w:48,h:56,xp:18,gold:7,sc:1.5,fly:true},
+ eye:{idle:'eye_flight',run:'eye_flight',attack:'eye_attack',death:'eye_death',hp:18,atk:6,spd:1.0,w:52,h:40,xp:16,gold:6,sc:1.7,fly:true,shoots:true},
+ vgirl:{idle:'vgirl_idle',run:'vgirl_run',attack:'vgirl_attack',death:'vgirl_dead',hp:34,atk:11,spd:1.9,w:40,h:84,xp:24,gold:12,sc:1.0},
+ countess:{idle:'countess_idle',run:'countess_run',attack:'countess_attack',death:'countess_dead',hp:30,atk:10,spd:.8,w:44,h:84,xp:28,gold:14,sc:1.0,fly:true,shoots:true},
+ boss:{idle:'demon_idle',run:'demon_attack',hp:220,atk:14,spd:.5,w:120,h:130,xp:250,gold:150,sc:1.0,boss:true,name:'THE PETRIFIED BISHOP'},
+ boss2:{idle:'nightmare',run:'nightmare_run',hp:260,atk:16,spd:1.1,w:110,h:80,xp:350,gold:200,sc:2.2,boss:true,name:'LADY OF IRON ROSES'},
 };
 function spawn(){
  enemies=[];projs=[];chests.length=0;
@@ -309,7 +331,7 @@ function hitEnemy(e,dmg,dir){
  fx.push({t:'num',x:e.x,y:e.y-e.h-6,v:dmg,l:40,c:'#fff'});
  if(e.hp<=0&&!e.dying){e.dying=1;S.gold+=ETYPES[e.kind].gold;S.xp+=ETYPES[e.kind].xp;
   fx.push({t:'num',x:e.x,y:e.y-e.h-18,v:'+'+ETYPES[e.kind].gold+'g',l:50,c:'#ffd54f'});
-  if(S.xp>=S.level*60){S.xp=0;S.level++;msg='LEVEL '+S.level+'!';msgT=120;shake(4);}
+  if(S.xp>=S.level*60){S.xp=0;S.level++;const am=abilityMsg(S.level);msg=am||('LEVEL '+S.level+'!');msgT=140;shake(4);}
   save();}
 }
 function heroHit(dmg){
@@ -368,14 +390,14 @@ function update(){
   if(hero.potionCd>0)hero.potionCd--;
   // stamina (Souls): regen when idle, drains on block-hold
   if(hero.block)hero.stam=Math.max(0,hero.stam-.32);
-  else if(hero.atkT<=0&&hero.rollT<=0&&hero.drinkT<=0)hero.stam=Math.min(hero.maxstam,hero.stam+.85);
+  else if(hero.atkT<=0&&hero.rollT<=0&&hero.drinkT<=0&&hero.spT<=0)hero.stam=Math.min(hero.maxstam,hero.stam+.85);
   if(hero.brT>0){hero.brT--;hero.vx=0;setAnim(hero,'Hit');}
   const exhausted=hero.brT>0;
   if(hero.drinkT>0){hero.drinkT--;hero.vx=0;
    if(hero.drinkT===12){hero.hp=Math.min(hero.maxhp,hero.hp+45);
     fx.push({t:'num',x:hero.x,y:hero.y-100,v:'+45',l:44,c:'#7cff6b'});}}
   // interact (Up / arrow-up) near Ghurab or a chest
-  if(UP&&!panel){
+  if(UP&&!A&&!panel){
    if(zone===0&&!inSub&&Math.abs(hero.x-ghurab.x)<70){panel='shop';}
    else{let dn=null;for(const d of (STAGE.doors||[]))if(Math.abs(hero.x-d.x)<55){dn=d;break;}
    if(dn){if(inSub)exitSub();else enterSub(dn.to);}
@@ -385,22 +407,29 @@ function update(){
     msgT=110;shake(3);save();break;}}}
   }
   // dodge roll (i-frames)
-  if(DG&&hero.rollT<=0&&hero.atkT<=0&&hero.onGround&&hero.stam>=20&&hero.brT<=0){hero.rollT=20;hero.stam-=22;hero.pdDone=0;setAnim(hero,'Roll');}
+  if(DG&&hero.rollT<=0&&hero.atkT<=0&&hero.stam>=20&&hero.brT<=0&&hero.spT<=0&&(hero.onGround||(abilities().ad&&!hero.adUsed))){hero.rollT=20;hero.stam-=22;hero.pdDone=0;if(!hero.onGround)hero.adUsed=true;setAnim(hero,'Roll');}
   // block
-  hero.block=SH&&hero.onGround&&hero.atkT<=0&&hero.rollT<=0&&hero.brT<=0;
+  hero.block=SH&&hero.onGround&&hero.atkT<=0&&hero.rollT<=0&&hero.brT<=0&&hero.spT<=0;
   if(hero.rollT>0){hero.rollT--;hero.vx=hero.face*7.5;}
   else if(hero.block||hero.drinkT>0){hero.vx=0;}
-  else if(hero.atkT<=0){
+  else if(hero.atkT<=0&&hero.spT<=0){
    if(L){hero.vx=-spd;hero.face=-1;}else if(R){hero.vx=spd;hero.face=1;}else hero.vx=0;
    if(J&&hero.onGround){hero.vy=-15.5;hero.onGround=false;}
+   else if(J&&!jPrev&&!hero.onGround&&hero.rollT<=0){const ab=abilities();
+    if(ab.dj&&!hero.djUsed){hero.djUsed=true;hero.vy=-13.5;fx.push({t:'hit',x:hero.x,y:hero.y-8,l:10,max:10});}}
   }else hero.vx*=.7;
+  jPrev=!!J;
+  {const ab=abilities();
+   if(hero.onGround){hero.djUsed=false;hero.adUsed=false;}
+   if(ab.gl&&!hero.onGround&&J&&hero.vy>2.4&&hero.rollT<=0){hero.vy=2.4;
+    if(tick%6===0)fx.push({t:'num',x:hero.x,y:hero.y-120,v:'~',l:14,c:'#9a90b0'});}}
   let onLad=false;
   for(const ld of (STAGE.ladders||[])){if(Math.abs(hero.x-ld.x)<24&&hero.y<=ld.y0+4&&hero.y>=ld.y1-4){onLad=true;
    if(UP||DOWN){hero.y+=UP?-2.6:2.6;}hero.vy=0;
    hero.y=Math.max(ld.y1,Math.min(ld.y0,hero.y));
    if(hero.y===ld.y1&&UP){hero.y=ld.y1;hero.onGround=true;}
    break;}}
-  if(!onLad){hero.vy+=.8;}
+  if(!onLad){hero.vy+=hero.rollT>0?0:.8;}
   hero.x+=hero.vx;hero.y+=hero.vy;
   if(onLad){/* climb handled above */}
   else{
@@ -412,7 +441,13 @@ function update(){
   hero.x=Math.max(40,Math.min(STAGE.w-60,hero.x));
   if(hero.atkCd>0)hero.atkCd--;
   if(hero.hurtT>0)hero.hurtT--;
-  if(A&&hero.atkCd<=0&&hero.atkT<=0&&hero.stam>=15&&hero.brT<=0){
+  if(A&&hero.atkCd<=0&&hero.atkT<=0&&hero.stam>=15&&hero.brT<=0&&hero.spT<=0&&hero.rollT<=0){
+   let spn=0;if(UP)spn=1;else if(DOWN)spn=2;else if(SH)spn=3;
+   if(spn){const sp=SPECIALS[S.char||'nero'][spn-1];
+    if(hero.stam>=sp.cost){hero.sp=spn;hero.spT=sp.dur;hero.spHit=false;hero.stam-=sp.cost;
+     setAnim(hero,'SP'+spn);msg=sp.name;msgT=60;}
+    else{msg='NOT ENOUGH STAMINA';msgT=50;}
+   }else{
    hero.stam-=18;
    hero.combo=(hero.combo+1)%2;
    setAnim(hero,hero.combo?'Attack2':'Attack');
@@ -421,11 +456,38 @@ function update(){
    fx.push({t:'slash',x:hero.x+hero.face*66,y:hero.y-56,face:hero.face,l:12,max:12,col:scol});
    for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*60))<80&&(e.y-e.h)<hero.y&&e.y>(hero.y-132))
     hitEnemy(e,heroAtk()+Math.floor(Math.random()*4),hero.face);}
-  }
+   }}
+  // specials processing
+  if(hero.spT>0){hero.spT--;const sp=SPECIALS[S.char||'nero'][hero.sp-1];
+   if(sp.kind!=='dash')hero.vx=0;else if(hero.spT>4)hero.vx=hero.face*9;
+   if(!hero.spHit&&hero.spT===sp.dur-sp.hit){hero.spHit=true;shake(4);
+    if(sp.kind==='slash'||sp.kind==='flurry'){
+     const hits=sp.kind==='flurry'?3:1;
+     for(let hh=0;hh<hits;hh++)fx.push({t:'slash',x:hero.x+hero.face*(66+hh*24),y:hero.y-56,face:hero.face,l:12,max:12,col:sp.col});
+     for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*60))<sp.range&&(e.y-e.h)<hero.y&&e.y>(hero.y-140))
+      hitEnemy(e,Math.round(heroAtk()*sp.mul*hits),hero.face);}
+    }else if(sp.kind==='nova'){
+     fx.push({t:'ring',x:hero.x,y:hero.y-60,l:18,max:18,col:sp.col,r:sp.range});
+     for(const e of enemies){if(e.hp>0&&Math.abs(e.x-hero.x)<sp.range&&(e.y-e.h)<hero.y&&e.y>(hero.y-170))hitEnemy(e,Math.round(heroAtk()*sp.mul),e.x<hero.x?-1:1);}
+     if(sp.heal){hero.hp=Math.min(hero.maxhp,hero.hp+sp.heal);fx.push({t:'num',x:hero.x,y:hero.y-110,v:'+'+sp.heal,l:44,c:'#ffe9a0'});}
+     if(sp.self)hero.hp=Math.max(1,hero.hp-sp.self);
+    }else if(sp.kind==='dash'){
+     for(const e of enemies){if(e.hp>0&&Math.abs(e.x-hero.x)<sp.range&&(e.y-e.h)<hero.y&&e.y>(hero.y-132))hitEnemy(e,Math.round(heroAtk()*sp.mul),hero.face);}
+     fx.push({t:'slash',x:hero.x,y:hero.y-56,face:hero.face,l:14,max:14,col:sp.col});
+    }else if(sp.kind==='bats'){
+     for(let b=0;b<3;b++)hprojs.push({kind:'bat',x:hero.x,y:hero.y-70-b*16,vx:hero.face*(6+b*1.6),dmg:Math.round(heroAtk()*sp.mul),l:90,col:sp.col,hit:[]});
+    }else if(sp.kind==='bolt'){
+     hprojs.push({kind:'bolt',x:hero.x+hero.face*40,y:hero.y-64,vx:hero.face*11,dmg:Math.round(heroAtk()*sp.mul),l:70,col:sp.col,hit:[]});
+    }}
+   if(hero.spT===0){hero.sp=0;hero.atkCd=14;setAnim(hero,'Idle');}}
+  // hero projectiles
+  for(const pr of hprojs){pr.x+=pr.vx;pr.l--;
+   for(const e of enemies){if(e.hp>0&&!pr.hit.includes(e)&&Math.abs(e.x-pr.x)<52&&Math.abs((e.y-e.h/2)-pr.y)<72){pr.hit.push(e);hitEnemy(e,pr.dmg,pr.vx>0?1:-1);if(pr.kind==='bolt')pr.l=0;}}}
+  hprojs=hprojs.filter(pr=>pr.l>0&&pr.x>cam-240&&pr.x<cam+W+240);
   if(hero.atkT>0){hero.atkT--;if(hero.atkT===0)setAnim(hero,'Idle');}
   if(hero.hurtT>30)setAnim(hero,'Hit');
   else if(hero.rollT>0)setAnim(hero,'Roll');
-  else if(hero.atkT<=0){
+  else if(hero.atkT<=0&&hero.spT<=0){
    if(!hero.onGround)setAnim(hero,hero.vy<0?'Jump':'Fall');
    else if(hero.drinkT>0)setAnim(hero,'Drink');
    else if(hero.block)setAnim(hero,'Block');
@@ -673,6 +735,15 @@ function render(){
  for(const pr of projs){const s5=SHEETS.eye_proj;const fr=Math.floor(pr.ft/4)%s5.n;
   ui.save();ui.translate(pr.x-cam,pr.y);if(pr.vx<0)ui.scale(-1,1);
   ui.drawImage(IMG.eye_proj,fr*s5.cw,0,s5.cw,s5.ch,-22,-22,44,44);ui.restore();}
+ // hero projectiles
+ for(const pr of hprojs){ui.save();ui.translate(pr.x-cam,pr.y);
+  if(pr.kind==='bat'){const f=Math.sin(tick*.6+pr.x*.1);ui.fillStyle='#221430';ui.beginPath();
+   ui.moveTo(-14,-6*f);ui.quadraticCurveTo(-4,-10,0,-2);ui.quadraticCurveTo(4,-10,14,-6*f);ui.quadraticCurveTo(6,2,0,2);ui.quadraticCurveTo(-6,2,-14,-6*f);ui.closePath();ui.fill();
+   ui.fillStyle='#7a3a8c';ui.fillRect(-2,-3,4,5);}
+  else{ui.globalCompositeOperation='lighter';ui.globalAlpha=.45;ui.fillStyle=pr.col;
+   ui.beginPath();ui.ellipse(-pr.vx*1.8,0,26,4,0,0,7);ui.fill();ui.globalAlpha=1;
+   ui.beginPath();ui.ellipse(0,0,16,6,0,0,7);ui.fill();ui.globalCompositeOperation='source-over';}
+  ui.restore();}
  // fx
  for(const f of fx){
   const fade=f.l/f.max;
@@ -689,6 +760,14 @@ function render(){
    ui.globalAlpha=fade*.55;ui.globalCompositeOperation='lighter';
    ui.fillStyle=f.col;
    ui.beginPath();ui.arc(40,0,54,-.9,.9);ui.arc(40,0,26,.9,-.9,true);ui.closePath();ui.fill();
+   ui.restore();
+  }else if(f.t==='ring'){
+   const p=1-fade;
+   ui.save();ui.globalCompositeOperation='lighter';ui.globalAlpha=fade;
+   ui.strokeStyle=f.col;ui.lineWidth=6;
+   ui.beginPath();ui.arc(f.x-cam,f.y,f.r*p,0,7);ui.stroke();
+   ui.globalAlpha=fade*.3;ui.fillStyle=f.col;
+   ui.beginPath();ui.arc(f.x-cam,f.y,f.r*p*.8,0,7);ui.fill();
    ui.restore();
   }else if(f.t==='hit'){
    const p=1-fade,cx=f.x-cam,cy=f.y;
