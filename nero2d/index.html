@@ -371,7 +371,7 @@ function btnHit(x,y){const bs=btns();for(const b of bs)if(Math.hypot(x-b.x,y-b.y
 function btns(){return[
  {id:'L',x:52,y:H-60,r:40},{id:'R',x:156,y:H-60,r:40},{id:'U',x:238,y:H-132,r:34},{id:'D',x:238,y:H-48,r:30},
  {id:'A',x:W-54,y:H-56,r:40},{id:'SH',x:W-150,y:H-56,r:34},{id:'DG',x:W-102,y:H-138,r:32},
- {id:'S1',x:W-44,y:H-176,r:23},{id:'S2',x:W-104,y:H-186,r:23},{id:'S3',x:W-164,y:H-176,r:23},
+ {id:'S1',x:W-46,y:H-192,r:26},{id:'S2',x:W-112,y:H-204,r:26},{id:'S3',x:W-178,y:H-192,r:26},
  {id:'B',x:W-198,y:H-120,r:32},{id:'PT',x:W-238,y:H-52,r:30}];}
 const touchMap={};
 function setFlag(b,down){
@@ -427,9 +427,9 @@ function panelTap(x,y){
      msg='BOUGHT: '+it.name.toUpperCase();msgT=90;sfx('buy');save();}
     else{msg='NOT ENOUGH GOLD';msgT=60;}}});
  }else{
-  S.inv.slice(0,5).forEach((id,i)=>{const y0=140+i*30;
-   if(x>36&&x<W-36&&y>=y0&&y<y0+28){const it=ITEMS[id];
-    if(it.type==='weapon'||it.type==='armor'){S.equip[it.type]=id;msg='EQUIPPED: '+it.name.toUpperCase();msgT=90;
+  S.inv.slice(0,6).forEach((id,i)=>{const col=i%2,row=(i-col)/2,ix=44+col*((W-88)/2),iw=(W-88)/2-10,y0=206+row*26;
+   if(x>=ix&&x<ix+iw&&y>=y0&&y<y0+23){const it=ITEMS[id];
+    if(it.type==='weapon'||it.type==='armor'||it.type==='relic'){S.equip[it.type]=id;msg='EQUIPPED: '+it.name.toUpperCase();msgT=90;
      hero.maxhp=Math.round((100+itemHp())*ch().hp);hero.hp=Math.min(hero.hp,hero.maxhp);save();}}});
  }
 }
@@ -456,14 +456,15 @@ function drawMap(){
  const ny=230;
  ui.strokeStyle='#5a4a78';ui.lineWidth=3;
  ui.beginPath();ui.moveTo(170,ny);ui.lineTo(W-170,ny);ui.stroke();
+ const cardW=Math.min(230,(W-340)/ZONES.length-14);
  ZONES.forEach((z,i)=>{
   const cx=170+(W-340)*(ZONES.length<2?.5:i/(ZONES.length-1));
   const cur=i===zone,done=i<zone;
   ui.fillStyle=cur?'#2a1438':done?'#101c14':'#14101f';
   ui.strokeStyle=cur?GOLD:done?'#3c7a4c':'#3a3050';ui.lineWidth=cur?3:2;
-  ui.fillRect(cx-115,ny-52,230,104);ui.strokeRect(cx-115,ny-52,230,104);
-  ui.fillStyle=cur?GOLDL:done?'#7cc98a':'#6a6080';ui.font='bold 14px "Grenze Gotisch",monospace';
-  ui.fillText(z.name,cx,ny-28);
+  ui.fillRect(cx-cardW/2,ny-52,cardW,104);ui.strokeRect(cx-cardW/2,ny-52,cardW,104);
+  ui.fillStyle=cur?GOLDL:done?'#7cc98a':'#6a6080';ui.font='bold '+(cardW<180?11:14)+'px "Grenze Gotisch",monospace';
+  ui.fillText((i+1)+'. '+z.name,cx,ny-28);
   ui.font='11px monospace';
   const gk=z.layout[z.layout.length-1][0];
   const hasBoss=z.layout.some(([k])=>ETYPES[k].boss);
@@ -1218,30 +1219,49 @@ function render(){
     ui.font='10px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText(it.desc,74,y0+24);
     ui.textAlign='right';ui.font='bold 13px "Grenze Gotisch",monospace';ui.fillStyle=S.gold>=it.price?GOLDL:'#7a5050';ui.fillText(it.price+'g',W-46,y0+17);});}
   }else{
-   ui.font='11px monospace';ui.fillStyle='#b0a6c0';
-   ui.fillText('ATK '+heroAtk()+'  HP '+hero.maxhp+'  SPD x'+(4.2+itemSpd()).toFixed(1)+'  POTIONS '+S.potions,W/2,118);
-   ui.fillText('STONE '+S.mat.stone+'   IRON ORE '+S.mat.ore+'   (build: DOWN+DODGE)',W/2,132);
-   S.inv.slice(0,5).forEach((id,i)=>{const it=ITEMS[id],y0=140+i*30;
+   ui.font='12px "Grenze Gotisch",monospace';ui.fillStyle='#b0a6c0';
+   ui.fillText(ch().name+'   ·   ATK '+heroAtk()+'  HP '+hero.maxhp+'  SPD x'+(4.2+itemSpd()).toFixed(1)+'  POTIONS '+S.potions+'  ·  STONE '+S.mat.stone+'  IRON '+S.mat.ore,W/2,118);
+   // equipment slots
+   const slots=[['weapon','WEAPON'],['armor','ARMOR'],['relic','RELIC']];
+   slots.forEach(([tp,lbl],i)=>{const sx=44+i*((W-88)/3),sw=(W-88)/3-10;
+    const eq=S.equip[tp],eit=eq&&ITEMS[eq];
+    ui.fillStyle='rgba(30,24,48,.95)';ui.fillRect(sx,126,sw,44);
+    ui.strokeStyle=eit?GOLD:'#3a3050';ui.lineWidth=1.5;ui.strokeRect(sx,126,sw,44);
+    if(eit&&eit.icon&&IMG[eit.icon]&&IMG[eit.icon].complete)ui.drawImage(IMG[eit.icon],sx+4,130,36,36);
+    ui.textAlign='left';ui.font='bold 10px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText(lbl,sx+46,142);
+    ui.font='bold 12px "Grenze Gotisch",monospace';ui.fillStyle=eit?GOLDL:'#5a5470';
+    ui.fillText(eit?eit.name:'- none -',sx+46,160);});
+   // special moves of this hero
+   ui.textAlign='center';ui.font='bold 11px "Grenze Gotisch",monospace';ui.fillStyle='#b090ff';
+   ui.fillText('SPECIALS:  '+SPECIALS[S.char||'nero'].map((s2,i2)=>(i2+1)+'. '+s2.name+' ('+s2.cost+')').join('   '),W/2,182);
+   // full inventory, two columns
+   ui.font='bold 11px "Grenze Gotisch",monospace';ui.fillStyle=GOLDL;ui.fillText('CARRIED ('+S.inv.length+') - tap to equip',W/2,200);
+   S.inv.slice(0,6).forEach((id,i)=>{const it=ITEMS[id];if(!it)return;
+    const col=i%2,row=(i-col)/2,ix=44+col*((W-88)/2),iw=(W-88)/2-10,y0=206+row*26;
     const on=S.equip[it.type]===id;
-    ui.fillStyle=on?'rgba(28,46,30,.95)':'rgba(34,27,54,.95)';ui.fillRect(36,y0,W-72,28);
-    if(it.icon&&IMG[it.icon]&&IMG[it.icon].complete)ui.drawImage(IMG[it.icon],40,y0+1,26,26);
-    ui.textAlign='left';ui.font='bold 13px "Grenze Gotisch",monospace';ui.fillStyle=on?'#8fd48a':BONE;
-    ui.fillText((on?'[E] ':'')+it.name,74,y0+12);
-    ui.font='10px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText(it.type+' · '+it.desc,74,y0+24);});
-   if(!S.inv.length){ui.textAlign='center';ui.fillStyle=DIM;ui.font='12px "Grenze Gotisch",monospace';ui.fillText('No gear yet - buy from Ghurab or open chests',W/2,190);}
+    ui.fillStyle=on?'rgba(28,46,30,.95)':'rgba(34,27,54,.95)';ui.fillRect(ix,y0,iw,23);
+    ui.strokeStyle=on?'#8fd48a':'#2c2440';ui.lineWidth=1;ui.strokeRect(ix,y0,iw,23);
+    if(it.icon&&IMG[it.icon]&&IMG[it.icon].complete)ui.drawImage(IMG[it.icon],ix+2,y0+1,20,20);
+    ui.textAlign='left';ui.font='bold 11px "Grenze Gotisch",monospace';ui.fillStyle=on?'#8fd48a':BONE;
+    ui.fillText((on?'[E] ':'')+it.name,ix+27,y0+11);
+    ui.font='9px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText(it.type+' · '+it.desc.slice(0,34),ix+27,y0+21);});
+   if(!S.inv.length){ui.textAlign='center';ui.fillStyle=DIM;ui.font='12px "Grenze Gotisch",monospace';ui.fillText('No gear yet - buy from Ghurab or open chests',W/2,240);}
   }
   ui.textAlign='center';ui.font='12px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText('tap below to close',W/2,306);
  }
  // touch buttons
  for(const b of btns()){
   if(b.id[0]==='S'&&b.id[1]>='1'&&b.id[1]<='3'){ // special move buttons: numbered fangs, grey when stamina short
-   const sp=SPECIALS[S.char||'nero'][+b.id[1]-1],ok=hero.stam>=sp.cost;
-   ui.globalAlpha=ok?.85:.4;ui.fillStyle='#2a1030';
+   const sn=+b.id[1],sp=SPECIALS[S.char||'nero'][sn-1],ok=hero.stam>=sp.cost,casting=hero.sp===sn&&hero.spT>0;
+   ui.globalAlpha=casting?1:(ok?.88:.4);
+   ui.fillStyle=casting?'#5a1030':'#2a1030';
    ui.beginPath();ui.arc(b.x,b.y,b.r,0,7);ui.fill();
-   ui.strokeStyle=ok?sp.col:'#4a4258';ui.lineWidth=2;ui.stroke();
+   ui.strokeStyle=casting?'#ffd54f':(ok?sp.col:'#4a4258');ui.lineWidth=casting?3:2;ui.stroke();
    if(!S.spSeen&&ok){ui.globalAlpha=.5+.4*Math.sin(tick*.15);ui.strokeStyle=GOLDL;ui.stroke();}
-   ui.globalAlpha=1;ui.fillStyle=ok?'#fff':'#7a7090';ui.font='bold 15px "Pirata One",monospace';ui.textAlign='center';
-   ui.fillText(b.id[1],b.x,b.y+5);
+   ui.globalAlpha=1;ui.fillStyle=ok?'#fff':'#7a7090';ui.font='bold 16px "Pirata One",monospace';ui.textAlign='center';
+   ui.fillText(b.id[1],b.x,b.y+6);
+   ui.font='9px "Grenze Gotisch",monospace';ui.fillStyle=ok?'#b0a6c0':'#5a5470';
+   ui.fillText(sp.cost+'st',b.x,b.y+b.r+10);
    continue;}
   ui.globalAlpha=.6;ui.fillStyle=b.id==='A'?'#3d1220':'#181428';
   ui.beginPath();ui.arc(b.x,b.y,b.r,0,7);ui.fill();
