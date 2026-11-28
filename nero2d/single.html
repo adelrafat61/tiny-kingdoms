@@ -1077,6 +1077,11 @@ function update(){
     if(e.kind==='boss2'&&np===3){for(let si=0;si<2;si++)enemies.push({kind:'hound',x:e.x+(si?120:-120),y:groundY(e.x+(si?120:-120))||FLOOR,w:56*2.4,h:30*2.4,hp:26,maxhp:26,face:-1,hurtT:0,t:si*20,anim:'hound_idle',frame:0,ft:0,dead:0,dying:0,state:'chase',home:e.x,cd:0,phase:1,pdir:1,pt:80});}
    }
   }
+  if(d.boss&&e.hp>0&&!e.dying&&/^boss[4-9]$/.test(e.kind)&&Math.abs(e.x-hero.x)<760){
+   e.spT=(e.spT||0)+1;const np2=e.phase||1,per=np2===3?130:np2===2?190:260;
+   if(e.spT>=per){e.spT=0;e.spN=(e.spN||0)+1;const dmgB=Math.round(d.atk*.7);
+    if(e.spN%2){const dir=hero.x<e.x?-1:1;projs.push({kind:'wave',x:e.x+dir*60,y:FLOOR-12,vx:dir*5.2,vy:0,l:180,f:0,ft:0,dmg:dmgB});msg='SHOCKWAVE - JUMP';msgT=40;}
+    else{for(let k=-2;k<=2;k++)projs.push({kind:'ember',x:hero.x+k*95+(Math.random()*30-15),y:-20-Math.abs(k)*40,vx:0,vy:3.4,l:200,f:0,ft:0,dmg:Math.round(dmgB*.8)});msg='EMBERS FALL';msgT=40;}}}
   if(d.fly)e.y=FLOOR-100+Math.sin(e.t*.05)*20;
   else{const g2=groundY(e.x);
    if(g2===Infinity){e.x-=e.face*Math.max(1,d.spd);e.pdir=-e.pdir;e.face=-e.face;} // never walk into pits
@@ -1084,7 +1089,9 @@ function update(){
   if(Math.abs(e.x-hero.x)<(e.w+40)/2&&Math.abs((e.y-e.h/2)-(hero.y-50))<(e.h+80)/2-8&&hero.hurtT<=0&&!hero.dead){
    heroHit(Math.max(1,Math.round(d.atk*.5)));hero.x+=(hero.x<e.x?-1:1)*34;hero.vx=(hero.x<e.x?-1:1)*6;}
  }
- for(const pr of projs){pr.x+=pr.vx;pr.l--;pr.ft++;
+ for(const pr of projs){pr.x+=pr.vx;pr.y+=pr.vy||0;pr.l--;pr.ft++;
+  if(pr.kind==='wave'){if(Math.abs(pr.x-hero.x)<26&&hero.y>pr.y-26&&!hero.dead){heroHit(pr.dmg);pr.l=0;}continue;}
+  if(pr.kind==='ember'){const gE=groundY(pr.x);if(pr.y>=(gE===Infinity?FLOOR:gE)-6){pr.l=0;continue;}if(Math.abs(pr.x-hero.x)<24&&Math.abs(pr.y-(hero.y-50))<46&&!hero.dead){heroHit(pr.dmg);pr.l=0;}continue;}
   if(Math.abs(pr.x-hero.x)<30&&Math.abs(pr.y-(hero.y-50))<50){heroHit((ETYPES[pr.kind]||ETYPES.eye).atk);pr.l=0;}}
  projs=projs.filter(pr=>pr.l>0&&pr.x>cam-100&&pr.x<cam+W+100);
  enemies=enemies.filter(e=>!e.dying||e.dead<26);
@@ -1368,6 +1375,8 @@ function render(){
   if(!c.open&&Math.abs(hero.x-c.x)<60&&Math.abs(cy2-hero.y)<60&&!panel){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#ffd54f';ui.fillText('▲ UP: OPEN',cx,cy2-44);}}
  // projectiles
  for(const pr of projs){
+  if(pr.kind==='wave'){const wx=pr.x-cam;ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(255,60,80,.55)';ui.beginPath();ui.ellipse(wx,pr.y,26,14+Math.sin(pr.ft*.4)*3,0,0,6.3);ui.fill();ui.fillStyle='rgba(255,200,160,.7)';ui.beginPath();ui.ellipse(wx,pr.y,12,6,0,0,6.3);ui.fill();ui.restore();continue;}
+  if(pr.kind==='ember'){const ex=pr.x-cam;ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(255,120,30,.35)';ui.beginPath();ui.arc(ex,pr.y,16,0,6.3);ui.fill();ui.fillStyle='rgba(255,220,120,.9)';ui.beginPath();ui.arc(ex,pr.y,6,0,6.3);ui.fill();ui.restore();continue;}
   if(pr.kind==='archer'){ui.save();ui.translate(pr.x-cam,pr.y);if(pr.vx<0)ui.scale(-1,1);
    ui.drawImage(IMG.arrow,-24,-24,48,48);ui.restore();continue;}
   const s5=SHEETS.eye_proj;const fr=Math.floor(pr.ft/4)%s5.n;
