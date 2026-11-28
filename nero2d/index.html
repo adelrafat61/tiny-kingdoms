@@ -1009,10 +1009,14 @@ function render(){
  // hero (cape behind, bats for Hamo)
  if(S.char==='shadow')drawCape(hero.x-cam,hero.y,ch().cape,hero.face,1.7,0);
  {const wi=(ITEMS[S.equip.weapon]||{}).icon;
-  if(wi&&IMG[wi]&&IMG[wi].complete&&hero.atkT<=0&&hero.spT<=0&&!hero.dead){ // sheathed on the back while not swinging
-   const bob=Math.sin(tick*.08)*2,wx2=hero.x-cam-hero.face*16;
-   ui.save();ui.translate(wx2,hero.y-72+bob);ui.rotate(hero.face*0.6);
-   ui.drawImage(IMG[wi],-15,-15,30,30);ui.restore();}}
+  if(wi&&IMG[wi]&&IMG[wi].complete&&!hero.dead){ // equipped weapon HELD IN HAND; swings with attack frames
+   const ws=1+itemAtk()/60; // heavier weapons read bigger
+   let hx=hero.x-cam+hero.face*21,hy=hero.y-54,ang=hero.face*0.55; // idle carry: low guard
+   if(hero.anim.includes('Run')){hy+=Math.sin(tick*.3)*3;ang=hero.face*0.8;}
+   if(hero.atkT>0||hero.spT>0){const s2=SHEETS[hero.anim],p=s2?Math.min(1,hero.frame/Math.max(1,s2.n-1)):0;
+    ang=hero.face*(-2.3+3.6*p);hx=hero.x-cam+hero.face*(14+30*Math.sin(p*Math.PI));hy=hero.y-78+40*p;}
+   ui.save();ui.translate(Math.round(hx),Math.round(hy));ui.rotate(ang);
+   ui.drawImage(IMG[wi],-8,-40*ws,40*ws,40*ws);ui.restore();}}
  if(ch().bats)drawBats(hero.x-cam,hero.y);
  {const wt2=(ITEMS[S.equip.weapon]||{}).tint;
   if(wt2){ui.globalCompositeOperation='lighter';ui.globalAlpha=.13;ui.fillStyle=wt2;
