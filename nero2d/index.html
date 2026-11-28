@@ -329,6 +329,11 @@ for(const [pf,f] of [['wk2','hue-rotate(150deg) saturate(1.5)'],['cs2','hue-rota
 tv('gh2','ghost','hue-rotate(110deg) saturate(1.5)');tv('gh2_shriek','ghost_shriek','hue-rotate(110deg) saturate(1.5)');
 tv('ty2_idle','tyra_idle','hue-rotate(185deg) saturate(1.3)');tv('ty2_atk','tyra_atk','hue-rotate(185deg) saturate(1.3)');
 tv('sp2_idle','spider_idle','hue-rotate(280deg) saturate(1.6)');tv('sp2_atk','spider_atk','hue-rotate(280deg) saturate(1.6)');
+tv('b10_idle','nightmare','hue-rotate(70deg) saturate(1.8) brightness(.9)');tv('b10_run','nightmare_run','hue-rotate(70deg) saturate(1.8) brightness(.9)');
+tv('b11_idle','tyraboss_idle','hue-rotate(40deg) saturate(1.7) brightness(1.1)');tv('b11_run','tyraboss_atk','hue-rotate(40deg) saturate(1.7) brightness(1.1)');
+tv('b12_idle','demon_idle','hue-rotate(110deg) saturate(2) brightness(.75)');tv('b12_run','demon_attack','hue-rotate(110deg) saturate(2) brightness(.75)');
+tv('b13_idle','nightmare','hue-rotate(-120deg) saturate(1.6) brightness(1.25)');tv('b13_run','nightmare_run','hue-rotate(-120deg) saturate(1.6) brightness(1.25)');
+tv('b14_idle','tyraboss_idle','hue-rotate(250deg) saturate(1.5) brightness(.85)');tv('b14_run','tyraboss_atk','hue-rotate(250deg) saturate(1.5) brightness(.85)');
 for(const _k in SHEETS){if(SHEETS[_k].src&&IMGDATA[SHEETS[_k].src])SHEETS[_k].src=IMGDATA[SHEETS[_k].src];}
 let loaded=0,started=false;const total=Object.keys(SHEETS).length;
 setTimeout(()=>{if(!started){loaded=total;start();}},4000);
@@ -452,9 +457,11 @@ const ZONES=[
  mkZoneAuto('BONE FORGE',19200,['skull','wk2','ty2','spear','hound','wk2','sp2','archer','ty2'],'boss7','#2a1410','#40201a',['p_heal','w_crimson','p_heal'],3),
  mkZoneAuto('HOLLOW SPIRE',20800,['bat','cs2','eye','sp2','gh2','ty2','archer','vgirl','skull','wk2'],'boss8','#141a30','#202a48',['p_heal','a_oath','p_heal'],4),
  mkZoneAuto('THRONE OF MALCHOR',22400,['wk2','cs2','ty2','spear','gh2','vgirl','archer','skull','ty2','wk2','eye'],'boss9','#2a0c14','#3e1420',['p_heal','p_heal','gold_big'],4),
- Object.assign(mkZoneAuto('SUNKEN ARCHIVE',9600,['skull','warrior','spear','archer','ghost','spider','warrior'],null,'#142026','#1e3038',['p_heal','a_oath','p_heal'],2),{branch:true,parent:2,need:'dj'}),
- Object.assign(mkZoneAuto('WINDSWEPT BELFRY',10400,['bat','countess','eye','tyra','archer','ghost','spider','warrior'],null,'#1a1a2c','#262640',['p_heal','w_crimson','p_heal'],2),{branch:true,parent:4,need:'ad'}),
- Object.assign(mkZoneAuto('THE UNDERBELLY',11200,['wk2','cs2','ty2','sp2','gh2','wk2','archer','ty2'],null,'#241418','#38202a',['p_heal','a_oath','w_moon'],3),{branch:true,parent:6,need:'gl'}),
+ Object.assign(mkZoneAuto('SUNKEN ARCHIVE',9600,['skull','warrior','spear','archer','ghost','spider','warrior'],'boss10','#142026','#1e3038',['p_heal','a_oath','p_heal'],2),{branch:true,parent:2,need:'dj'}),
+ Object.assign(mkZoneAuto('WINDSWEPT BELFRY',10400,['bat','countess','eye','tyra','archer','ghost','spider','warrior'],'boss11','#1a1a2c','#262640',['p_heal','w_crimson','p_heal'],2),{branch:true,parent:4,need:'ad'}),
+ Object.assign(mkZoneAuto('THE UNDERBELLY',11200,['wk2','cs2','ty2','sp2','gh2','wk2','archer','ty2'],'boss12','#241418','#38202a',['p_heal','a_oath','w_moon'],3),{branch:true,parent:6,need:'gl'}),
+ Object.assign(mkZoneAuto('MIRROR CRYPT',9200,['wk2','cs2','skull','ghost','wk2','archer','cs2'],'boss13','#1a1430','#2a2048',['p_heal','w_fang','p_heal'],2),{branch:true,parent:3,need:'ad',prize:['w_lance','a_night']}),
+ Object.assign(mkZoneAuto('SALT CISTERN',10000,['sp2','ghost','spider','ty2','gh2','spider','archer','sp2'],'boss14','#0e2228','#16363e',['p_heal','a_night','p_heal'],2),{branch:true,parent:8,need:'gl',prize:['w_moon','a_oath']}),
 ];
 const SUBS={
  z0_crypt:{name:'FORGOTTEN CRYPT',w:2800,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#08060f',tint:'rgba(10,10,30,.55)',floor:'#191526',floorEdge:'#241f38',
@@ -571,10 +578,16 @@ const ETYPES={
  boss6:{idle:'b6_idle',run:'b6_run',hp:850,atk:24,spd:1.3,w:110,h:80,xp:1100,gold:600,sc:3.4,boss:true,name:'CANTOR OF THE DROWNED ORGAN',ph:['THE CANTOR SINGS - THE WATER RISES','THE CANTOR HOLDS THE LAST NOTE - THE CHOIR WAKES']},
  boss7:{idle:'b7_idle',run:'b7_run',hp:1000,atk:26,spd:1.0,w:120,h:130,xp:1300,gold:700,sc:1.5,boss:true,name:'FORGEMASTER OF BONE',ph:['THE FORGE ROARS - SPARKS EVERYWHERE','THE FORGEMASTER HAMMERS THE ANVIL - THE DEAD RISE']},
  boss8:{idle:'b8_idle',run:'b8_run',hp:1150,atk:28,spd:1.5,w:150,h:110,xp:1500,gold:800,sc:3.8,boss:true,name:'SPIREKEEPER',ph:['THE SPIREKEEPER SHRIEKS - THE TOWER SHAKES','THE SPIREKEEPER SWARMS - WINGS IN THE DARK']},
+ boss10:{idle:'b10_idle',run:'b10_run',hp:780,atk:22,spd:1.2,w:110,h:80,xp:900,gold:500,sc:3.2,boss:true,name:'THE DROWNED LIBRARIAN',ph:['THE LIBRARIAN FLOODS THE STACKS','THE LIBRARIAN SCREAMS THE LAST PAGE']},
+ boss11:{idle:'b11_idle',run:'b11_run',hp:950,atk:25,spd:1.4,w:150,h:110,xp:1100,gold:600,sc:3.4,boss:true,name:'THE BELL-WARDEN',ph:['THE BELL TOLLS - THE TOWER SHUDDERS','THE BELL-WARDEN CALLS THE FLOCK']},
+ boss12:{idle:'b12_idle',run:'b12_run',hp:1250,atk:29,spd:1.2,w:120,h:130,xp:1600,gold:900,sc:2.4,boss:true,name:'THE MAW BENEATH',ph:['THE MAW OPENS - THE FLOOR CRAWLS','THE MAW HUNGERS - EVERYTHING BITES']},
+ boss13:{idle:'b13_idle',run:'b13_run',hp:900,atk:24,spd:1.6,w:110,h:80,xp:1000,gold:550,sc:3.3,boss:true,name:'THE MIRROR TWIN',ph:['THE TWIN SHATTERS - SHARDS FLY','THE TWIN LEARNS YOUR NAME']},
+ boss14:{idle:'b14_idle',run:'b14_run',hp:1100,atk:27,spd:1.1,w:150,h:110,xp:1300,gold:750,sc:3.5,boss:true,name:'BRINE COLOSSUS',ph:['THE COLOSSUS DRINKS THE CISTERN','THE COLOSSUS BURSTS - SALT RAIN']},
  boss9:{idle:'b9_idle',run:'b9_run',hp:1800,atk:32,spd:1.1,w:120,h:130,xp:4000,gold:2000,sc:2.5,boss:true,name:'MALCHOR, THE CRIMSON ECHO',ph:['MALCHOR RISES - THE THRONE BLEEDS','MALCHOR CALLS HIS COURT - THE ECHO IS ANGRY']},
  boss3:{idle:'demon_idle',run:'demon_attack',hp:430,atk:18,spd:.9,w:120,h:130,xp:520,gold:320,sc:1.15,boss:true,name:'WARDEN OF THE THRESHOLD',ph:['THE WARDEN STIRS - THE THRESHOLD SHAKES','THE WARDEN ENRAGES']},
 };
 const LORE=[["Archive: 'The books here drown slowly. Their words float up as bubbles.'","Archive: 'Take the Dash Relic. The Echo cannot catch what moves faster than sound.'"],["Belfry: 'The bell rings without a rope. It rings for you.'","Belfry: 'Glide on the wind. The Spirekeeper learned this too late.'"],["Underbelly: 'Below the castle the Echo sleeps. Do not wake it twice.'","Underbelly: 'Malchor was lowered here once. He climbed out alone.'"]];
+LORE.push(["Mirror Crypt: 'Every mirror shows a Nero who did not run.'","Mirror Crypt: 'Strike your reflection first. It strikes first otherwise.'"],["Salt Cistern: 'The castle wept for a century. This is where it pooled.'","Salt Cistern: 'The Colossus was a well-keeper. He drank until he forgot his name.'"]);
 const LORE_B=LORE;
 const LORE0=[["Mist Gate: 'They called it the Crimson Echo. A voice that answers the dead.'", "Mist Gate: 'Ghurab keeps the gate. He remembers who walked in. Few walked out.'"], ["Vestibule: 'The Bishop turned himself to stone to stop listening.'", "Vestibule: 'Every pew is carved with one word: ANSWER.'"], ["Glass Garden: 'The Lady grew roses from the screams. They never wilt.'", "Glass Garden: 'Do not drink from the fountain. It drinks back.'"], ["Sanctum: 'The Warden was a man once. He swore to keep the door shut.'", "Sanctum: 'Behind the threshold, the echo grows louder with each step.'"], ["Cloister: 'The hounds were the choir's pets. The monks fed them bad news.'", "Cloister: 'A monk's last note: Malchor does not want a throne. He wants a listener.'"], ["Library: 'Every book here ends mid-sentence. The Archivist ate the endings.'", "Library: 'Ash on the shelves is old ink. It still whispers if you blow on it.'"], ["Organ Hall: 'The Cantor sings the dead's names. Hear yours and you stay.'", "Organ Hall: 'The pipes are bones. The wind is a drowned prayer.'"], ["Bone Forge: 'Malchor's armor was beaten from the Forgemaster's own ribs.'", "Bone Forge: 'The anvil rings once for every soul the echo takes.'"], ["Spire: 'The Spirekeeper climbed to escape the voice. The voice climbed faster.'", "Spire: 'From up here you can see the throne. It is lit from inside.'"], ["Throne: 'Malchor: I only wanted someone to answer me.'", "Throne: 'The echo was never evil. It was lonely. It is still dangerous.'"]];
 function placeExtras(){
@@ -594,6 +607,60 @@ function placeExtras(){
   if(zi>=MAIN&&Z.need==='gl'){Z.chests.push({x:Z.w-900,open:0,loot:'w_dusk'});Z.chests.push({x:Z.w-820,open:0,loot:'a_oath'});}
  }
  for(let zi=MAIN;zi<ZONES.length;zi++){const B=ZONES[zi],P=ZONES[B.parent];let x=Math.round(P.w*0.27/10)*10;for(let t=0;t<40;t++){if(!P.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+260)&&!P.altars.some(a=>Math.abs(a.x-x)<260)&&!P.shrines.some(a=>Math.abs(a.x-x)<260)&&!(P.doors||[]).some(d=>Math.abs(d.x-x)<260))break;x+=100;}P.bdoors.push({x,to:zi,need:B.need});}
+ shapeWorld();
+}
+function termX(Z,x,w,r){ // nearest x >= x with flat free ground: no structures, pits, doors, ways, lore, shrines, altars around it
+ const bad=(q)=>{if(Z.plats.some(p=>Math.abs(p.x-q)<p.w/2+r))return 1;if(groundY2(Z,q-r)===Infinity||groundY2(Z,q+r)===Infinity||groundY2(Z,q)===Infinity)return 1;
+  const near=a=>(a||[]).some(o=>Math.abs((o.x!==undefined?o.x:o[0])-q)<r);
+  return near(Z.doors)||near(Z.ladders)||near(Z.walls)||near(Z.ways)||near(Z.lore)||near(Z.shrines)||near(Z.altars)||near(Z.bdoors)||near(Z.relics)||near(Z.links)||near(Z.chests)||(Z.layout.some(l=>ETYPES[l[0]]&&ETYPES[l[0]].boss&&Math.abs(l[1]-q)<500));};
+ for(let t=0;t<120;t++){if(!bad(x))return x;x+=60;}return x;}
+function groundY2(Z,x){for(const p of Z.terra.pits)if(x>=p.x0&&x<=p.x1)return Infinity;return 1;}
+function freeSpan(Z,from,w,lim){for(let x=from;x<lim;x+=50){let ok=true;
+  for(const p of Z.plats)if(p.x+p.w/2>x-500&&p.x-p.w/2<x+w+500){ok=false;break;}
+  if(ok)for(const t of [Z.doors,Z.ladders,Z.walls,Z.ways,Z.lore,Z.shrines,Z.altars,Z.bdoors,Z.relics])for(const o of (t||[]))if(o.x>x-250&&o.x<x+w+250){ok=false;break;}
+  if(ok&&Z.terra.pits.some(pp=>pp.x1>x-300&&pp.x0<x+w+300))ok=false;
+  if(ok)return x;}return null;}
+function carveGap(Z,x0,w,need){const x1=x0+w;
+ Z.terra.segs=Z.terra.segs.filter(g=>g.dflt||g.x1<x0-200||g.x0>x1+200);
+ Z.terra.pits.push({x0,x1});
+ Z.layout=Z.layout.filter(([k,x])=>(ETYPES[k]&&ETYPES[k].boss)||x<x0-60||x>x1+60);
+ Z.urns=(Z.urns||[]).filter(u=>u[0]<x0-60||u[0]>x1+60);Z.ores=(Z.ores||[]).filter(u=>u[0]<x0-60||u[0]>x1+60);
+ Z.chests=(Z.chests||[]).filter(c=>c.y||c.x<x0-60||c.x>x1+60);Z.walls=(Z.walls||[]).filter(u=>u.x<x0-60||u.x>x1+60);
+ for(const k of ['lore','shrines','altars','ways'])for(const o of (Z[k]||[]))if(o.x>x0-60&&o.x<x1+60)o.x=x1+160;
+ Z.gaps=Z.gaps||[];Z.gaps.push({x0,x1,need});}
+function addLink(a,xa,b,xb,o){const A=ZONES[a],B=ZONES[b];xa=termX(A,xa,80,220);
+ let back=null;
+ if(!o.one){xb=termX(B,xb,80,220);back={x:xb,to:a,tx:xa+90,need:o.need,label:A.name,one:0,two:1};B.links=B.links||[];B.links.push(back);}
+ else xb=termX(B,xb,80,160);
+ const fw={x:xa,to:b,tx:o.one?xb:xb+90,need:o.need,label:o.label||B.name,one:o.one?1:0,two:o.one?0:1,boss:o.boss};
+ A.links=A.links||[];A.links.push(fw);LINKS.push({a,b,need:o.need,one:!!o.one});}
+const LINKS=[];
+function shapeWorld(){
+ // dash/glide/double-jump gaps in the branches (widths from a jump simulation: J+DJ ~300, J+AD ~365, J+DJ+AD ~510, all three ~1000)
+ const GP=[[10,'dj',260,2200],[10,'dj',300,6200],[11,'dj+ad',400,2600],[11,'dj+ad',420,6200],[12,'gl',680,2800],[12,'dj+ad',410,6600],[13,'dj+ad',400,2400],[13,'dj',280,5200],[14,'gl',690,2600],[14,'dj+ad',400,5600]];
+ for(const [zi,need,w,from] of GP){const Z=ZONES[zi],x=freeSpan(Z,from,w,Z.w-3300);if(x!==null)carveGap(Z,x,w,need);}
+ // branch bosses: arena before the prize, prize behind the guardian
+ for(let zi=MAIN;zi<ZONES.length;zi++){const Z=ZONES[zi];
+  Z.layout=Z.layout.filter(([k,x])=>(ETYPES[k]&&ETYPES[k].boss)||x<Z.w-2400);
+  const bi=Z.layout.findIndex(([k])=>ETYPES[k]&&ETYPES[k].boss);if(bi>=0)Z.layout[bi][1]=Z.w-1500;
+  Z.chests=Z.chests.filter(c=>c.y||c.x<Z.w-2400);Z.relics=[];
+  const px=Z.w-640;
+  if(Z.need==='dj'&&zi===10)Z.relics.push({x:px,k:'ad'});
+  if(Z.need==='ad'&&zi===11)Z.relics.push({x:px,k:'gl'});
+  if(zi===12){Z.chests.push({x:px,open:0,loot:'w_dusk'});Z.chests.push({x:px+90,open:0,loot:'a_oath'});}
+  if(Z.prize){Z.chests.push({x:px,open:0,loot:Z.prize[0]});Z.chests.push({x:px+90,open:0,loot:Z.prize[1]});}
+  Z.bossFloor=1;}
+ // cross-links: loops, shortcuts, one-way drops
+ addLink(10,ZONES[10].w-300,11,260,{need:'ad',boss:1,label:'BELFRY TUNNEL'});
+ addLink(11,ZONES[11].w-300,12,260,{need:'gl',boss:1,label:'UNDERBELLY STAIR'});
+ addLink(13,ZONES[13].w-300,10,ZONES[10].w-420,{need:'ad',boss:1,label:'MIRROR PASSAGE'});
+ addLink(1,6200,3,2600,{need:'dj',label:'CRACKED STAIR'});
+ addLink(4,9200,7,3200,{need:'gl',label:'CHASM BRIDGE'});
+ addLink(0,8800,2,6200,{need:'dj',label:'ROOT TUNNEL'});
+ addLink(5,12600,3,9400,{one:1,need:null,label:'DUMBWAITER (ONE-WAY DOWN)'});
+ addLink(8,16200,6,13800,{one:1,need:null,label:'COLLAPSED STAIR (ONE-WAY)'});
+ addLink(12,ZONES[12].w-300,8,3000,{one:1,need:null,boss:1,label:'ECHO SHAFT (ONE-WAY)'});
+ addLink(14,ZONES[14].w-300,12,3200,{one:1,need:null,boss:1,label:'SALT DRAIN (ONE-WAY)'});
 }
 function initStructures(){
 
@@ -732,6 +799,16 @@ function drawMap(){
  for(let i=MAIN;i<ZONES.length;i++){const n=N[i],B=ZONES[i],col=B.need==='dj'?'#7affc8':B.need==='ad'?'#ffaa50':'#be8cff';
   ui.strokeStyle=col;ui.lineWidth=2;ui.setLineDash([6,5]);ui.beginPath();ui.moveTo(n.cx,190+chh/2);ui.lineTo(n.cx,n.cy-chh/2);ui.stroke();ui.setLineDash([]);
   ui.fillStyle=col;ui.font='10px monospace';ui.textAlign='left';ui.fillText('needs '+RELIC_NAME[B.need],n.cx+8,262);ui.textAlign='center';}
+ {const nodeOf=zi=>N[zi];let lanes={};
+  LINKS.forEach((L,li)=>{const A=nodeOf(L.a),B=nodeOf(L.b),col=L.one?'#ff9a4a':L.need&&L.need.includes('gl')?'#be8cff':L.need&&L.need.includes('ad')?'#ffaa50':'#7ac8ff';
+   const upA=A.cy<300&&B.cy<300,x1=A.cx,x2=B.cx;let y1,y2,cyc;
+   if(upA){y1=A.cy-chh/2;y2=B.cy-chh/2;cyc=104-((li%3)*10)-Math.min(30,Math.abs(x2-x1)/12);}
+   else if(A.cy>300&&B.cy>300){y1=A.cy+chh/2;y2=B.cy+chh/2;cyc=A.cy+chh/2+36+(li%2)*12;}
+   else {y1=A.cy>300?A.cy+chh/2:A.cy+chh/2;y2=B.cy>300?B.cy+chh/2:B.cy+chh/2;cyc=Math.max(A.cy,B.cy)+chh/2+60;}
+   ui.strokeStyle=col;ui.lineWidth=2;ui.setLineDash(L.one?[5,4]:[]);ui.beginPath();ui.moveTo(x1,y1);ui.quadraticCurveTo((x1+x2)/2,cyc,x2,y2);ui.stroke();ui.setLineDash([]);
+   const dx=x2-(x1+x2)/2,dy=y2-cyc,an=Math.atan2(dy,dx);
+   if(L.one){ui.fillStyle=col;ui.save();ui.translate(x2,y2);ui.rotate(an);ui.beginPath();ui.moveTo(0,0);ui.lineTo(-9,-4);ui.lineTo(-9,4);ui.fill();ui.restore();}
+   else{ui.fillStyle=col;ui.beginPath();ui.arc(x1,y1,3,0,6.3);ui.arc(x2,y2,3,0,6.3);ui.fill();}});}
  N.forEach(n=>{const z=ZONES[n.zi],cur=n.zi===zone,seen=S.seen[n.zi]||n.zi<zone;
   ui.fillStyle=cur?'#2a1438':seen?'#101c14':'#14101f';ui.strokeStyle=cur?GOLD:seen?'#3c7a4c':'#3a3050';ui.lineWidth=cur?3:2;
   ui.fillRect(n.cx-cw/2,n.cy-chh/2,cw,chh);ui.strokeRect(n.cx-cw/2,n.cy-chh/2,cw,chh);
@@ -743,7 +820,7 @@ function drawMap(){
  ui.textAlign='center';ui.lineWidth=1;
  const rl=abilities();ui.font='14px "Grenze Gotisch",monospace';ui.fillStyle=BONE;
  ui.fillText('RELICS:  WING '+(rl.dj?'[X]':'[ ]')+'   DASH '+(rl.ad?'[X]':'[ ]')+'   GLIDE '+(rl.gl?'[X]':'[ ]')+'      WAYSTONES: '+Object.keys(S.ways).length+' / '+ALLWAYS.length,W/2,H-120);
- ui.fillStyle=BONE;ui.fillText(mapTravel?'tap a glowing waystone to travel there':'branches open with relics found in the castle. Walk left from a branch to return.',W/2,H-96);
+ ui.fillStyle='#9a90b0';ui.font='12px monospace';ui.fillText('solid line = two-way passage   dashed arrow = one-way shortcut   dotted down = branch gate',W/2,H-72);ui.font='14px "Grenze Gotisch",monospace';ui.fillStyle=BONE;ui.fillText(mapTravel?'tap a glowing waystone to travel there':'branches open with relics found in the castle. Walk left from a branch to return.',W/2,H-96);
  ui.fillStyle=DIM;ui.font='12px "Grenze Gotisch",monospace';
  ui.fillText('tap anywhere else to close',W/2,H-70);}
 function castSpecial(spn){const sp=SPECIALS[S.char||'nero'][spn-1];
@@ -841,6 +918,18 @@ function draw(o,scale,flip){
  const an=o.anim.toLowerCase();
  if(an.includes('idle')&&!(o.hero&&(o.atkT>0||o.spT>0))){const br=1+Math.sin(tick*.07+o.x*.1)*.022;ui.scale(1,br);} // breathing
  if(o.sq>0){o.sq--;ui.scale(1.16,.84);} // hit squash
+ const mv=(an.includes('run')||an.includes('walk')||an.includes('_run')||an.includes('flight')===false&&an.includes('hound_run'))&&!o.dying&&!o.dead;
+ if(mv&&!(ETYPES[o.kind]&&ETYPES[o.kind].fly)){
+  // procedural stride: bottom 34% of the cell is split into two legs that swing, lift and counter-swing
+  const W=s.cw*scale,H=s.ch*scale,sy=s.ch*.66,hh=s.ch-sy,ph=tick*(o.hero?.32:.26)+(o.x||0)*.05,sw=Math.max(2,W*.035);
+  const cut=Math.round(s.ch*.66);
+  ui.drawImage(IMG[o.anim],f*s.cw,0,s.cw,cut,-W/2,-H,W,cut*scale);
+  for(let k=0;k<2;k++){const sg=k?-1:1,sn=Math.sin(ph)*sg,lift=Math.max(0,Math.cos(ph)*sg)*H*.035;
+   ui.save();ui.beginPath();ui.rect(k?0:-W/2-4,-H*.5,W/2+4,H*.5+4);ui.clip();
+   ui.translate(sn*sw,-lift);
+   ui.drawImage(IMG[o.anim],f*s.cw,cut,s.cw,s.ch-cut,-W/2,-H+cut*scale,W,(s.ch-cut)*scale);
+   ui.restore();}
+ } else
  ui.drawImage(IMG[o.anim],f*s.cw,0,s.cw,s.ch,-s.cw*scale/2,-s.ch*scale,s.cw*scale,s.ch*scale);
  ui.restore();
 }
@@ -888,7 +977,12 @@ function update(){
    else if(!inSub&&(STAGE.ways||[]).some(w=>Math.abs(hero.x-w.x)<55)){const w=STAGE.ways.find(w=>Math.abs(hero.x-w.x)<55);S.ways=S.ways||{};
     if(!S.ways[w.id]){S.ways[w.id]=1;save();msg='WAYSTONE ATTUNED - '+Object.keys(S.ways).length+' OF '+ALLWAYS.length+' - UP AGAIN TO TRAVEL';msgT=160;shake(4);}
     else{mapOpen=true;mapTravel=true;}}
-   else if(!inSub&&(STAGE.relics||[]).some(r=>!S.relics[r.k]&&Math.abs(hero.x-r.x)<55)){const r=STAGE.relics.find(r=>!S.relics[r.k]&&Math.abs(hero.x-r.x)<55);S.relics[r.k]=1;save();msg=RELIC_NAME[r.k]+' FOUND - '+(r.k==='dj'?'DOUBLE JUMP':r.k==='ad'?'AIR DASH':'GLIDE')+' UNLOCKED!';msgT=220;shake(10);for(let bi=0;bi<18;bi++)fx.push({t:'num',x:hero.x+(bi-9)*6,y:hero.y-50-bi*6,v:'*',l:40,c:'#8fe8ff'});}
+   else if(!inSub&&(STAGE.relics||[]).some(r=>!S.relics[r.k]&&Math.abs(hero.x-r.x)<55&&!enemies.some(e=>e.boss&&e.hp>0))){const r=STAGE.relics.find(r=>!S.relics[r.k]&&Math.abs(hero.x-r.x)<55);S.relics[r.k]=1;save();msg=RELIC_NAME[r.k]+' FOUND - '+(r.k==='dj'?'DOUBLE JUMP':r.k==='ad'?'AIR DASH':'GLIDE')+' UNLOCKED!';msgT=220;shake(10);for(let bi=0;bi<18;bi++)fx.push({t:'num',x:hero.x+(bi-9)*6,y:hero.y-50-bi*6,v:'*',l:40,c:'#8fe8ff'});}
+   else if(!inSub&&(STAGE.links||[]).some(l=>Math.abs(hero.x-l.x)<55)){const l=STAGE.links.find(l=>Math.abs(hero.x-l.x)<55);
+    if(l.need&&!l.need.split('+').every(k=>S.relics[k]))msg='SEALED - NEEDS THE '+l.need.split('+').map(k=>RELIC_NAME[k]).join(' + ');
+    else if(l.boss&&enemies.some(e=>e.boss&&e.hp>0))msg='THE GUARDIAN STILL STANDS - SLAY IT FIRST';
+    else{zone=l.to;STAGE=ZONES[zone];S.zone=zone;hero.x=l.tx;hero.y=groundY(hero.x)===Infinity?FLOOR:groundY(hero.x);hero.vy=0;cam=Math.max(0,hero.x-W*0.42);spawn();save();fade=24;msg=(l.one?'ONE-WAY: ':'PASSAGE: ')+STAGE.name;msgT=140;}
+    msgT=Math.max(msgT,140);}
    else if(!inSub&&(STAGE.bdoors||[]).some(b=>Math.abs(hero.x-b.x)<55)){const b=STAGE.bdoors.find(b=>Math.abs(hero.x-b.x)<55);
     if(!S.relics[b.need]){msg='SEALED - THE '+RELIC_NAME[b.need]+' OPENS THIS PASSAGE';msgT=150;}
     else{zone=b.to;STAGE=ZONES[zone];S.zone=zone;hero.x=140;hero.y=groundY(140)===Infinity?FLOOR:groundY(140);hero.vy=0;cam=0;spawn();save();fade=24;msg=STAGE.name;msgT=140;}}
@@ -1114,13 +1208,13 @@ function update(){
    const r=e.hp/e.maxhp,np=r>.6?1:r>.3?2:3;
    if(np>e.phase){e.phase=np;shakeT=14;
     msg=d.ph?d.ph[np-2]:(e.kind==='boss'?(np===2?'THE BISHOP CRACKS - STONE SPLINTERS':'THE BISHOP ENRAGES'):(np===2?'THE LADY WILTS - THORNS UNLEASHED':'THE LADY ENRAGES'));msgT=90;
-    {const SM={boss6:{3:['ghost',3]},boss7:{3:['skull',3],2:['spear',1]},boss8:{3:['bat',4]},boss9:{2:['countess',2],3:['tyra',2]}}[e.kind];
+    {const SM={boss6:{3:['ghost',3]},boss10:{3:['gh2',3]},boss11:{2:['bat',3],3:['cs2',2]},boss12:{2:['sp2',3],3:['ty2',2]},boss13:{2:['wk2',1],3:['cs2',2]},boss14:{3:['sp2',4]},boss7:{3:['skull',3],2:['spear',1]},boss8:{3:['bat',4]},boss9:{2:['countess',2],3:['tyra',2]}}[e.kind];
      const sp=SM&&SM[np];if(sp){for(let si=0;si<sp[1];si++){const sx=e.x+(si-(sp[1]-1)/2)*140,dd=ETYPES[sp[0]];enemies.push({kind:sp[0],x:sx,y:groundY(sx)===Infinity?FLOOR:groundY(sx),w:dd.w,h:dd.h,hp:dd.hp,maxhp:dd.hp,face:-1,hurtT:0,t:si*20,anim:dd.idle,frame:0,ft:0,dead:0,dying:0,state:'chase',home:sx,cd:0,phase:1,pdir:1,pt:80});}}}
     if(e.kind==='boss4'&&np===3){for(let si=0;si<3;si++){const sx=e.x+(si-1)*150;enemies.push({kind:'spider',x:sx,y:groundY(sx)||FLOOR,w:56*1.15,h:36*1.15,hp:22,maxhp:22,face:-1,hurtT:0,t:si*20,anim:'spider_idle',frame:0,ft:0,dead:0,dying:0,state:'chase',home:sx,cd:0,phase:1,pdir:1,pt:80});}}
     if(e.kind==='boss2'&&np===3){for(let si=0;si<2;si++)enemies.push({kind:'hound',x:e.x+(si?120:-120),y:groundY(e.x+(si?120:-120))||FLOOR,w:56*2.4,h:30*2.4,hp:26,maxhp:26,face:-1,hurtT:0,t:si*20,anim:'hound_idle',frame:0,ft:0,dead:0,dying:0,state:'chase',home:e.x,cd:0,phase:1,pdir:1,pt:80});}
    }
   }
-  if(d.boss&&e.hp>0&&!e.dying&&/^boss[4-9]$/.test(e.kind)&&Math.abs(e.x-hero.x)<760){
+  if(d.boss&&e.hp>0&&!e.dying&&/^boss([4-9]|1[0-4])$/.test(e.kind)&&Math.abs(e.x-hero.x)<760){
    e.spT=(e.spT||0)+1;const np2=e.phase||1,per=np2===3?130:np2===2?190:260;
    if(e.spT>=per){e.spT=0;e.spN=(e.spN||0)+1;const dmgB=Math.round(d.atk*.7);
     if(e.kind==='boss9'&&e.spN%3===0){const bd=hero.face?-hero.face:1;e.x=Math.max(100,Math.min(STAGE.w-120,hero.x+bd*230));e.face=-bd;shake(8);for(let q=0;q<10;q++)fx.push({t:'num',x:e.x+(q-5)*8,y:e.y-40-q*7,v:'*',l:28,c:'#ff2a50'});
@@ -1238,6 +1332,17 @@ function drawDlg(){
  ui.fillStyle='#e8ddc8';ui.font='19px "Grenze Gotisch",serif';ui.textAlign='center';
  const t=GH[dlgI].slice(0,Math.floor(dlgChar));wrapText(t,bx+bw/2,by+62,bw-44,26);
  if(tick%70<44){ui.fillStyle='#ffd54f';ui.textAlign='right';ui.font='15px monospace';ui.fillText('\u25BC',bx+bw-16,by+bh-12);}}
+function drawAmbient(){
+ const zk=inSub?0:zone,mode=[0,0,1,0,2,2,3,2,1,2,3,2,3,0,3][zk%15]||0;
+ ui.save();ui.globalCompositeOperation='lighter';
+ for(let i=0;i<46;i++){const r1=h1(i*13+zk*7),r2=h1(i*29+zk*3),par=.25+r1*.9;
+  let px=((i*211+tick*(mode===1?-.35:.18)*(.5+r2)-cam*par)%(W+60)+(W+60))%(W+60)-30,py,col,sz=1+r2*2;
+  if(mode===0){py=(r1*H*.8+Math.sin(tick*.01+i)*18+tick*.05*r2)%(H-60);col='rgba(210,200,255,'+(0.18+0.18*Math.sin(tick*.04+i)).toFixed(3)+')';}
+  else if(mode===1){py=((r2*H+tick*(.4+r1*.5))%(H-40));col='rgba(255,170,190,.28)';}
+  else if(mode===2){py=H-60-((r2*H+tick*(.5+r1*.9))%(H-100));col='rgba(255,'+(110+r1*80|0)+',50,'+(0.3+0.3*Math.sin(tick*.1+i)).toFixed(3)+')';}
+  else{py=H-60-((r2*H+tick*(.35+r1*.5))%(H-100));col='rgba(120,200,255,.22)';sz=1.5+r1*2.5;}
+  ui.fillStyle=col;if(mode===3){ui.beginPath();ui.arc(px,py,sz,0,6.3);ui.stroke&&0;ui.fill();}else ui.fillRect(px,py,sz,sz);}
+ ui.restore();}
 function render(){
  ui.clearRect(0,0,W,H);
  ui.save();
@@ -1360,6 +1465,29 @@ function render(){
    else if(k===2){ui.fillStyle='#d8d0c0';for(let b=0;b<6;b++)ui.fillRect(dx2-16+b*6,dg-4-((b*5+g)%3)*3,5,4+((b+g)%2)*3);ui.fillStyle='#e8e0d0';ui.fillRect(dx2-2,dg-14,10,9);ui.fillStyle='#1a1424';ui.fillRect(dx2,dg-11,2,2);ui.fillRect(dx2+4,dg-11,2,2);}
    else if(k===3){ui.fillStyle='#3a3050';ui.fillRect(dx2-2,dg-56,4,56);ui.fillRect(dx2-10,dg-4,20,4);ui.fillRect(dx2-14,dg-58,28,3);for(const ox of [-12,0,12]){ui.fillStyle='#d8d0b0';ui.fillRect(dx2+ox-2,dg-70,4,12);flame(dx2+ox,dg-70,4,g*.7+ox);}}
    else{ui.fillStyle='#4a3420';ui.fillRect(dx2-16,dg-24,32,24);ui.fillStyle='#6a4a2c';ui.fillRect(dx2-16,dg-24,32,3);ui.fillRect(dx2-16,dg-4,32,4);ui.fillStyle='#2a1c10';ui.fillRect(dx2-16,dg-14,32,2);ui.fillRect(dx2-1,dg-24,2,24);ui.fillStyle='#5a4228';ui.fillRect(dx2+8,dg-40,22,16);ui.fillRect(dx2+8,dg-40,22,3);}}}
+ // link doors (cross-links between zones) + gap markers + torches + light shafts
+ for(const lk of (STAGE.links||[])){const bx=lk.x-cam;if(bx<-70||bx>W+70)continue;const bg=groundY(lk.x)===Infinity?FLOOR:groundY(lk.x);
+  const ok=(!lk.need||lk.need.split('+').every(k=>S.relics[k]))&&!(lk.boss&&enemies.some(e=>e.boss&&e.hp>0));const col=lk.one?'255,140,60':'120,200,255';
+  ui.fillStyle='#0a0a14';ui.fillRect(bx-26,bg-96,52,96);ui.fillStyle='#1a1a2a';for(let q=0;q<5;q++)ui.fillRect(bx-26,bg-96+q*20,52,3);
+  ui.strokeStyle=ok?'rgb('+col+')':'#4a4458';ui.lineWidth=3;ui.strokeRect(bx-26,bg-96,52,96);
+  ui.save();ui.globalCompositeOperation='lighter';const pu=.5+.5*Math.sin(tick*.06+lk.x);ui.fillStyle='rgba('+col+','+(ok?0.14+0.14*pu:0.04).toFixed(3)+')';ui.fillRect(bx-24,bg-94,48,92);
+  if(lk.one){ui.fillStyle='rgba(255,170,80,'+(0.5+0.4*pu).toFixed(3)+')';ui.beginPath();ui.moveTo(bx-8,bg-62);ui.lineTo(bx+8,bg-62);ui.lineTo(bx,bg-44);ui.fill();}ui.restore();
+  ui.font='10px monospace';ui.textAlign='center';ui.fillStyle=ok?'#c8e8ff':'#ff8a8a';ui.fillText(lk.label,bx,bg-108);
+  if(Math.abs(hero.x-lk.x)<80)ui.fillText(ok?'▲ UP: ENTER':(lk.need&&!lk.need.split('+').every(k=>S.relics[k])?'SEALED - '+lk.need.split('+').map(k=>RELIC_NAME[k]).join(' + '):'GUARDIAN ALIVE'),bx,bg-120);}
+ for(const gp of (STAGE.gaps||[])){const gx0=gp.x0-cam,gx1=gp.x1-cam;if(gx1<-60||gx0>W+60)continue;const need=gp.need.split('+'),ok=need.every(k=>S.relics[k]);
+  ui.save();ui.globalCompositeOperation='lighter';const pu=.5+.5*Math.sin(tick*.07);
+  for(let q=0;q<6;q++){const fx2=gx0+(gx1-gx0)*(q+.5)/6,fy=FLOOR-60-Math.sin(tick*.05+q)*8;ui.fillStyle='rgba('+(gp.need==='gl'?'190,140,255':gp.need==='dj'?'120,255,200':'255,170,80')+','+(0.12+0.12*pu).toFixed(3)+')';ui.fillRect(fx2-10,fy,20,3);}
+  ui.restore();
+  ui.font='10px monospace';ui.textAlign='center';ui.fillStyle=ok?'#9affb0':'#ff8a8a';
+  ui.fillText((gp.need==='gl'?'GLIDE GAP':gp.need==='dj'?'DOUBLE-JUMP GAP':'DASH GAP')+' - '+(gp.x1-gp.x0)+'px',(gx0+gx1)/2,FLOOR-110);
+  ui.fillText(ok?'you hold the relics':'NEEDS '+need.map(k=>RELIC_NAME[k]).join(' + '),(gx0+gx1)/2,FLOOR-96);}
+ // wall torches (deterministic) and light shafts
+ {const t0=Math.floor((cam-100)/520)*520;for(let tx=t0;tx<cam+W+100;tx+=520){const h2=h1(tx+zone*77);if(h2<.35)continue;const gx=tx+Math.floor(h2*120)-cam;const fl=.6+.4*Math.sin(tick*.23+tx),fl2=.6+.4*Math.sin(tick*.31+tx*.7);
+   ui.fillStyle='#2a2230';ui.fillRect(gx-2,FLOOR-190,4,30);ui.fillStyle='#4a3a2a';ui.fillRect(gx-6,FLOOR-196,12,8);
+   ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(255,'+(120+fl*60|0)+',40,'+(0.55+fl*.3).toFixed(3)+')';ui.beginPath();ui.moveTo(gx-5,FLOOR-196);ui.quadraticCurveTo(gx-7,FLOOR-212-fl*5,gx,FLOOR-224-fl2*6);ui.quadraticCurveTo(gx+7,FLOOR-212-fl*5,gx+5,FLOOR-196);ui.fill();
+   ui.fillStyle='rgba(255,150,60,'+(0.05+0.04*fl).toFixed(3)+')';ui.beginPath();ui.arc(gx,FLOOR-206,90+fl*8,0,6.3);ui.fill();ui.restore();}
+  for(let tx=Math.floor((cam-300)/900)*900;tx<cam+W+300;tx+=900){const h2=h1(tx*3+zone);if(h2<.4)continue;const gx=tx+Math.floor(h2*200)-cam*.9;
+   ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(200,190,255,'+(0.035+0.02*Math.sin(tick*.02+tx)).toFixed(3)+')';ui.beginPath();ui.moveTo(gx,0);ui.lineTo(gx+60,0);ui.lineTo(gx+170,FLOOR);ui.lineTo(gx+70,FLOOR);ui.fill();ui.restore();}}
  // lore stones + echo shrines
  for(const lr of (STAGE.lore||[])){const lx=lr.x-cam;if(lx<-40||lx>W+40)continue;const lg=groundY(lr.x)===Infinity?FLOOR:groundY(lr.x);const got=S.lore&&S.lore[lr.id];
   ui.fillStyle='#2a2238';ui.fillRect(lx-12,lg-34,24,34);ui.fillStyle='#3a3050';ui.fillRect(lx-12,lg-34,24,4);
@@ -1473,7 +1601,7 @@ function render(){
    ui.beginPath();ui.ellipse(0,0,16,6,0,0,7);ui.fill();ui.globalCompositeOperation='source-over';}
   ui.restore();}
  // particles
- drawParts();
+ drawAmbient();drawParts();
  // fx
  for(const f of fx){
   const fade=f.l/f.max;
