@@ -288,13 +288,14 @@ function update(){
  if(hero.x<=42&&zone>0){zone--;STAGE=ZONES[zone];S.zone=zone;hero.x=STAGE.w-110;spawn();save();fade=20;msg=STAGE.name;msgT=120;}
 }
 function drawCape(x,y,col,face,sc,phase){
- const w1=Math.sin(tick*.08+phase)*4,w2=Math.sin(tick*.08+phase+1)*7;
+ const w1=Math.sin(tick*.09+phase)*3,w2=Math.sin(tick*.09+phase+1.2)*5;
+ const sy=y-46*sc;
  ui.fillStyle=col;
  ui.beginPath();
- ui.moveTo(x-face*6*sc,y-62*sc);
- ui.lineTo(x+face*4*sc,y-60*sc);
- ui.lineTo(x-face*(14+w2)*sc*.8,y-30*sc);
- ui.lineTo(x-face*(10+w1)*sc*.8,y-44*sc);
+ ui.moveTo(x-face*2*sc,sy-5*sc);
+ ui.lineTo(x+face*6*sc,sy+2*sc);
+ ui.lineTo(x-face*(17+w2)*sc,y-4*sc);
+ ui.lineTo(x-face*(10+w1)*sc,y-24*sc);
  ui.closePath();ui.fill();
 }
 function drawBats(x,y){
@@ -459,16 +460,15 @@ function selectLoop(){
  ui.fillText('echo of the eternal castle',W/2,104);
  const keys3=Object.keys(CHARS);
  keys3.forEach((k,i)=>{
-  const cx=W/2+(i-1)*260,cy=400;
+  const cx=W/2+(i-1)*300,cy=480;
   const h=selHeroes[i];h.x=cx;h.y=cy;stepAnim(h);
-  // cape
-  drawCape(cx,cy,CHARS[k].cape,1,1.7,0);
-  draw(h,1.7,false);
+  drawCape(cx,cy,CHARS[k].cape,1,2.6,0);
+  draw(h,2.6,false);
   if(CHARS[k].bats)drawBats(cx,cy);
-  ui.font='bold 16px monospace';ui.fillStyle=i===selIdx?'#ffd54f':'#8a80a8';
-  ui.fillText(CHARS[k].name,cx,cy+36);
-  ui.font='10px monospace';ui.fillStyle='#9a90b8';ui.fillText(CHARS[k].desc,cx,cy+52);
-  if(i===selIdx){ui.strokeStyle='#ffd54f';ui.lineWidth=2;ui.beginPath();ui.arc(cx,cy-56,74,0,7);ui.stroke();}
+  ui.font='bold 20px monospace';ui.fillStyle=i===selIdx?'#ffd54f':'#8a80a8';
+  ui.fillText(CHARS[k].name,cx,cy+40);
+  ui.font='11px monospace';ui.fillStyle='#9a90b8';ui.fillText(CHARS[k].desc,cx,cy+60);
+  if(i===selIdx){ui.strokeStyle='#ffd54f';ui.lineWidth=2;ui.beginPath();ui.arc(cx,cy-104,112,0,7);ui.stroke();}
  });
  ui.font='12px monospace';ui.fillStyle='#9a90b8';
  ui.fillText('◀ ▶ choose   ·   Z / tap to enter the castle',W/2,H-40);
