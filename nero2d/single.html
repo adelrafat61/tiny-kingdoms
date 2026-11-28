@@ -238,10 +238,10 @@ const ZONES=[
   doors:[{x:5600,to:'z2_vault'}]},
 ];
 const SUBS={
- z0_crypt:{name:'FORGOTTEN CRYPT',w:2800,zbg:1,sky:'#08060f',tint:'rgba(10,10,30,.55)',floor:'#191526',floorEdge:'#241f38',
+ z0_crypt:{name:'FORGOTTEN CRYPT',w:2800,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#08060f',tint:'rgba(10,10,30,.55)',floor:'#191526',floorEdge:'#241f38',
   layout:[['skull',500],['skull',900],['ghost',1400],['skull',1900],['ghost',2300]],
   chests:[{x:1300,open:0,loot:'w_moon'},{x:2400,open:0,loot:'p_heal'}],doors:[{x:140}]},
- z1_chapel:{name:'DROWNED CHAPEL',w:2600,zbg:1,sky:'#0a1216',tint:'rgba(20,60,70,.40)',floor:'#152028',floorEdge:'#1f2c38',
+ z1_chapel:{name:'DROWNED CHAPEL',w:2600,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#0a1216',tint:'rgba(20,60,70,.40)',floor:'#152028',floorEdge:'#1f2c38',
   layout:[['ghost',600],['eye',1000],['ghost',1500],['eye',2000]],
   chests:[{x:900,open:0,loot:'p_heal'},{x:2200,open:0,loot:'a_oath'}],doors:[{x:140}]},
  z2_vault:{name:'GLASS VAULT',w:2400,zbg:2,sky:'#0e1a12',tint:'rgba(40,90,60,.35)',floor:'#1c2418',floorEdge:'#28321f',
@@ -259,7 +259,7 @@ const ghurab={x:340,y:FLOOR,anim:'ghost',frame:0,ft:0};
 let chests=[];
 const ETYPES={
  hound:{idle:'hound_idle',run:'hound_run',hp:26,atk:9,spd:1.5,w:56,h:30,xp:10,gold:6,sc:2.4},
- skull:{idle:'skull',run:'skull',hp:16,atk:7,spd:.9,w:44,h:66,xp:9,gold:5,sc:1.2,fly:true},
+ skull:{idle:'skull',run:'skull',hp:16,atk:7,spd:.9,w:44,h:66,xp:9,gold:5,sc:0.55,fly:true},
  ghost:{idle:'ghost',run:'ghost',attack:'ghost_shriek',hp:22,atk:8,spd:.6,w:48,h:56,xp:12,gold:7,sc:1.5,fly:true},
  eye:{idle:'eye_flight',run:'eye_flight',attack:'eye_attack',death:'eye_death',hp:18,atk:6,spd:1.0,w:52,h:40,xp:11,gold:6,sc:1.7,fly:true,shoots:true},
  boss:{idle:'demon_idle',run:'demon_attack',hp:220,atk:14,spd:.5,w:120,h:130,xp:120,gold:150,sc:1.0,boss:true,name:'THE PETRIFIED BISHOP'},
@@ -665,7 +665,7 @@ function render(){
  ui.save();
  if(shakeT>0)ui.translate(Math.random()*6-3,Math.random()*4-2);
  // background: CraftPix castle layers, per-zone parallax + lighting
- const ZB=inSub?{layers:ZBG[STAGE.zbg].layers,par:ZBG[STAGE.zbg].par,sky:STAGE.sky,tint:STAGE.tint,kind:'sub'}:(ZBG[zone]||ZBG[0]);const bw2=1152,bh2=648,by=-100;
+ const ZB=inSub?{layers:STAGE.sublayers||ZBG[STAGE.zbg].layers,par:STAGE.subpar||ZBG[STAGE.zbg].par,sky:STAGE.sky,tint:STAGE.tint,kind:'sub'}:(ZBG[zone]||ZBG[0]);const bw2=1152,bh2=648,by=-100;
  ui.fillStyle=ZB.sky;ui.fillRect(-8,-8,W+16,H+16);
  for(let li=0;li<ZB.layers.length;li++){const pz=ZB.par[li];const off=-(cam*pz)%bw2;
   for(let x=off-bw2;x<W+bw2;x+=bw2)ui.drawImage(IMG[ZB.layers[li]],Math.round(x),by,bw2,bh2);}
