@@ -210,7 +210,7 @@ function buildStage(i){
   put('pillar_decorated',(st.w-400)*U,0,-1.2,0,0xd8b060);
   put('banner_patternA_red',(st.w-400)*U,3.0,-1.9,0);
   // hero
-  heroModel=makeChar('Rogue_Hooded',0xd8cce8,1.0,true);
+  heroModel=makeChar('Barbarian',0xc8b8b0,1.0,true);
   // Nero's red cape (code-built) attached to model root, plus thin sword in right hand
   if(heroModel){
     const capeGeo=new THREE.PlaneGeometry(.55,.85,6,8);
@@ -459,9 +459,9 @@ function render(){
     // camera follows hero
     const hx=hero.x*U;
     camera.position.x+=(hx+1.2-camera.position.x)*.12;
-    camera.position.y=2.1;camera.position.z=6.8;
+    camera.position.y=2.9;camera.position.z=8.4;
     if(shakeT>0){camera.position.y+=Math.random()*.06-.03;camera.position.z+=Math.random()*.08-.04;}
-    camera.lookAt(camera.position.x,1.15,-1);
+    camera.lookAt(camera.position.x,1.0,-1);
     // torch lights pool
     const sorted=torches.map(x=>[Math.abs(x-camera.position.x),x]).sort((a,b)=>a[0]-b[0]).slice(0,3);
     sorted.forEach((s,i)=>{torchPool[i].position.set(s[1],2.4,-1.2);torchPool[i].intensity=1+Math.sin(performance.now()*.01+i)*.25;});
@@ -593,7 +593,7 @@ addEventListener('keydown',e=>{
 loadAll(()=>{
   document.getElementById('load').style.display='none';
   buildStage(0); // backdrop behind map
-  camera.position.set(4,2.1,6.8);camera.lookAt(5,1.15,-1);
+  camera.position.set(4,2.9,8.4);camera.lookAt(5,1.0,-1);
   requestAnimationFrame(render);
 });
 /*
