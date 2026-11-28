@@ -204,9 +204,8 @@ function buildStage(i){
     else if(r<.7)put('barrel_large',x,0,1.6,Math.random()*3);
     else put('candle_triple',x,0,-1.2,Math.random()*3);
   }
-  // grand staircase at the entrance (the mood shot)
-  put('stairs_wide',1.5,0,1.2,Math.PI,0xa89cc8);
-  put('stairs_wide',3.5,0,1.2,Math.PI,0xa89cc8);
+  // grand staircase at the entrance (behind the back wall line, mood depth)
+  put('stairs_wide',-2.2,0,-1.6,Math.PI/2,0xa89cc8);
   // boss gate markers
   put('pillar_decorated',(st.w-400)*U,0,-1.2,0,0xd8b060);
   put('banner_patternA_red',(st.w-400)*U,3.0,-1.9,0);
