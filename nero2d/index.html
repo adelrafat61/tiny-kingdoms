@@ -185,11 +185,11 @@ function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}
 // ---------- items (ported from the loot design) ----------
 const ITEMS={
  w_worn:{name:'Worn Blade',type:'weapon',atk:4,tint:null,desc:'ATK +4',icon:'wicon_sabre'},
- w_fang:{name:'Iron Fang',type:'weapon',atk:9,price:120,tint:'#d8dce8',desc:'ATK +9',icon:'wicon_cleaver'},
- w_crimson:{name:'Crimson Reaver',type:'weapon',atk:15,price:320,tint:'#ff5060',desc:'ATK +15 · red blade',icon:'wicon_emberbrand'},
- w_moon:{name:'Moonlit Rapier',type:'weapon',atk:22,price:600,tint:'#9adfff',desc:'ATK +22 · moonlight',icon:'wicon_moonfang'},
- w_dusk:{name:'Dusk Reaper',type:'weapon',atk:28,tint:'#ff8c3a',desc:'ATK +28 · forged at Ghurab',icon:'wicon_duskreaper'},
- w_lance:{name:"Saint's Lance",type:'weapon',atk:24,tint:'#fff2b0',desc:'ATK +24 · blessed point',icon:'wicon_lance'},
+ w_fang:{name:'Iron Fang',type:'weapon',atk:9,price:120,tint:'#d8dce8',desc:'ATK +9 · lifesteal 10%',icon:'wicon_cleaver',perk:{ls:.10}},
+ w_crimson:{name:'Crimson Reaver',type:'weapon',atk:15,price:320,tint:'#ff5060',desc:'ATK +15 · burns foes',icon:'wicon_emberbrand',perk:{burn:1}},
+ w_moon:{name:'Moonlit Rapier',type:'weapon',atk:22,price:600,tint:'#9adfff',desc:'ATK +22 · long reach, fast',icon:'wicon_moonfang',perk:{reach:34,haste:6}},
+ w_dusk:{name:'Dusk Reaper',type:'weapon',atk:28,tint:'#ff8c3a',desc:'ATK +28 · 20% crit x2',icon:'wicon_duskreaper',perk:{crit:.2}},
+ w_lance:{name:"Saint's Lance",type:'weapon',atk:24,tint:'#fff2b0',desc:'ATK +24 · heavy knockback',icon:'wicon_lance',perk:{kb:34}},
  a_cloth:{name:'Traveler Garb',type:'armor',hp:0,price:0,desc:'no bonus'},
  a_leather:{name:'Hunter Leather',type:'armor',hp:25,price:150,desc:'HP +25'},
  a_oath:{name:'Oathplate',type:'armor',hp:60,price:400,desc:'HP +60 · silver sheen'},
@@ -202,12 +202,33 @@ const RECIPES=[
  {out:'p_heal',stone:4,ore:1,gold:0},
 ];
 let shopTab='buy';
+function itemPerk(){const w=ITEMS[S.equip.weapon];return w&&w.perk?w.perk:{};}
 function itemAtk(){const w=ITEMS[S.equip.weapon];return w?w.atk:0;}
 function itemHp(){const a=ITEMS[S.equip.armor];return a&&a.hp?a.hp:0;}
 function itemSpd(){const a=ITEMS[S.equip.armor];return a&&a.spd?a.spd:0;}
 function ch(){return CHARS[S.char||'nero'];}
 // ---------- world ----------
 function mkLayout(w,pat,start,end,gap){const L=[];let i=0;for(let x=start;x<=end;x+=gap,i++)L.push([pat[i%pat.length],x]);return L;}
+// deterministic pseudo-random from an x position (terrain props, speckles)
+function h1(x){let h=(x*2654435761)>>>0;h^=h>>>13;h=(h*2246822519)>>>0;h^=h>>>16;return h/4294967296;}
+// terrain: plateaus [{x0,x1,y}] + pits [{x0,x1}]; groundY(x) is the walkable surface (Infinity = pit)
+function mkTerra(w,segs){const T={segs:[{x0:0,x1:w,y:FLOOR}],pits:[]};
+ for(const s of (segs||[])){if(s.pit)T.pits.push({x0:s.x0,x1:s.x1});else T.segs.push({x0:s.x0,x1:s.x1,y:s.y});}
+ return T;}
+function groundY(x){const T=STAGE.terra;if(!T)return FLOOR;
+ for(const p of T.pits)if(x>=p.x0&&x<=p.x1)return Infinity;
+ let y=FLOOR;for(const s of T.segs)if(x>=s.x0&&x<=s.x1){y=s.y;break;}
+ return y;}
+function flattenTerra(){ // keep interactions on level ground: flatten around doors, chests, ladders, walls, Ghurab, boss homes
+ if(!STAGE.terra)return;const pts=[ghurab.x];
+ for(const d of (STAGE.doors||[]))pts.push(d.x);
+ for(const c of (STAGE.chests||[]))if(!c.y)pts.push(c.x);
+ for(const l of (STAGE.ladders||[]))pts.push(l.x);
+ for(const wl of (STAGE.walls||[]))pts.push(wl.x);
+ for(const [k,x] of STAGE.layout){if(ETYPES[k]&&ETYPES[k].boss)pts.push(x);}
+ for(const px of pts){STAGE.terra.segs.push({x0:px-90,x1:px+90,y:FLOOR});}
+ STAGE.terra.segs.sort((a,b)=>a.x0-b.x0);}
+function isPit(x){return groundY(x)===Infinity;}
 const ZONES=[
  {name:'MIST GATE',w:9600,floor:'#241d33',floorEdge:'#2f2742',
   layout:mkLayout(9600,['hound','spear','eye','hound','ghost','skull','archer','spear','skull'],700,9300,430),
@@ -217,7 +238,8 @@ const ZONES=[
   doors:[{x:4600,to:'z0_crypt'}],
   urns:[[900,'gold'],[1600,'gold'],[2500,'potion'],[3400,'gold'],[4200,'gold'],[5400,'gold'],[6800,'potion'],[7800,'gold'],[8600,'gold']],
   walls:[{x:5200,hp:3,loot:'gold_big'}],
-  ores:[[1200,'stone'],[2100,'stone'],[3100,'ore'],[4900,'stone'],[5900,'ore'],[7300,'stone'],[8100,'stone'],[9000,'ore']]},
+  ores:[[1200,'stone'],[2100,'stone'],[3100,'ore'],[4900,'stone'],[5900,'ore'],[7300,'stone'],[8100,'stone'],[9000,'ore']],
+  terra:mkTerra(9600,[{x0:1000,x1:1900,y:446},{x0:1900,x1:2300,y:434},{x0:2900,x1:3600,y:452},{x0:4400,x1:5100,y:440},{x0:5700,x1:6500,y:448},{x0:7000,x1:7800,y:436},{x0:8400,x1:9300,y:444},{pit:true,x0:2500,x1:2590},{pit:true,x0:5400,x1:5480},{pit:true,x0:8000,x1:8080}])},
  {name:'LOWER VESTIBULE',w:10400,floor:'#1d2333',floorEdge:'#27304a',
   layout:mkLayout(10400,['eye','vgirl','spear','archer','hound','vgirl','ghost','archer','eye','spear'],600,9800,430).concat([['boss',10080]]),
   chests:[{x:1800,open:0,loot:'p_heal'},{x:4600,open:0,loot:'a_leather'},{x:7600,open:0,loot:'p_heal'},{x:9700,open:0,loot:'p_heal'},{x:3950,y:300,open:0,loot:'w_crimson'}],
@@ -226,7 +248,8 @@ const ZONES=[
   doors:[{x:8200,to:'z1_chapel'}],
   urns:[[1000,'gold'],[2400,'gold'],[4000,'potion'],[5800,'gold'],[7200,'gold'],[9000,'gold']],
   walls:[{x:6600,hp:3,loot:'gold_big'}],
-  ores:[[1300,'stone'],[2800,'ore'],[4300,'stone'],[5500,'stone'],[7000,'ore'],[8400,'stone'],[9500,'ore']]},
+  ores:[[1300,'stone'],[2800,'ore'],[4300,'stone'],[5500,'stone'],[7000,'ore'],[8400,'stone'],[9500,'ore']],
+  terra:mkTerra(10400,[{x0:900,x1:1700,y:444},{x0:2300,x1:3100,y:452},{x0:3600,x1:4500,y:438},{x0:5100,x1:6000,y:450},{x0:6800,x1:7600,y:442},{x0:8600,x1:9400,y:446},{pit:true,x0:1900,x1:1990},{pit:true,x0:4700,x1:4780},{pit:true,x0:7900,x1:7990}])},
  {name:'BROKEN GLASS GARDEN',w:11200,floor:'#231a2e',floorEdge:'#2e2440',
   layout:mkLayout(11200,['ghost','archer','countess','skull','spear','countess','eye','archer','ghost','countess'],700,10500,430).concat([['boss2',10900]]),
   chests:[{x:1600,open:0,loot:'p_heal'},{x:5200,open:0,loot:'p_heal'},{x:8400,open:0,loot:'p_heal'},{x:10500,open:0,loot:'p_heal'},{x:7000,y:260,open:0,loot:'w_moon'}],
@@ -234,7 +257,8 @@ const ZONES=[
   doors:[{x:5600,to:'z2_vault'}],
   urns:[[900,'gold'],[2200,'gold'],[3600,'gold'],[5000,'potion'],[7800,'gold'],[9200,'gold'],[10400,'gold']],
   walls:[{x:4200,hp:3,loot:'gold_big'}],
-  ores:[[1100,'stone'],[2600,'ore'],[4500,'stone'],[6300,'ore'],[7600,'stone'],[8800,'ore'],[10000,'stone']]},
+  ores:[[1100,'stone'],[2600,'ore'],[4500,'stone'],[6300,'ore'],[7600,'stone'],[8800,'ore'],[10000,'stone']],
+  terra:mkTerra(11200,[{x0:800,x1:1600,y:448},{x0:2200,x1:3000,y:436},{x0:3400,x1:4300,y:452},{x0:5000,x1:5900,y:440},{x0:6600,x1:7500,y:446},{x0:8100,x1:9000,y:438},{x0:9500,x1:10400,y:450},{pit:true,x0:1800,x1:1880},{pit:true,x0:4700,x1:4770},{pit:true,x0:7700,x1:7790},{pit:true,x0:9300,x1:9380}])},
 ];
 const SUBS={
  z0_crypt:{name:'FORGOTTEN CRYPT',w:2800,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#08060f',tint:'rgba(10,10,30,.55)',floor:'#191526',floorEdge:'#241f38',
@@ -251,10 +275,11 @@ const SUBS={
   ores:[[600,'stone'],[1500,'ore']]},
 };
 let inSub=null,returnPoint=null;
-function enterSub(id){returnPoint={zone,x:hero.x};inSub=id;STAGE=SUBS[id];hero.x=180;hero.y=FLOOR;hero.vy=0;cam=0;spawn();fade=20;msg=STAGE.name;msgT=120;}
-function exitSub(){inSub=null;zone=returnPoint.zone;STAGE=ZONES[zone];hero.x=returnPoint.x;hero.y=FLOOR;hero.vy=0;cam=Math.max(0,Math.min(STAGE.w-W,hero.x-W*0.42));spawn();fade=20;msg=STAGE.name;msgT=100;}
+for(const _z of ZONES.concat(Object.values(SUBS))){}
+function enterSub(id){returnPoint={zone,x:hero.x};inSub=id;STAGE=SUBS[id];hero.x=180;spawn();hero.y=groundY(180)===Infinity?FLOOR:groundY(180);hero.vy=0;cam=0;fade=20;msg=STAGE.name;msgT=120;}
+function exitSub(){inSub=null;zone=returnPoint.zone;STAGE=ZONES[zone];hero.x=returnPoint.x;hero.y=groundY(returnPoint.x)===Infinity?FLOOR:groundY(returnPoint.x);hero.vy=0;cam=Math.max(0,Math.min(STAGE.w-W,hero.x-W*0.42));spawn();fade=20;msg=STAGE.name;msgT=100;}
 let zone=S.zone||0;let STAGE=ZONES[zone];let fade=0;
-const hero={x:S.x||120,y:FLOOR,vx:0,vy:0,face:1,hp:100,maxhp:100,hero:true,anim:'nero_Idle',frame:0,ft:0,onGround:true,atkT:0,atkCd:0,combo:0,hurtT:0,dead:0,block:false,rollT:0,potionCd:0,drinkT:0,stam:100,maxstam:100,brT:0,pdDone:0,sp:0,spT:0,spHit:false,djUsed:false,adUsed:false};
+const hero={x:S.x||120,y:groundY(S.x||120)===Infinity?FLOOR:groundY(S.x||120),vx:0,vy:0,face:1,hp:100,maxhp:100,hero:true,anim:'nero_Idle',frame:0,ft:0,onGround:true,atkT:0,atkCd:0,combo:0,hurtT:0,dead:0,block:false,rollT:0,potionCd:0,drinkT:0,stam:100,maxstam:100,brT:0,pdDone:0,sp:0,spT:0,spHit:false,djUsed:false,adUsed:false};
 let enemies=[],fx=[],projs=[],hprojs=[],cam=0,msg=null,msgT=0,shakeT=0,stopT=0,tick=0,panel=null;
 const SPECIALS={
  nero:[{name:'GRAND OATH SLASH',cost:35,dur:26,hit:14,kind:'slash',mul:2.3,range:120,col:'#ffd76a'},
@@ -285,6 +310,7 @@ const ETYPES={
  boss2:{idle:'nightmare',run:'nightmare_run',hp:260,atk:16,spd:1.1,w:110,h:80,xp:350,gold:200,sc:2.2,boss:true,name:'LADY OF IRON ROSES'},
 };
 function spawn(){
+ flattenTerra();
  enemies=[];projs=[];chests.length=0;urns=[];walls=[];pickups=[];arena=null;ores=[];placedCur=[];
  for(const c of (STAGE.chests||[]))chests.push(Object.assign({},c));
  for(const u of (STAGE.urns||[]))urns.push({x:u[0],loot:u[1],dead:0});
@@ -293,7 +319,7 @@ function spawn(){
  const pk2=inSub||('z'+zone);
  for(const pb of (S.placed[pk2]||[]))placedCur.push({x:pb.x,y:pb.y,w:96});
  for(const [k,x] of STAGE.layout){const d=ETYPES[k];
-  enemies.push({kind:k,x,y:d.fly?FLOOR-95:FLOOR,w:d.w*d.sc,h:d.h*d.sc,hp:d.hp,maxhp:d.hp,face:-1,hurtT:0,t:Math.random()*60,anim:d.idle,frame:0,ft:0,dead:0,dying:0,boss:!!d.boss,state:'patrol',home:x,cd:40,phase:1,pdir:1,pt:80});}
+  enemies.push({kind:k,x,y:d.fly?FLOOR-95:groundY(x),w:d.w*d.sc,h:d.h*d.sc,hp:d.hp,maxhp:d.hp,face:-1,hurtT:0,t:Math.random()*60,anim:d.idle,frame:0,ft:0,dead:0,dying:0,boss:!!d.boss,state:'patrol',home:x,cd:40,phase:1,pdir:1,pt:80});}
 }
 function shake(n){shakeT=n;}
 function savePlaced(){const pk2=inSub||('z'+zone);S.placed[pk2]=placedCur.map(b=>({x:b.x,y:b.y}));save();}
@@ -417,26 +443,26 @@ function drawMap(){
  ui.fillText('tap anywhere to close',W/2,H-78);}
 function heroAtk(){return 10+S.level*2+itemAtk();}
 function dropLoot(x,kind){
- if(kind==='gold')for(let i=0;i<3;i++)pickups.push({kind:'gold',x,y:FLOOR-26,vx:Math.random()*4-2,vy:-4-Math.random()*3,l:600});
- else pickups.push({kind:'potion',x,y:FLOOR-26,vx:0,vy:-5,l:600});}
+ if(kind==='gold')for(let i=0;i<3;i++)pickups.push({kind:'gold',x,y:(groundY(x)===Infinity?FLOOR:groundY(x))-26,vx:Math.random()*4-2,vy:-4-Math.random()*3,l:600});
+ else pickups.push({kind:'potion',x,y:(groundY(x)===Infinity?FLOOR:groundY(x))-26,vx:0,vy:-5,l:600});}
 function smashAt(xc,range){
  for(const o of ores){if(o.hp>0&&Math.abs(o.x-xc)<range+30){o.hp--;shake(2);sfx('mine');
-  fx.push({t:'hit',x:o.x,y:FLOOR-24,l:8,max:8});
+  fx.push({t:'hit',x:o.x,y:(groundY(o.x)===Infinity?FLOOR:groundY(o.x))-24,l:8,max:8});
   if(o.hp<=0){sfx('smash');
    const n2=o.kind==='ore'?2:3;
-   for(let i=0;i<n2;i++)pickups.push({kind:o.kind,x:o.x,y:FLOOR-26,vx:Math.random()*4-2,vy:-4-Math.random()*3,l:600});
-   fx.push({t:'num',x:o.x,y:FLOOR-52,v:o.kind==='ore'?'IRON ORE!':'STONE!',l:34,c:o.kind==='ore'?'#9adfff':'#b0a6c0'});}}}
+   for(let i=0;i<n2;i++)pickups.push({kind:o.kind,x:o.x,y:(groundY(o.x)===Infinity?FLOOR:groundY(o.x))-26,vx:Math.random()*4-2,vy:-4-Math.random()*3,l:600});
+   fx.push({t:'num',x:o.x,y:(groundY(o.x)===Infinity?FLOOR:groundY(o.x))-52,v:o.kind==='ore'?'IRON ORE!':'STONE!',l:34,c:o.kind==='ore'?'#9adfff':'#b0a6c0'});}}}
  for(let i=placedCur.length-1;i>=0;i--){const b=placedCur[i];
   if(Math.abs(b.x-xc)<range+52&&Math.abs(b.y-hero.y)<110){placedCur.splice(i,1);savePlaced();sfx('smash');shake(2);
    pickups.push({kind:'stone',x:b.x,y:b.y-20,vx:Math.random()*3-1.5,vy:-4,l:600});
    fx.push({t:'hit',x:b.x,y:b.y-10,l:8,max:8});}}
  for(const u of urns){if(!u.dead&&Math.abs(u.x-xc)<range+24){u.dead=1;shake(2);sfx('smash');
-  fx.push({t:'hit',x:u.x,y:FLOOR-20,l:10,max:10});fx.push({t:'num',x:u.x,y:FLOOR-44,v:'SMASH',l:26,c:'#d8a04a'});dropLoot(u.x,u.loot);}}
+  fx.push({t:'hit',x:u.x,y:(groundY(u.x)===Infinity?FLOOR:groundY(u.x))-20,l:10,max:10});fx.push({t:'num',x:u.x,y:(groundY(u.x)===Infinity?FLOOR:groundY(u.x))-44,v:'SMASH',l:26,c:'#d8a04a'});dropLoot(u.x,u.loot);}}
  for(const wl of walls){if(wl.hp>0&&Math.abs(wl.x-xc)<range+34){wl.hp--;shake(3);
   fx.push({t:'hit',x:wl.x,y:FLOOR-70,l:8,max:8});
   if(wl.hp<=0){chests.push({x:wl.x,open:0,loot:wl.loot});msg='HIDDEN NICHE REVEALED!';msgT=110;shake(6);}}}}
 function updatePickups(){
- for(const pk of pickups){pk.vy+=.5;pk.x+=pk.vx;pk.y+=pk.vy;if(pk.y>FLOOR-8){pk.y=FLOOR-8;pk.vy=0;pk.vx*=.7;}
+ for(const pk of pickups){pk.vy+=.5;pk.x+=pk.vx;pk.y+=pk.vy;const g3=groundY(pk.x),landY=(g3===Infinity?H-16:g3-8);if(pk.y>landY){pk.y=landY;pk.vy=0;pk.vx*=.7;}
   const dx=hero.x-pk.x;if(Math.abs(dx)<70&&!hero.dead){pk.x+=dx*.18;pk.y+=(hero.y-40-pk.y)*.18;}
   if(Math.abs(dx)<26&&Math.abs(pk.y-(hero.y-40))<50){pk.l=0;
    if(pk.kind==='gold'){S.gold+=5;fx.push({t:'num',x:pk.x,y:pk.y-16,v:'+5g',l:30,c:'#ffd54f'});}
@@ -445,14 +471,24 @@ function updatePickups(){
    else{S.potions++;fx.push({t:'num',x:pk.x,y:pk.y-16,v:'+POTION',l:34,c:'#ff6b6b'});}sfx('coin');save();}
   pk.l--;}
  pickups=pickups.filter(pk=>pk.l>0);}
-function hitEnemy(e,dmg,dir){
- e.hp-=dmg;e.hurtT=10;e.x+=dir*8;stopT=Math.max(stopT,4);shake(3);sfx('hit');
- fx.push({t:'hit',x:e.x,y:e.y-e.h/2,l:8,max:8});
- fx.push({t:'num',x:e.x,y:e.y-e.h-6,v:dmg,l:40,c:'#fff'});
+function killCheck(e){
  if(e.hp<=0&&!e.dying){e.dying=1;S.gold+=ETYPES[e.kind].gold;S.xp+=ETYPES[e.kind].xp;
   fx.push({t:'num',x:e.x,y:e.y-e.h-18,v:'+'+ETYPES[e.kind].gold+'g',l:50,c:'#ffd54f'});
   if(S.xp>=S.level*60){S.xp=0;S.level++;const am=abilityMsg(S.level);msg=am||('LEVEL '+S.level+'!');msgT=140;shake(4);sfx('level');}
   save();}
+}
+function hitEnemy(e,dmg,dir){
+ const pk=itemPerk();let crit=false;
+ if(pk.crit&&Math.random()<pk.crit){dmg*=2;crit=true;}
+ e.hp-=dmg;e.hurtT=10;e.x+=dir*(8+(pk.kb||0));stopT=Math.max(stopT,4);shake(3);sfx('hit');
+ fx.push({t:'hit',x:e.x,y:e.y-e.h/2,l:8,max:8});
+ fx.push({t:'num',x:e.x,y:e.y-e.h-6,v:dmg,l:40,c:crit?'#ffd54f':'#fff'});
+ if(crit)fx.push({t:'num',x:e.x,y:e.y-e.h-26,v:'CRIT',l:34,c:'#ffd54f'});
+ if(pk.kb)fx.push({t:'num',x:e.x,y:e.y-e.h-26,v:'>>',l:22,c:'#fff2b0'});
+ if(pk.ls&&!hero.dead){const h=Math.max(1,Math.round(dmg*pk.ls));hero.hp=Math.min(hero.maxhp,hero.hp+h);
+  fx.push({t:'num',x:hero.x,y:hero.y-110,v:'+'+h,l:26,c:'#ff8090'});}
+ if(pk.burn)e.burnT=150;
+ killCheck(e);
 }
 function heroHit(dmg){
  if(hero.hurtT>0||hero.dead)return;
@@ -566,11 +602,18 @@ function update(){
   hero.x+=hero.vx;hero.y+=hero.vy;
   if(onLad){/* climb handled above */}
   else{
-   let gy=FLOOR;const prevY=hero.y-hero.vy;
+   let gy=groundY(hero.x);const prevY=hero.y-hero.vy;
    if(!DOWN)for(const p2 of (STAGE.plats||[]).concat(placedCur)){if(hero.x>p2.x-p2.w/2-8&&hero.x<p2.x+p2.w/2+8&&prevY<=p2.y+0.5&&p2.y<gy)gy=p2.y;}
    if(hero.y>=gy&&hero.vy>=0){hero.y=gy;hero.vy=0;hero.onGround=true;}
+   else if(hero.onGround&&gy!==Infinity&&hero.y-gy>0&&hero.y-gy<=18){hero.y=gy;hero.vy=0;} // step up small rises
    else if(hero.y<gy-3)hero.onGround=false;
   }
+  if(hero.onGround&&groundY(hero.x)===Infinity)hero.onGround=false; // walked over a pit
+  if(hero.y>H+90&&!hero.dead){ // fell into a pit: mist throws you back
+   hero.hp=Math.max(1,hero.hp-10);hero.x=hero.lastSafe?hero.lastSafe.x:120;hero.y=hero.lastSafe?hero.lastSafe.y:FLOOR;
+   hero.vy=0;hero.onGround=true;hero.hurtT=Math.max(hero.hurtT,50);shake(6);sfx('hurt');
+   fx.push({t:'num',x:hero.x,y:hero.y-100,v:'THE MIST REJECTS YOU',l:50,c:'#9a90b0'});}
+  if(hero.onGround&&!hero.dead)hero.lastSafe={x:hero.x,y:hero.y};
   hero.x=Math.max(40,Math.min(STAGE.w-60,hero.x));
   if(hero.atkCd>0)hero.atkCd--;
   if(hero.hurtT>0)hero.hurtT--;
@@ -584,12 +627,13 @@ function update(){
    hero.stam-=18;
    hero.combo=(hero.combo+1)%2;
    setAnim(hero,hero.combo?'Attack2':'Attack');
-   hero.atkT=hero.combo?22:15;hero.atkCd=hero.combo?30:20;
+   const pk2=itemPerk(),reach=80+(pk2.reach||0);
+   hero.atkT=hero.combo?22:15;hero.atkCd=Math.max(10,(hero.combo?30:20)-(pk2.haste||0));
    const scol=(ITEMS[S.equip.weapon]||{}).tint||'#ffd54f';
-   fx.push({t:'slash',x:hero.x+hero.face*66,y:hero.y-56,face:hero.face,l:12,max:12,col:scol,wsc:1+itemAtk()/38});
-   for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*60))<80&&(e.y-e.h)<hero.y&&e.y>(hero.y-132))
+   fx.push({t:'slash',x:hero.x+hero.face*(46+reach*.6),y:hero.y-56,face:hero.face,l:12,max:12,col:scol,wsc:1+itemAtk()/38+(pk2.reach?0.25:0)});
+   for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*60))<reach&&(e.y-e.h)<hero.y&&e.y>(hero.y-132))
     hitEnemy(e,heroAtk()+Math.floor(Math.random()*4),hero.face);}
-   smashAt(hero.x+hero.face*60,80);
+   smashAt(hero.x+hero.face*60,reach);
    }}
   // specials processing
   if(hero.spT>0){hero.spT--;const sp=SPECIALS[S.char||'nero'][hero.sp-1];
@@ -634,6 +678,9 @@ function update(){
  for(const e of enemies){
   if(e.dying){e.dead++;const d2=ETYPES[e.kind];if(d2.death)setAnim(e,d2.death);continue;}
   const d=ETYPES[e.kind];e.t++;
+  if(e.burnT>0){e.burnT--;
+   if(tick%10===0)fx.push({t:'hit',x:e.x+(Math.random()*30-15),y:e.y-e.h+10+Math.random()*20,l:6,max:6});
+   if(e.burnT%60===0){e.hp-=2;fx.push({t:'num',x:e.x,y:e.y-e.h-10,v:'burn',l:22,c:'#ff8c3a'});killCheck(e);}}
   if(e.hurtT>0)e.hurtT--;
   if(e.cd>0)e.cd--;
   const dx=hero.x-e.x,adx=Math.abs(dx);
@@ -723,10 +770,13 @@ function update(){
    const r=e.hp/e.maxhp,np=r>.6?1:r>.3?2:3;
    if(np>e.phase){e.phase=np;shakeT=14;
     msg=e.kind==='boss'?(np===2?'THE BISHOP CRACKS - STONE SPLINTERS':'THE BISHOP ENRAGES'):(np===2?'THE LADY WILTS - THORNS UNLEASHED':'THE LADY ENRAGES');msgT=90;
-    if(e.kind==='boss2'&&np===3){for(let si=0;si<2;si++)enemies.push({kind:'hound',x:e.x+(si?120:-120),y:FLOOR,w:56*2.4,h:30*2.4,hp:26,maxhp:26,face:-1,hurtT:0,t:si*20,anim:'hound_idle',frame:0,ft:0,dead:0,dying:0,state:'chase',home:e.x,cd:0,phase:1,pdir:1,pt:80});}
+    if(e.kind==='boss2'&&np===3){for(let si=0;si<2;si++)enemies.push({kind:'hound',x:e.x+(si?120:-120),y:groundY(e.x+(si?120:-120))||FLOOR,w:56*2.4,h:30*2.4,hp:26,maxhp:26,face:-1,hurtT:0,t:si*20,anim:'hound_idle',frame:0,ft:0,dead:0,dying:0,state:'chase',home:e.x,cd:0,phase:1,pdir:1,pt:80});}
    }
   }
   if(d.fly)e.y=FLOOR-100+Math.sin(e.t*.05)*20;
+  else{const g2=groundY(e.x);
+   if(g2===Infinity){e.x-=e.face*Math.max(1,d.spd);e.pdir=-e.pdir;e.face=-e.face;} // never walk into pits
+   else e.y+=(g2-e.y)*.5;}
   if(Math.abs(e.x-hero.x)<(e.w+40)/2&&Math.abs((e.y-e.h/2)-(hero.y-50))<(e.h+80)/2-8&&hero.hurtT<=0&&!hero.dead){
    heroHit(Math.max(1,Math.round(d.atk*.5)));hero.x+=(hero.x<e.x?-1:1)*34;hero.vx=(hero.x<e.x?-1:1)*6;}
  }
@@ -826,15 +876,34 @@ function render(){
   ui.fillStyle='rgba(140,220,120,'+(0.28*bandA).toFixed(3)+')';
   for(let i=0;i<Math.round(16*bandA);i++){const sx=((i*173-tick*0.3)%W+W)%W;ui.fillRect(sx,40+((i*97+tick*0.8)%400),2,3);}
   ui.fillStyle='rgba(30,60,30,.18)';ui.fillRect(-8,-8,W+16,H+16);}
- // floor
- ui.fillStyle=STAGE.floor;ui.fillRect(-8,FLOOR,W+16,H-FLOOR+8);
- ui.fillStyle=STAGE.floorEdge;ui.fillRect(-8,FLOOR,W+16,6);
- ui.fillStyle='#1a1428';
- for(let x=-(cam%96);x<W;x+=96)ui.fillRect(x,FLOOR+18,48,10);
+ // terrain: per-column ground with edge highlight, speckles, props and pit voids
+ for(let cx2=Math.floor(cam/16)*16;cx2<cam+W+16;cx2+=16){
+  const gy2=groundY(cx2+8),sx2=Math.round(cx2-cam);
+  if(gy2===Infinity){ // pit: darkness below
+   ui.fillStyle='#05030c';ui.fillRect(sx2,FLOOR-60,16,H-FLOOR+68);
+   const gl=ui.createLinearGradient(0,FLOOR-60,0,FLOOR+20);gl.addColorStop(0,'rgba(80,60,140,.12)');gl.addColorStop(1,'rgba(0,0,0,0)');
+   ui.fillStyle=gl;ui.fillRect(sx2,FLOOR-60,16,80);
+   continue;}
+  const hsh=h1(cx2);
+  ui.fillStyle=STAGE.floor;ui.fillRect(sx2,gy2,16,H-gy2+8);
+  ui.fillStyle=hsh<.5?'rgba(0,0,0,.10)':'rgba(255,255,255,.03)';ui.fillRect(sx2,gy2+16+((hsh*53)|0)%3*14,16,10);
+  ui.fillStyle=STAGE.floorEdge;ui.fillRect(sx2,gy2,16,6);
+  ui.fillStyle='rgba(255,255,255,.09)';ui.fillRect(sx2,gy2,16,2);
+  // side shading at steps/pit rims
+  const gl2=groundY(cx2-8),gr2=groundY(cx2+24);
+  if(gl2!==Infinity&&gl2<gy2){ui.fillStyle='rgba(0,0,0,.28)';ui.fillRect(sx2,gl2,3,gy2-gl2+6);}
+  if(gr2!==Infinity&&gr2<gy2){ui.fillStyle='rgba(0,0,0,.28)';ui.fillRect(sx2+13,gr2,3,gy2-gr2+6);}
+  if(hsh>.86){ // props: grass tufts / bones / pebbles
+   if(hsh>.955){ui.fillStyle='#c8c0b0';ui.fillRect(sx2+4,gy2-5,8,3);ui.fillRect(sx2+6,gy2-8,2,4);}
+   else if(hsh>.92){ui.fillStyle='#565064';ui.fillRect(sx2+5,gy2-4,6,4);}
+   else{ui.strokeStyle='#3d4a3a';ui.lineWidth=2;ui.beginPath();ui.moveTo(sx2+4,gy2);ui.lineTo(sx2+3,gy2-8);ui.moveTo(sx2+8,gy2);ui.lineTo(sx2+9,gy2-10);ui.moveTo(sx2+12,gy2);ui.lineTo(sx2+13,gy2-7);ui.stroke();}}}
  // enemies
  for(const e of enemies){const d=ETYPES[e.kind];
   ui.globalAlpha=e.dying?1-e.dead/26:(e.hurtT>5?.5:1);
   draw(e,d.sc,e.face<0);ui.globalAlpha=1;
+  if(e.burnT>0){ui.globalCompositeOperation='lighter';ui.globalAlpha=.18+.1*Math.sin(tick*.5);
+   ui.fillStyle='#ff6a20';ui.beginPath();ui.ellipse(e.x-cam,e.y-e.h/2,e.w*.5,e.h*.55,0,0,7);ui.fill();
+   ui.globalCompositeOperation='source-over';ui.globalAlpha=1;}
   if(e.state==='windup'&&e.hp>0){ // readable telegraph flash
    ui.globalCompositeOperation='lighter';
    ui.globalAlpha=.22+.28*Math.abs(Math.sin(tick*.45));
@@ -850,7 +919,7 @@ function render(){
    ui.globalCompositeOperation='source-over';ui.globalAlpha=1;}}
  if(!(hero.hurtT>0&&tick%8<4)){ui.globalAlpha=hero.hurtT>30?.7:1;draw(hero,ch().sc||1.7,hero.face<0);ui.globalAlpha=1;}
  // Ghurab the gatekeeper spirit (Mist Gate only)
- if(zone===0&&!inSub){stepAnim(ghurab);
+ if(zone===0&&!inSub){ghurab.y=groundY(ghurab.x)===Infinity?FLOOR:groundY(ghurab.x);stepAnim(ghurab);
  ui.globalAlpha=.92;draw(ghurab,1.6,hero.x<ghurab.x);ui.globalAlpha=1;
  ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#9adfff';
  ui.fillText('GHURAB',ghurab.x-cam,ghurab.y-134);
@@ -865,44 +934,44 @@ function render(){
   ui.fillStyle='#5a4426';ui.fillRect(lx-14,ld.y1,6,ld.y0-ld.y1);ui.fillRect(lx+8,ld.y1,6,ld.y0-ld.y1);
   ui.fillStyle='#7a5c34';for(let ry=ld.y1+8;ry<ld.y0-4;ry+=18)ui.fillRect(lx-14,ry,28,4);}
  // doors
- for(const d of (STAGE.doors||[])){const dx=d.x-cam;
-  ui.fillStyle='#120c1e';ui.fillRect(dx-26,FLOOR-96,52,96);
-  ui.strokeStyle='#c9a227';ui.lineWidth=3;ui.beginPath();ui.moveTo(dx-26,FLOOR);ui.lineTo(dx-26,FLOOR-70);
-  ui.quadraticCurveTo(dx-26,FLOOR-96,dx,FLOOR-96);ui.quadraticCurveTo(dx+26,FLOOR-96,dx+26,FLOOR-70);ui.lineTo(dx+26,FLOOR);ui.stroke();
-  ui.fillStyle='rgba(201,162,39,.22)';ui.fillRect(dx-20,FLOOR-88,40,88);
-  if(Math.abs(hero.x-d.x)<55&&!panel){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#ffd54f';ui.fillText(inSub?'▲ UP: LEAVE':'▲ UP: ENTER',dx,FLOOR-108);}}
+ for(const d of (STAGE.doors||[])){const F5=groundY(d.x)===Infinity?FLOOR:groundY(d.x),dx=d.x-cam;
+  ui.fillStyle='#120c1e';ui.fillRect(dx-26,F5-96,52,96);
+  ui.strokeStyle='#c9a227';ui.lineWidth=3;ui.beginPath();ui.moveTo(dx-26,F5);ui.lineTo(dx-26,F5-70);
+  ui.quadraticCurveTo(dx-26,F5-96,dx,F5-96);ui.quadraticCurveTo(dx+26,F5-96,dx+26,F5-70);ui.lineTo(dx+26,F5);ui.stroke();
+  ui.fillStyle='rgba(201,162,39,.22)';ui.fillRect(dx-20,F5-88,40,88);
+  if(Math.abs(hero.x-d.x)<55&&!panel){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#ffd54f';ui.fillText(inSub?'▲ UP: LEAVE':'▲ UP: ENTER',dx,F5-108);}}
  // urns (smashable, Terraria-style)
- for(const u of urns){if(u.dead)continue;const ux=u.x-cam;
-  ui.fillStyle='#8a5a30';ui.beginPath();ui.ellipse(ux,FLOOR-14,13,14,0,0,7);ui.fill();
-  ui.fillStyle='#a06a3a';ui.beginPath();ui.ellipse(ux,FLOOR-26,8,5,0,0,7);ui.fill();
-  ui.fillStyle='#6a4420';ui.fillRect(ux-9,FLOOR-30,18,4);}
+ for(const u of urns){if(u.dead)continue;const F2=groundY(u.x)===Infinity?FLOOR:groundY(u.x),ux=u.x-cam;
+  ui.fillStyle='#8a5a30';ui.beginPath();ui.ellipse(ux,F2-14,13,14,0,0,7);ui.fill();
+  ui.fillStyle='#a06a3a';ui.beginPath();ui.ellipse(ux,F2-26,8,5,0,0,7);ui.fill();
+  ui.fillStyle='#6a4420';ui.fillRect(ux-9,F2-30,18,4);}
  // ore veins (mineable, Terraria-style)
- for(const o of ores){if(o.hp<=0)continue;const ox=o.x-cam;
-  ui.fillStyle='#413a52';ui.beginPath();ui.ellipse(ox-14,FLOOR-8,14,9,0,0,7);ui.fill();
-  ui.beginPath();ui.ellipse(ox+12,FLOOR-7,12,8,0,0,7);ui.fill();
-  ui.fillStyle='#524a68';ui.beginPath();ui.ellipse(ox,FLOOR-13,15,12,0,0,7);ui.fill();
+ for(const o of ores){if(o.hp<=0)continue;const F3=groundY(o.x)===Infinity?FLOOR:groundY(o.x),ox=o.x-cam;
+  ui.fillStyle='#413a52';ui.beginPath();ui.ellipse(ox-14,F3-8,14,9,0,0,7);ui.fill();
+  ui.beginPath();ui.ellipse(ox+12,F3-7,12,8,0,0,7);ui.fill();
+  ui.fillStyle='#524a68';ui.beginPath();ui.ellipse(ox,F3-13,15,12,0,0,7);ui.fill();
   if(o.kind==='ore'){ui.fillStyle='#7ad4ff';
-   ui.beginPath();ui.moveTo(ox-4,FLOOR-16);ui.lineTo(ox,FLOOR-30);ui.lineTo(ox+4,FLOOR-16);ui.closePath();ui.fill();
-   ui.fillStyle='#aee6ff';ui.fillRect(ox-1,FLOOR-26,2,8);
-   ui.fillStyle='#7ad4ff';ui.beginPath();ui.moveTo(ox+8,FLOOR-12);ui.lineTo(ox+12,FLOOR-22);ui.lineTo(ox+15,FLOOR-12);ui.closePath();ui.fill();}
-  else{ui.fillStyle='#5c5474';ui.fillRect(ox-6,FLOOR-20,12,4);}
+   ui.beginPath();ui.moveTo(ox-4,F3-16);ui.lineTo(ox,F3-30);ui.lineTo(ox+4,F3-16);ui.closePath();ui.fill();
+   ui.fillStyle='#aee6ff';ui.fillRect(ox-1,F3-26,2,8);
+   ui.fillStyle='#7ad4ff';ui.beginPath();ui.moveTo(ox+8,F3-12);ui.lineTo(ox+12,F3-22);ui.lineTo(ox+15,F3-12);ui.closePath();ui.fill();}
+  else{ui.fillStyle='#5c5474';ui.fillRect(ox-6,F3-20,12,4);}
   if(Math.abs(hero.x-o.x)<90&&!panel){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#9a90b0';
-   ui.fillText(o.kind==='ore'?'iron vein - strike it':'loose stone - strike it',ox,FLOOR-42);}}
+   ui.fillText(o.kind==='ore'?'iron vein - strike it':'loose stone - strike it',ox,F3-42);}}
  // player-built blocks
  for(const b of placedCur){const bx=b.x-cam;
   ui.fillStyle='#4c4258';ui.fillRect(bx-b.w/2,b.y-13,b.w,13);
   ui.fillStyle='#6a5e7e';ui.fillRect(bx-b.w/2,b.y-13,b.w,3);
   ui.fillStyle='#332b42';ui.fillRect(bx-b.w/2,b.y-6,b.w,2);}
  // cracked walls
- for(const wl of walls){if(wl.hp<=0)continue;const wx=wl.x-cam;
-  ui.fillStyle='#3a3450';ui.fillRect(wx-26,FLOOR-120,52,120);
-  ui.fillStyle='#4a4266';ui.fillRect(wx-26,FLOOR-120,52,8);
+ for(const wl of walls){if(wl.hp<=0)continue;const F4=groundY(wl.x)===Infinity?FLOOR:groundY(wl.x),wx=wl.x-cam;
+  ui.fillStyle='#3a3450';ui.fillRect(wx-26,F4-120,52,120);
+  ui.fillStyle='#4a4266';ui.fillRect(wx-26,F4-120,52,8);
   ui.strokeStyle='#181424';ui.lineWidth=2;ui.beginPath();
-  ui.moveTo(wx-10,FLOOR-118);ui.lineTo(wx+4,FLOOR-80);ui.lineTo(wx-8,FLOOR-44);ui.lineTo(wx+6,FLOOR-8);
-  if(wl.hp<3){ui.moveTo(wx+14,FLOOR-110);ui.lineTo(wx-2,FLOOR-60);}
-  if(wl.hp<2){ui.moveTo(wx-18,FLOOR-90);ui.lineTo(wx+10,FLOOR-30);}
+  ui.moveTo(wx-10,F4-118);ui.lineTo(wx+4,F4-80);ui.lineTo(wx-8,F4-44);ui.lineTo(wx+6,F4-8);
+  if(wl.hp<3){ui.moveTo(wx+14,F4-110);ui.lineTo(wx-2,F4-60);}
+  if(wl.hp<2){ui.moveTo(wx-18,F4-90);ui.lineTo(wx+10,F4-30);}
   ui.stroke();
-  if(Math.abs(hero.x-wl.x)<90&&!panel){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#9a90b0';ui.fillText('cracked stone - strike it',wx,FLOOR-132);}}
+  if(Math.abs(hero.x-wl.x)<90&&!panel){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#9a90b0';ui.fillText('cracked stone - strike it',wx,F4-132);}}
  // pickups
  for(const pk of pickups){const px=pk.x-cam;
   if(pk.kind==='gold'){ui.fillStyle='#ffd54f';ui.beginPath();ui.arc(px,pk.y,5,0,7);ui.fill();ui.fillStyle='#c9a227';ui.fillRect(px-2,pk.y-2,4,4);}
@@ -913,7 +982,7 @@ function render(){
    ui.fillStyle='#3a3154';for(let gy=70;gy<FLOOR-10;gy+=34)ui.fillRect(sx-14,gy,28,6);
    ui.fillStyle='#c9a227';ui.beginPath();ui.moveTo(sx-20,60);ui.lineTo(sx+20,60);ui.lineTo(sx,34);ui.closePath();ui.fill();}}
  // chests
- for(const c of chests){const cx=c.x-cam,cy2=c.y||FLOOR;
+ for(const c of chests){const cx=c.x-cam,cy2=c.y||(groundY(c.x)===Infinity?FLOOR:groundY(c.x));
   ui.fillStyle=c.open?'#3a2c1a':'#6a4a26';ui.fillRect(cx-20,cy2-26,40,26);
   ui.fillStyle=c.open?'#2c2214':'#8a6436';ui.fillRect(cx-22,cy2-32,44,8);
   ui.fillStyle='#ffd54f';ui.fillRect(cx-3,cy2-30,6,10);
