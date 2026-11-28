@@ -637,7 +637,7 @@ function addLink(a,xa,b,xb,o){const A=ZONES[a],B=ZONES[b];xa=termX(A,xa,80,220);
 const LINKS=[];
 function shapeWorld(){
  // dash/glide/double-jump gaps in the branches (widths from a jump simulation: J+DJ ~300, J+AD ~365, J+DJ+AD ~510, all three ~1000)
- const GP=[[10,"dj",260,2200],[10,'dj',300,6200],[11,'dj+ad',400,2600],[11,'dj+ad',420,6200],[12,'gl',680,2800],[12,'dj+ad',410,6600],[13,'dj+ad',400,2400],[13,'dj',280,5200],[14,'gl',690,2600],[14,'dj+ad',400,5600]];
+ const GP=[[10,'dj',220,2200],[10,'dj',230,6200],[11,'dj+ad',380,2600],[11,'dj+ad',390,6200],[12,'gl',640,2800],[12,'dj+ad',380,6600],[13,'dj+ad',380,2400],[13,'dj',220,5200],[14,'gl',640,2600],[14,'dj+ad',380,5600]];
  for(const [zi,need,w,from] of GP){const Z=ZONES[zi],x=freeSpan(Z,from,w,Z.w-2500);if(x!==null)carveGap(Z,x,w,need);}
  // branch bosses: arena before the prize, prize behind the guardian
  for(let zi=MAIN;zi<ZONES.length;zi++){const Z=ZONES[zi];
