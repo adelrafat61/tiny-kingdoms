@@ -87,6 +87,7 @@ const ZBG=[
  {layers:['z2_1','z2_2','z2_3'],par:[0.12,0.28,0.5],sky:'#200a14',tint:'rgba(150,30,45,.28)',kind:'mist'},
 ];
 Object.assign(SHEETS,{
+ bat:{src:'assets/bat.png',cw:57,ch:103,n:3,fps:9},
  hound_idle:{src:'assets/hound_idle.png',cw:64,ch:32,n:6,fps:8},
  hound_run:{src:'assets/hound_run.png',cw:67,ch:32,n:5,fps:12},
  skull:{src:'assets/skull.png',cw:64,ch:112,n:12,fps:10},
@@ -147,12 +148,19 @@ Object.assign(SHEETS,{
  wicon_lance:{src:'assets/wicon_lance.png'},
 });
 // ---------- audio: CC0 music loop + synthesized sfx ----------
-const BGM_SRC=(typeof AUDIODATA!=='undefined'&&AUDIODATA.bgm)?AUDIODATA.bgm:'assets/bgm_castle.ogg';
-let AC=null;
-function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
- fetch(BGM_SRC).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{
+const BGM_FILES={bgm:'assets/bgm_castle.ogg',bgm2:'assets/bgm_darkplace.ogg',bgmBoss:'assets/bgm_boss.ogg'};
+let AC=null,bgmNode=null,bgmCur=null;
+function trackFor(){const b=enemies.find(e=>ETYPES[e.kind]&&ETYPES[e.kind].boss&&e.hp>0&&e.state!=='patrol'&&e.state!=='return');
+ if(b)return 'bgmBoss';if(!inSub&&zone===3)return 'bgm2';return 'bgm';}
+function playBGM(key){if(!AC||bgmCur===key)return;bgmCur=key;
+ const src=(typeof AUDIODATA!=='undefined'&&AUDIODATA[key])?AUDIODATA[key]:BGM_FILES[key];
+ fetch(src).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{
+  if(bgmCur!==key)return;
+  if(bgmNode){try{bgmNode.stop();}catch(e){}}
   const s=AC.createBufferSource();s.buffer=buf;s.loop=true;const g=AC.createGain();g.gain.value=.30;
-  s.connect(g);g.connect(AC.destination);s.start();}).catch(()=>{});}
+  s.connect(g);g.connect(AC.destination);s.start();bgmNode=s;}).catch(()=>{bgmCur=null;});}
+function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
+ playBGM(trackFor());}
 function sfx(k){if(!AC)return;const t=AC.currentTime;
  function tone(f0,f1,d,ty,v){const o=AC.createOscillator(),g=AC.createGain();o.type=ty||'square';
   o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+d);
@@ -237,7 +245,7 @@ function flattenTerra(){ // keep interactions on level ground: flatten around do
 function isPit(x){return groundY(x)===Infinity;}
 const ZONES=[
  {name:'MIST GATE',w:9600,floor:'#241d33',floorEdge:'#2f2742',
-  layout:mkLayout(9600,['hound','spear','eye','hound','ghost','skull','archer','spear','skull'],700,9300,430),
+  layout:mkLayout(9600,['hound','bat','eye','hound','ghost','bat','archer','spear','skull'],700,9300,430),
   chests:[{x:1400,open:0,loot:'a_leather'},{x:3800,open:0,loot:'w_fang'},{x:6200,open:0,loot:'p_heal'},{x:9300,open:0,loot:'p_heal'},{x:8380,y:330,open:0,loot:'a_oath'}],
   ladders:[{x:7000,y0:470,y1:330}],
   plats:[{x:7120,y:330,w:200},{x:7420,y:290,w:170},{x:7720,y:250,w:170},{x:8050,y:290,w:170},{x:8380,y:330,w:190}],
@@ -266,7 +274,7 @@ const ZONES=[
   ores:[[1100,'stone'],[2600,'ore'],[4500,'stone'],[6300,'ore'],[7600,'stone'],[8800,'ore'],[10000,'stone']],
   terra:mkTerra(11200,[{x0:800,x1:1600,y:448},{x0:2200,x1:3000,y:436},{x0:3400,x1:4300,y:452},{x0:5000,x1:5900,y:440},{x0:6600,x1:7500,y:446},{x0:8100,x1:9000,y:438},{x0:9500,x1:10400,y:450},{pit:true,x0:1800,x1:1880},{pit:true,x0:4700,x1:4770},{pit:true,x0:7700,x1:7790},{pit:true,x0:9300,x1:9380}])},
  {name:'SANCTUM APPROACH',w:12000,floor:'#241420',floorEdge:'#331a2a',
-  layout:mkLayout(12000,['warrior','countess','warrior','eye','archer','warrior','countess','skull','archer','warrior'],700,11000,430).concat([['boss3',11600]]),
+  layout:mkLayout(12000,['warrior','countess','bat','eye','archer','warrior','bat','skull','archer','warrior'],700,11000,430).concat([['boss3',11600]]),
   chests:[{x:1500,open:0,loot:'p_heal'},{x:4400,open:0,loot:'p_heal'},{x:7300,open:0,loot:'a_oath'},{x:10200,open:0,loot:'p_heal'},{x:11300,open:0,loot:'gold_big'}],
   urns:[[800,'gold'],[1900,'gold'],[3100,'potion'],[4700,'gold'],[6200,'gold'],[7700,'potion'],[9100,'gold'],[10600,'gold']],
   walls:[{x:3600,hp:3,loot:'gold_big'},{x:8600,hp:3,loot:'gold_big'}],
@@ -320,6 +328,7 @@ let mapOpen=false,mPrev=false,ptPrev=false,jPrev=false,dgPrev=false;
 const ghurab={x:340,y:FLOOR,anim:'ghost',frame:0,ft:0};
 let chests=[],urns=[],walls=[],pickups=[],arena=null,ores=[],placedCur=[];
 const ETYPES={
+ bat:{idle:'bat',run:'bat',hp:14,atk:6,spd:1.8,w:40,h:40,xp:12,gold:5,sc:0.55,fly:true},
  hound:{idle:'hound_idle',run:'hound_run',hp:26,atk:9,spd:1.5,w:56,h:30,xp:14,gold:6,sc:2.4},
  skull:{idle:'skull',run:'skull',hp:16,atk:7,spd:.9,w:44,h:66,xp:14,gold:5,sc:0.55,fly:true},
  ghost:{idle:'ghost',run:'ghost',attack:'ghost_shriek',hp:22,atk:8,spd:.6,w:48,h:56,xp:18,gold:7,sc:1.5,fly:true},
@@ -584,6 +593,7 @@ function update(){
  if(stopT>0){stopT--;return;}
  if(shakeT>0)shakeT--;
  if(msgT>0)msgT--;
+ if(tick%50===0&&AC)playBGM(trackFor());
  if(!hero.dead){
   const L=keys['arrowleft']||keys['a']||touchL,R=keys['arrowright']||keys['d']||touchR;
   if(keys['m']&&!mPrev)mapOpen=!mapOpen;mPrev=!!keys['m'];
