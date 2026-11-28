@@ -195,8 +195,10 @@ function applyWeaponLook(){
   if(!heroModel)return;
   const w=ITEMS[S.equip.weapon]||ITEMS.w_rusty;
   const gm=(ch().gear||{});
-  // hide everything first
-  for(const k in heroModel.gear)heroModel.gear[k].visible=false;
+  const shields=new Set(gm.shield||[]);
+  const wantShield=!!(ITEMS[S.equip.armor]||{}).shield;
+  // hide everything first, except an equipped shield
+  for(const k in heroModel.gear)heroModel.gear[k].visible=shields.has(k)&&wantShield;
   if(heroModel.sword)heroModel.sword.visible=false;
   if(w.gear){
     const nodes=gm[S.equip.weapon]||[];
