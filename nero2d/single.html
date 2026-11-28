@@ -638,7 +638,7 @@ const LINKS=[];
 function shapeWorld(){
  // dash/glide/double-jump gaps in the branches (widths from a jump simulation: J+DJ ~300, J+AD ~365, J+DJ+AD ~510, all three ~1000)
  const GP=[[10,'dj',220,2200],[10,'dj',230,6200],[11,'dj+ad',380,2600],[11,'dj+ad',390,6200],[12,'gl',640,2800],[12,'dj+ad',380,6600],[13,'dj+ad',380,2400],[13,'dj',220,5200],[14,'gl',640,2600],[14,'dj+ad',380,5600]];
- for(const [zi,need,w,from] of GP){const Z=ZONES[zi],x=freeSpan(Z,from,w,Z.w-2500);if(x!==null)carveGap(Z,x,w,need);}
+ for(const [zi,need,w,from] of GP){const Z=ZONES[zi];let x=freeSpan(Z,from,w,Z.w-2500);if(x===null)x=freeSpan(Z,1200,w,Z.w-2500);if(x!==null)carveGap(Z,x,w,need);}
  // branch bosses: arena before the prize, prize behind the guardian
  for(let zi=MAIN;zi<ZONES.length;zi++){const Z=ZONES[zi];
   Z.layout=Z.layout.filter(([k,x])=>(ETYPES[k]&&ETYPES[k].boss)||x<Z.w-2400);
@@ -798,7 +798,7 @@ function drawMap(){
  ui.strokeStyle='#5a4a78';ui.lineWidth=3;ui.beginPath();ui.moveTo(N[0].cx,190);ui.lineTo(N[MAIN-1].cx,190);ui.stroke();
  for(let i=MAIN;i<ZONES.length;i++){const n=N[i],B=ZONES[i],col=B.need==='dj'?'#7affc8':B.need==='ad'?'#ffaa50':'#be8cff';
   ui.strokeStyle=col;ui.lineWidth=2;ui.setLineDash([6,5]);ui.beginPath();ui.moveTo(n.cx,190+chh/2);ui.lineTo(n.cx,n.cy-chh/2);ui.stroke();ui.setLineDash([]);
-  ui.fillStyle=col;ui.font='10px monospace';ui.textAlign='left';ui.fillText('needs '+RELIC_NAME[B.need],n.cx+8,262);ui.textAlign='center';}
+  ui.fillStyle=col;ui.font='10px monospace';ui.textAlign='center';ui.fillText(RELIC_NAME[B.need].split(' ')[0],n.cx,258+((i%2)*12));}
  {const nodeOf=zi=>N[zi];let lanes={};
   LINKS.forEach((L,li)=>{const A=nodeOf(L.a),B=nodeOf(L.b),col=L.one?'#ff9a4a':L.need&&L.need.includes('gl')?'#be8cff':L.need&&L.need.includes('ad')?'#ffaa50':'#7ac8ff';
    const upA=A.cy<300&&B.cy<300,x1=A.cx,x2=B.cx;let y1,y2,cyc;
