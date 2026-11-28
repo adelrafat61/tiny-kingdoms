@@ -457,6 +457,11 @@ const SPECIALS={
 };
 function abilities(){return{dj:S.level>=5,ad:S.level>=10,gl:S.level>=15};}
 function abilityMsg(l){return l===5?'NEW ABILITY: DOUBLE JUMP!':l===10?'NEW ABILITY: AIR DASH!':l===15?'NEW ABILITY: GLIDE!':null;}
+function fitText(t,x,y,maxW,px,pre,fam,two){ui.font=pre+px+'px '+fam;if(ui.measureText(t).width<=maxW){ui.fillText(t,x,y);return;}
+ if(two||t.length>16){const w=t.split(' ');let a=w.slice(0,Math.ceil(w.length/2)).join(' '),b=w.slice(Math.ceil(w.length/2)).join(' ');if(!b){fitText(t,x,y,maxW,px-1,pre,fam,false);return;}
+  let f=px;ui.font=pre+f+'px '+fam;while(f>7&&Math.max(ui.measureText(a).width,ui.measureText(b).width)>maxW){f--;ui.font=pre+f+'px '+fam;}
+  ui.fillText(a,x,y-f*.55);ui.fillText(b,x,y+f*.55);return;}
+ let f=px;while(f>7&&ui.measureText(t).width>maxW){f--;ui.font=pre+f+'px '+fam;}ui.fillText(t,x,y);}
 let mapOpen=false,mPrev=false,ptPrev=false,jPrev=false,dgPrev=false;
 const ghurab={x:340,y:FLOOR,anim:'ghost',frame:0,ft:0};
 let chests=[],urns=[],walls=[],pickups=[],arena=null,ores=[],placedCur=[];
@@ -600,20 +605,22 @@ function drawMap(){
   ui.strokeStyle=cur?GOLD:done?'#3c7a4c':'#3a3050';ui.lineWidth=cur?3:2;
   ui.fillRect(cx-cardW/2,ny-52,cardW,104);ui.strokeRect(cx-cardW/2,ny-52,cardW,104);
   ui.fillStyle=cur?GOLDL:done?'#7cc98a':'#6a6080';ui.font='bold '+(cardW<180?11:14)+'px "Grenze Gotisch",monospace';
-  ui.fillText((i+1)+'. '+z.name,cx,ny-28);
+  fitText((i+1)+'. '+z.name,cx,ny-30,cardW-12,cardW<180?11:14,'bold ','"Grenze Gotisch",monospace');
   ui.font='11px monospace';
   const gk=z.layout[z.layout.length-1][0];
   const hasBoss=z.layout.some(([k])=>ETYPES[k].boss);
   ui.fillStyle=done?'#5a8a64':'#8a7aa8';
-  ui.fillText(done?'CLEARED':(hasBoss?('guardian: '+(ETYPES[gk].name||gk)):'seal: slay all fiends'),cx,ny-8);
+  if(done){ui.fillText('CLEARED',cx,ny-8);}
+  else if(hasBoss){fitText('guardian: '+(ETYPES[gk].name||gk),cx,ny-8,cardW-12,10,'','monospace',true);}
+  else ui.fillText('seal: slay all fiends',cx,ny-8);
   if(cur){
-   ui.fillStyle='#ff5252';ui.font='bold 12px monospace';
-   ui.fillText('- YOU ARE HERE -',cx,ny+16);
-   ui.fillStyle='#1a1426';ui.fillRect(cx-90,ny+28,180,9);
-   ui.fillStyle='#7a5aff';ui.fillRect(cx-90,ny+28,180*Math.min(1,Math.max(0,hero.x/STAGE.w)),9);
-   ui.strokeStyle='#4a3a68';ui.lineWidth=1;ui.strokeRect(cx-90,ny+28,180,9);
+   ui.fillStyle='#ff5252';ui.font='bold 11px monospace';
+   ui.fillText('YOU ARE HERE',cx,ny+16);
+   const bw=Math.min(180,cardW-24);ui.fillStyle='#1a1426';ui.fillRect(cx-bw/2,ny+28,bw,9);
+   ui.fillStyle='#7a5aff';ui.fillRect(cx-bw/2,ny+28,bw*Math.min(1,Math.max(0,hero.x/STAGE.w)),9);
+   ui.strokeStyle='#4a3a68';ui.lineWidth=1;ui.strokeRect(cx-bw/2,ny+28,bw,9);
    ui.fillStyle='#9a90b8';ui.font='10px monospace';
-   ui.fillText(Math.round(100*Math.min(1,Math.max(0,hero.x/STAGE.w)))+'% through this zone',cx,ny+49);
+   ui.fillText(Math.round(100*Math.min(1,Math.max(0,hero.x/STAGE.w)))+'% through',cx,ny+49);
   }});
  ui.lineWidth=1;
  ui.fillStyle=BONE;ui.font='14px "Grenze Gotisch",monospace';
