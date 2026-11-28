@@ -739,7 +739,7 @@ function smashAt(xc,range){
   fx.push({t:'hit',x:u.x,y:(groundY(u.x)===Infinity?FLOOR:groundY(u.x))-20,l:10,max:10});fx.push({t:'num',x:u.x,y:(groundY(u.x)===Infinity?FLOOR:groundY(u.x))-44,v:'SMASH',l:26,c:'#d8a04a'});dropLoot(u.x,u.loot);}}
  for(const wl of walls){if(wl.hp>0&&Math.abs(wl.x-xc)<range+34){wl.hp--;shake(3);
   fx.push({t:'hit',x:wl.x,y:FLOOR-70,l:8,max:8});
-  if(wl.hp<=0){chests.push({x:wl.x,open:0,loot:wl.loot});msg='HIDDEN NICHE REVEALED!';msgT=110;shake(6);}}}}
+  if(wl.hp<=0){chests.push({x:wl.x,open:0,loot:wl.loot});chests.push({x:wl.x+60,open:0,loot:'p_heal'});urns.push({x:wl.x-50,loot:'gold',dead:0});msg='A HIDDEN ROOM OPENS - TWO CACHES AND AN URN!';msgT=110;shake(6);}}}}
 function updatePickups(){
  for(const pk of pickups){pk.vy+=.5;pk.x+=pk.vx;pk.y+=pk.vy;const g3=groundY(pk.x),landY=(g3===Infinity?H-16:g3-8);if(pk.y>landY){pk.y=landY;pk.vy=0;pk.vx*=.7;}
   const dx=hero.x-pk.x;if(Math.abs(dx)<70&&!hero.dead){pk.x+=dx*.18;pk.y+=(hero.y-40-pk.y)*.18;}
@@ -1080,7 +1080,9 @@ function update(){
   if(d.boss&&e.hp>0&&!e.dying&&/^boss[4-9]$/.test(e.kind)&&Math.abs(e.x-hero.x)<760){
    e.spT=(e.spT||0)+1;const np2=e.phase||1,per=np2===3?130:np2===2?190:260;
    if(e.spT>=per){e.spT=0;e.spN=(e.spN||0)+1;const dmgB=Math.round(d.atk*.7);
-    if(e.spN%2){const dir=hero.x<e.x?-1:1;projs.push({kind:'wave',x:e.x+dir*60,y:FLOOR-12,vx:dir*5.2,vy:0,l:180,f:0,ft:0,dmg:dmgB});msg='SHOCKWAVE - JUMP';msgT=40;}
+    if(e.kind==='boss9'&&e.spN%3===0){const bd=hero.face?-hero.face:1;e.x=Math.max(100,Math.min(STAGE.w-120,hero.x+bd*230));e.face=-bd;shake(8);for(let q=0;q<10;q++)fx.push({t:'num',x:e.x+(q-5)*8,y:e.y-40-q*7,v:'*',l:28,c:'#ff2a50'});
+     for(const dd of [-1,1])projs.push({kind:'wave',x:e.x+dd*50,y:FLOOR-12,vx:dd*6.4,vy:0,l:150,f:0,ft:0,dmg:dmgB});msg='MALCHOR VANISHES - HE IS BEHIND YOU';msgT=60;}
+    else if(e.spN%2){const dir=hero.x<e.x?-1:1;projs.push({kind:'wave',x:e.x+dir*60,y:FLOOR-12,vx:dir*5.2,vy:0,l:180,f:0,ft:0,dmg:dmgB});msg='SHOCKWAVE - JUMP';msgT=40;}
     else{for(let k=-2;k<=2;k++)projs.push({kind:'ember',x:hero.x+k*95+(Math.random()*30-15),y:-20-Math.abs(k)*40,vx:0,vy:3.4,l:200,f:0,ft:0,dmg:Math.round(dmgB*.8)});msg='EMBERS FALL';msgT=40;}}}
   if(d.fly)e.y=FLOOR-100+Math.sin(e.t*.05)*20;
   else{const g2=groundY(e.x);
