@@ -1518,6 +1518,9 @@ function render(){
   ui.fillStyle=hsh<.5?'rgba(0,0,0,.10)':'rgba(255,255,255,.03)';ui.fillRect(sx2,gy2+16+((hsh*53)|0)%3*14,16,10);
   ui.fillStyle=STAGE.floorEdge;ui.fillRect(sx2,gy2,16,6);
   ui.fillStyle='rgba(255,255,255,.09)';ui.fillRect(sx2,gy2,16,2);
+  {const bi=Math.floor(cx2/16);ui.fillStyle='rgba(0,0,0,.30)';for(let ry=0,row=0;gy2+8+ry<H;ry+=22,row++){ui.fillRect(sx2,gy2+8+ry,16,2);if((bi+row)%2===0)ui.fillRect(sx2,gy2+8+ry,2,22);}
+   ui.fillStyle='rgba(255,255,255,.035)';for(let ry=0;gy2+10+ry<H;ry+=22)ui.fillRect(sx2,gy2+10+ry,16,2);
+   ui.fillStyle='rgba(0,0,0,.22)';ui.fillRect(sx2,gy2+6,16,5);}
   // side shading at steps/pit rims
   const gl2=groundY(cx2-8),gr2=groundY(cx2+24);
   if(gl2!==Infinity&&gl2<gy2){ui.fillStyle='rgba(0,0,0,.28)';ui.fillRect(sx2,gl2,3,gy2-gl2+6);}
