@@ -128,13 +128,13 @@ setInterval(save,5000);
 // ---------- loot / equipment (in-game gold only) ----------
 const ITEMS={
  w_rusty:{name:'Worn Blade',type:'weapon',atk:4,price:0,blade:0xb0a890,len:.5,desc:'ATK +4'},
- w_iron:{name:'Iron Longsword',type:'weapon',atk:9,price:120,blade:0xd8dce8,len:.62,desc:'ATK +9'},
- w_crimson:{name:'Crimson Edge',type:'weapon',atk:15,price:320,blade:0xff5060,len:.66,glow:0x801020,desc:'ATK +15, red glow'},
- w_moon:{name:'Moonlit Rapier',type:'weapon',atk:22,price:600,blade:0x9adfff,len:.74,glow:0x2060a0,desc:'ATK +22, moonlight'},
+ w_fang:{name:'Iron Fang',type:'weapon',atk:9,price:120,blade:0xd8dce8,gear:true,desc:'ATK +9 · real model swap'},
+ w_crimson:{name:'Crimson Reaver',type:'weapon',atk:15,price:320,blade:0xff5060,glow:0x801020,gear:true,desc:'ATK +15 · heavy red blade'},
+ w_moon:{name:'Moonlit Rapier',type:'weapon',atk:22,price:600,blade:0x9adfff,len:.74,glow:0x2060a0,desc:'ATK +22 · thin moonlight blade'},
  a_cloth:{name:'Traveler Garb',type:'armor',hp:0,price:0,tf:1,desc:'No bonus'},
- a_leather:{name:'Hunter Leather',type:'armor',hp:25,price:150,tf:.88,desc:'HP +25'},
- a_oath:{name:'Oathplate',type:'armor',hp:60,price:400,tf:.72,sa:-.08,desc:'HP +60, slower'},
- a_night:{name:'Nightweave',type:'armor',hp:35,price:450,tf:.82,sa:.1,desc:'HP +35, faster'},
+ a_leather:{name:'Hunter Leather',type:'armor',hp:25,price:150,tf:.88,cape:0x6a4a2a,desc:'HP +25 · brown cape'},
+ a_oath:{name:'Oathplate',type:'armor',hp:60,price:400,tf:.72,sa:-.08,shield:true,desc:'HP +60 · adds shield, slower'},
+ a_night:{name:'Nightweave',type:'armor',hp:35,price:450,tf:.82,sa:.1,cape:0x3a2a5c,desc:'HP +35 · night cape, faster'},
  r_wolf:{name:'Wolf Charm',type:'relic',sr:.12,price:250,desc:'Speed +12%'},
  r_blood:{name:'Blood Vial',type:'relic',ls:.15,price:350,desc:'Heal 15% of kills'},
 };
@@ -145,9 +145,9 @@ function itemLifesteal(){const r=ITEMS[S.equip.relic];return (r&&r.ls)||0;}
 
 // ---------- playable trio ----------
 const CHARS={
- nero:{name:'NERO',model:'Barbarian',tint:0x8a7a70,spd:1,hp:1,desc:'The exiled heir - balanced blade'},
- hamo:{name:'HAMO',model:'Mage',tint:0x8a8aa0,spd:.95,hp:1.15,desc:'Cursed blood - vampire lord'},
- shadow:{name:'SHADOW',model:'Rogue_Hooded',tint:0x8a92b4,spd:1.18,hp:.85,desc:'Hooded - swift and deadly'},
+ nero:{name:'NERO',model:'Barbarian',tint:0x8a7a70,spd:1,hp:1,desc:'The exiled heir - balanced blade',gear:{w_fang:['1H_Axe'],w_crimson:['2H_Axe'],shield:['Barbarian_Round_Shield']}},
+ hamo:{name:'HAMO',model:'Mage',tint:0x8a8aa0,spd:.95,hp:1.15,desc:'Cursed blood - vampire lord',gear:{w_fang:['1H_Wand'],w_crimson:['2H_Staff'],shield:['Spellbook']}},
+ shadow:{name:'SHADOW',model:'Rogue_Hooded',tint:0x8a92b4,spd:1.18,hp:.85,desc:'Hooded - swift and deadly',gear:{w_fang:['Knife'],w_crimson:['Knife','Knife_Offhand'],shield:[]}},
 };
 const CKEYS=['nero','hamo','shadow'];
 let csel=0,selectModels=[];
@@ -192,23 +192,40 @@ function placeChar(c,x,yPx,face){
   c.blob.material.opacity=Math.max(0,.4-hPx*U*.35);
 }
 function applyWeaponLook(){
-  if(!heroModel||!heroModel.blade)return;
+  if(!heroModel)return;
   const w=ITEMS[S.equip.weapon]||ITEMS.w_rusty;
-  heroModel.blade.material.color.setHex(w.blade);
-  heroModel.blade.material.emissive=new THREE.Color(w.glow||0x000000);
-  heroModel.tip.material.color.setHex(w.blade);
-  heroModel.tip.material.emissive=new THREE.Color(w.glow||0x000000);
-  heroModel.blade.scale.y=w.len/.62;heroModel.blade.position.y=-.31*w.len/.62;
-  heroModel.tip.position.y=-.65*w.len/.62-0.04;
+  const gm=(ch().gear||{});
+  // hide everything first
+  for(const k in heroModel.gear)heroModel.gear[k].visible=false;
+  if(heroModel.sword)heroModel.sword.visible=false;
+  if(w.gear){
+    const nodes=gm[S.equip.weapon]||[];
+    for(const nm of nodes){
+      const n=heroModel.gear[nm];if(!n)continue;
+      n.visible=true;
+      n.traverse(m=>{if((m.isMesh||m.isSkinnedMesh)&&m.material){m.material.color.setHex(w.blade);if(m.material.emissive)m.material.emissive.setHex(w.glow||0x000000);}});
+    }
+  }else if(heroModel.blade){
+    heroModel.sword.visible=true;
+    heroModel.blade.material.color.setHex(w.blade);
+    heroModel.blade.material.emissive=new THREE.Color(w.glow||0x000000);
+    heroModel.tip.material.color.setHex(w.blade);
+    heroModel.tip.material.emissive=new THREE.Color(w.glow||0x000000);
+    const L=w.len||.62;
+    heroModel.blade.scale.y=L/.62;heroModel.blade.position.y=-.31*L/.62;
+    heroModel.tip.position.y=-.65*L/.62-0.04;
+  }
 }
 function applyArmorLook(){
   if(!heroModel)return;
   const a=ITEMS[S.equip.armor]||ITEMS.a_cloth;
-  const base=new THREE.Color(ch().tint);
-  heroModel.g.traverse(n=>{if((n.isMesh||n.isSkinnedMesh)&&n.material&&n.material.color&&n.visible){
+  heroModel.g.traverse(n=>{if((n.isMesh||n.isSkinnedMesh)&&n.material&&n.material.color&&!n.userData.isGear){
     if(!n.userData.baseCol)n.userData.baseCol=n.material.color.clone();
     n.material.color.copy(n.userData.baseCol).multiply(new THREE.Color(a.tf,a.tf,a.tf));
   }});
+  if(heroModel.cape)heroModel.cape.material.color.setHex(a.cape||0xb01430);
+  const gm=(ch().gear||{});
+  if(gm.shield)for(const nm of gm.shield){const n=heroModel.gear&&heroModel.gear[nm];if(n)n.visible=!!a.shield;}
 }
 // gear drops / chests
 let chests=[];
@@ -283,9 +300,16 @@ function buildStage(i){
   put('banner_patternA_red',(st.w-400)*U,3.0,-1.9,0);
   // hero
   heroModel=makeChar(ch().model,ch().tint,1.0,true);
-  heroModel.g.traverse(n=>{if(/shield|sword|dagger|axe|bow|staff|arrow|crossbow|quiver|spellbook/i.test(n.name))n.visible=false;});
-  heroModel.g.traverse(n=>{if((n.isMesh||n.isSkinnedMesh)&&n.material)n.material=n.material.clone();});
-  setTimeout(applyArmorLook,0);
+  heroModel.gear={};
+  heroModel.g.traverse(n=>{
+    if(/shield|sword|dagger|knife|axe|bow|staff|wand|arrow|crossbow|quiver|spellbook|book/i.test(n.name)){
+      n.visible=false;
+      n.traverse(m=>{if(m.isMesh||m.isSkinnedMesh){m.userData.isGear=true;if(m.material)m.material=m.material.clone();}});
+      heroModel.gear[n.name]=n;
+    }
+  });
+  heroModel.g.traverse(n=>{if((n.isMesh||n.isSkinnedMesh)&&n.material&&!n.userData.isGear)n.material=n.material.clone();});
+  setTimeout(()=>{applyArmorLook();applyWeaponLook();},0);
   // Nero's red cape (code-built) attached to model root, plus thin sword in right hand
   if(heroModel){
     const capeGeo=new THREE.PlaneGeometry(.55,.85,6,8);
@@ -684,7 +708,7 @@ function panelClick(x,y){
       const id=S.inv[i],it=ITEMS[id];
       S.equip[it.type]=S.equip[it.type]===id?null:id;
       if(it.type!=='relic'&&!S.equip[it.type])S.equip[it.type]=id; // weapon/armor always on
-      applyWeaponLook();applyArmorLook();
+      applyArmorLook();applyWeaponLook();
       hero.maxhp=Math.round((100+S.level*15)*ch().hp)+itemHp();hero.hp=Math.min(hero.hp,hero.maxhp);
       save();
     }
