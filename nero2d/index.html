@@ -428,6 +428,40 @@ const SUBS={
   chests:[{x:800,open:0,loot:'p_heal'},{x:2000,open:0,loot:'w_fang'}],doors:[{x:140}],
   ores:[[600,'stone'],[1500,'ore']]},
 };
+
+// ---- structures: stairs, hall rooms, ziggurats (added to every zone) ----
+function addStructures(Z,specs){Z.plats=Z.plats||[];Z.rooms=Z.rooms||[];Z.chests=Z.chests||[];
+ for(const sp of specs){let sx=sp.x;const span=sp.type==='hall'?6*64+sp.rw+40:10*64+sp.top+40;
+  for(let tries=0;tries<12;tries++){let bad=false;const a=sx-60,b=sx+span+60;
+   for(const d of (Z.doors||[]))if(d.x>a&&d.x<b)bad=true;
+   for(const l of (Z.ladders||[]))if(l.x>a&&l.x<b)bad=true;
+   for(const wl of (Z.walls||[]))if(wl.x>a&&wl.x<b)bad=true;
+   for(const [k,x] of Z.layout)if(ETYPES[k]&&ETYPES[k].boss&&x>a-200&&x<b+200)bad=true;
+   for(const pl of Z.plats)if(!pl.st&&pl.x>a-100&&pl.x<b+100)bad=true;
+   if(!bad)break;sx+=350;}
+  const a=sx-40,b=sx+span+40;
+  if(Z.terra){Z.terra.segs=Z.terra.segs.filter(g=>g.dflt||g.x1<a||g.x0>b);Z.terra.pits=Z.terra.pits.filter(g=>g.x1<a||g.x0>b);}
+  Z.layout=Z.layout.filter(([k,x])=>(ETYPES[k]&&ETYPES[k].boss)||x<a||x>b);
+  Z.urns=(Z.urns||[]).filter(u=>u[0]<a||u[0]>b);Z.ores=(Z.ores||[]).filter(u=>u[0]<a||u[0]>b);
+  Z.chests=Z.chests.filter(c=>c.y||c.x<a||c.x>b);
+  if(sp.type==='hall'){
+   for(let i=0;i<6;i++)Z.plats.push({x:sx+i*64+32,y:FLOOR-38*(i+1),w:64,st:1});
+   const rx0=sx+384,rx1=rx0+sp.rw,ry=FLOOR-38*6;
+   Z.plats.push({x:(rx0+rx1)/2,y:ry,w:sp.rw,roof:1,st:0});
+   Z.rooms.push({x0:rx0,x1:rx1,y:ry});
+   Z.chests.push({x:rx0+sp.rw*0.3,open:0,loot:sp.loot||'p_heal'});
+   Z.chests.push({x:rx1-60,y:ry,open:0,loot:sp.roofLoot||'gold_big'});
+   Z.ores.push([rx0+sp.rw*0.65,'ore']);Z.urns.push([rx0+sp.rw*0.5,'potion']);
+   Z.layout.push([sp.guard||'warrior',rx1-180]);Z.layout.push([sp.guard2||'archer',rx0+sp.rw*0.45]);
+  }else{
+   const n=5;for(let i=0;i<n;i++)Z.plats.push({x:sx+i*64+32,y:FLOOR-38*(i+1),w:64,st:1});
+   const tx0=sx+n*64,tx1=tx0+sp.top,ty=FLOOR-38*n;
+   Z.plats.push({x:(tx0+tx1)/2,y:ty,w:sp.top,st:1,top:1});
+   for(let i=0;i<n;i++)Z.plats.push({x:tx1+i*64+32,y:FLOOR-38*(n-i),w:64,st:1});
+   Z.chests.push({x:(tx0+tx1)/2,y:ty,open:0,loot:sp.loot||'gold_big'});
+   Z.layout.push([sp.guard||'archer',tx1-60]);
+  }
+  Z.layout.sort((p,q)=>p[1]-q[1]);}}
 let inSub=null,returnPoint=null;
 for(const _z of ZONES.concat(Object.values(SUBS))){}
 function enterSub(id){returnPoint={zone,x:hero.x};inSub=id;STAGE=SUBS[id];hero.x=180;spawn();hero.y=groundY(180)===Infinity?FLOOR:groundY(180);hero.vy=0;cam=0;fade=20;msg=STAGE.name;msgT=120;}
@@ -487,6 +521,14 @@ const ETYPES={
  boss4:{idle:'tyraboss_idle',run:'tyraboss_atk',hp:560,atk:20,spd:1.0,w:150,h:110,xp:700,gold:420,sc:3.2,boss:true,name:'HOUND-KING OF THE CLOISTER',ph:['THE HOUND-KING ROARS - BONES RATTLE','THE HOUND-KING ENRAGES - THE PACK COMES']},
  boss3:{idle:'demon_idle',run:'demon_attack',hp:430,atk:18,spd:.9,w:120,h:130,xp:520,gold:320,sc:1.15,boss:true,name:'WARDEN OF THE THRESHOLD',ph:['THE WARDEN STIRS - THE THRESHOLD SHAKES','THE WARDEN ENRAGES']},
 };
+function initStructures(){
+addStructures(ZONES[0],[{type:'hall',x:2700,rw:520,loot:'p_heal'},{type:'zig',x:6600,top:260,loot:'gold_big'}]);
+addStructures(ZONES[1],[{type:'zig',x:2500,top:240},{type:'hall',x:5000,rw:560,guard:'spear'},{type:'hall',x:8700,rw:520}]);
+addStructures(ZONES[2],[{type:'hall',x:2500,rw:560,guard:'countess'},{type:'zig',x:7800,top:260},{type:'hall',x:9000,rw:520,guard:'countess'}]);
+addStructures(ZONES[3],[{type:'zig',x:1900,top:260},{type:'hall',x:4900,rw:620,guard:'countess'},{type:'hall',x:8900,rw:560},{type:'zig',x:10300,top:240}]);
+addStructures(ZONES[4],[{type:'hall',x:1800,rw:600,guard:'spider'},{type:'zig',x:5300,top:280},{type:'hall',x:7300,rw:640,guard:'tyra'},{type:'zig',x:10600,top:260}]);
+}
+initStructures();
 function spawn(){
  flattenTerra();
  if(!S.introSeen){S.introSeen=1;save();introI=0;}
@@ -816,7 +858,7 @@ function update(){
   if(onLad){/* climb handled above */}
   else{
    let gy=groundY(hero.x);const prevY=hero.y-hero.vy;
-   if(!DOWN)for(const p2 of (STAGE.plats||[]).concat(placedCur)){if(hero.x>p2.x-p2.w/2-8&&hero.x<p2.x+p2.w/2+8&&prevY<=p2.y+0.5&&p2.y<gy)gy=p2.y;}
+   if(!DOWN)for(const p2 of (STAGE.plats||[]).concat(placedCur)){if(hero.x>p2.x-p2.w/2-8&&hero.x<p2.x+p2.w/2+8&&prevY<=p2.y+(p2.st?44:0.5)&&p2.y<gy)gy=p2.y;}
    if(hero.y>=gy&&hero.vy>=0){if(!hero.onGround&&hero.vy>6){burst(hero.x,hero.y-2,7,'#8a7f70',2.2,1.2,.06,2.2);}
     hero.y=gy;hero.vy=0;hero.onGround=true;}
    else if(hero.onGround&&gy!==Infinity&&hero.y-gy>0&&hero.y-gy<=18){hero.y=gy;hero.vy=0;} // step up small rises
@@ -1184,6 +1226,19 @@ function render(){
  ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#9adfff';
  ui.fillText('GHURAB',ghurab.x-cam,ghurab.y-134);
  if(Math.abs(hero.x-ghurab.x)<70&&!panel&&dlgI<0){ui.fillStyle='#ffd54f';ui.fillText(S.ghMet?'▲ UP: SHOP & CRAFT':'▲ UP: TALK',ghurab.x-cam,ghurab.y-150);}}
+ // rooms (back wall, windows, pillars)
+ for(const rm of (STAGE.rooms||[])){const rx=rm.x0-cam,rw=rm.x1-rm.x0;if(rx>W+20||rx+rw<-20)continue;
+  ui.fillStyle='rgba(12,8,22,.78)';ui.fillRect(rx,rm.y,rw,FLOOR-rm.y);
+  ui.fillStyle='#1e1630';for(let by=rm.y+14;by<FLOOR;by+=28)ui.fillRect(rx,by,rw,2);
+  for(let wx=rx+70;wx<rx+rw-50;wx+=130){ui.fillStyle='#07040e';ui.beginPath();ui.moveTo(wx-16,rm.y+130);ui.lineTo(wx-16,rm.y+84);ui.quadraticCurveTo(wx-16,rm.y+60,wx,rm.y+60);ui.quadraticCurveTo(wx+16,rm.y+60,wx+16,rm.y+84);ui.lineTo(wx+16,rm.y+130);ui.fill();
+   const pu=.5+.5*Math.sin(tick*.04+wx*.01);ui.fillStyle='rgba(120,90,220,'+(0.10+0.10*pu).toFixed(3)+')';ui.fillRect(wx-12,rm.y+64,24,64);}
+  ui.fillStyle='#3a2f52';ui.fillRect(rx+rw-14,rm.y,14,FLOOR-rm.y);ui.fillStyle='#4a3f66';ui.fillRect(rx+rw-14,rm.y,4,FLOOR-rm.y);
+  flame(rx+rw*0.5,rm.y+150,6,rm.x0*.01);ui.fillStyle='#5a4426';ui.fillRect(rx+rw*0.5-8,rm.y+150,16,5);}
+ // stair bodies (solid stone below each step)
+ for(const p2 of (STAGE.plats||[])){if(!p2.st)continue;const px=p2.x-cam;if(px<-120||px>W+120)continue;
+  ui.fillStyle='#231b36';ui.fillRect(px-p2.w/2,p2.y,p2.w,FLOOR-p2.y);
+  ui.fillStyle='#2e2446';for(let by=p2.y+18;by<FLOOR;by+=19)ui.fillRect(px-p2.w/2,by,p2.w,2);
+  ui.fillStyle='#1a1428';ui.fillRect(px-p2.w/2,p2.y,3,FLOOR-p2.y);}
  // platforms
  for(const p2 of (STAGE.plats||[])){const px=p2.x-cam;
   ui.fillStyle='#2c2440';ui.fillRect(px-p2.w/2,p2.y,p2.w,14);
