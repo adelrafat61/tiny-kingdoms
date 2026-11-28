@@ -206,6 +206,10 @@ const ZBG=[
  {layers:['z2_1','z2_2','z2_3'],par:[0.12,0.28,0.5],sky:'#0e1a12',tint:'rgba(70,140,60,.20)',kind:'garden'},
  {layers:['z2_1','z2_2','z2_3'],par:[0.12,0.28,0.5],sky:'#200a14',tint:'rgba(150,30,45,.28)',kind:'mist'},
  {layers:['z4_1','z4_2'],par:[0.10,0.45],sky:'#0d0a1c',tint:'rgba(60,40,140,.38)',kind:'cloister'}, {layers:['z1_4','z1_3','z1_2','z1_1'],par:[0.10,0.22,0.36,0.55],sky:'#101614',tint:'rgba(70,120,110,.30)',kind:'hall'},
+ {layers:['z2_1','z2_2','z2_3'],par:[0.12,0.28,0.5],sky:'#08141c',tint:'rgba(30,90,150,.38)',kind:'mist'},
+ {layers:['z1_4','z1_3','z1_2','z1_1'],par:[0.10,0.22,0.36,0.55],sky:'#1c0c08',tint:'rgba(190,70,20,.30)',kind:'hall'},
+ {layers:['z4_1','z4_2'],par:[0.10,0.45],sky:'#080a1c',tint:'rgba(40,120,170,.34)',kind:'cloister'},
+ {layers:['z0_1','z0_2','z0_3'],par:[0.12,0.28,0.5],sky:'#1c0408',tint:'rgba(170,20,40,.40)',kind:'mist'},
 ];
 Object.assign(SHEETS,{
  tyra_idle:{src:'assets/tyra_idle.png',cw:80,ch:80,n:4,fps:7},tyra_atk:{src:'assets/tyra_atk.png',cw:80,ch:80,n:4,fps:12},
@@ -369,6 +373,16 @@ function flattenTerra(){ // keep interactions on level ground: flatten around do
  for(const px of pts){STAGE.terra.segs.push({x0:px-90,x1:px+90,y:FLOOR});}
  STAGE.terra.segs.sort((a,b)=>a.x0-b.x0);}
 function isPit(x){return groundY(x)===Infinity;}
+
+function mkZoneAuto(name,w,pat,boss,floor,edge,loots,wallN){
+ const lay=mkLayout(w,pat,700,w-1000,400).concat([[boss,w-400]]);
+ const chests=[];for(let i=1;i<=4;i++)chests.push({x:Math.round(w*i/5/100)*100+60,open:0,loot:loots[i%loots.length]});chests.push({x:w-700,open:0,loot:'gold_big'});
+ const urns=[],ores=[],walls=[],segs=[];
+ for(let x=900;x<w-900;x+=1500){urns.push([x,'gold']);urns.push([x+700,(x/1500)%2?'potion':'gold']);}
+ for(let x=1300;x<w-900;x+=1700){ores.push([x,'stone']);ores.push([x+850,'ore']);}
+ for(let i=1;i<=wallN;i++)walls.push({x:Math.round(w*i/(wallN+1)/100)*100+20,hp:3,loot:'gold_big'});
+ for(let x=1000;x<w-1500;x+=1700){segs.push({x0:x,x1:x+850,y:436+((x/100)%3)*8});segs.push({pit:true,x0:x+1100,x1:x+1190});}
+ return {name,w,floor,floorEdge:edge,layout:lay,chests,urns,ores,walls,terra:mkTerra(w,segs)};}
 const ZONES=[
  {name:'MIST GATE',w:9600,floor:'#241d33',floorEdge:'#2f2742',
   layout:mkLayout(9600,['hound','bat','eye','hound','ghost','bat','archer','spear','skull'],700,9300,430),
@@ -420,6 +434,10 @@ const ZONES=[
   walls:[{x:4300,hp:3,loot:'gold_big'},{x:9800,hp:3,loot:'gold_big'},{x:13600,hp:3,loot:'gold_big'}],
   ores:[[1300,'stone'],[2800,'ore'],[4700,'stone'],[6600,'ore'],[8400,'stone'],[10200,'stone'],[12000,'ore'],[13300,'stone']],
   terra:mkTerra(16000,[{x0:900,x1:1800,y:446},{x0:2600,x1:3500,y:438},{x0:5200,x1:6100,y:450},{x0:7000,x1:7900,y:440},{x0:8700,x1:9500,y:448},{x0:11100,x1:12000,y:438},{x0:12600,x1:13400,y:446},{pit:true,x0:2200,x1:2290},{pit:true,x0:6400,x1:6490},{pit:true,x0:10000,x1:10090},{pit:true,x0:12300,x1:12390},{pit:true,x0:14100,x1:14190}])},
+ mkZoneAuto('DROWNED ORGAN HALL',17600,['ghost','countess','eye','archer','spear','vgirl','skull','warrior'],'boss6','#10202c','#1a3244',['p_heal','a_oath','p_heal'],3),
+ mkZoneAuto('BONE FORGE',19200,['skull','warrior','tyra','spear','hound','warrior','spider','archer','tyra'],'boss7','#2a1410','#40201a',['p_heal','w_crimson','p_heal'],3),
+ mkZoneAuto('HOLLOW SPIRE',20800,['bat','countess','eye','spider','ghost','tyra','archer','vgirl','skull','warrior'],'boss8','#141a30','#202a48',['p_heal','a_oath','p_heal'],4),
+ mkZoneAuto('THRONE OF MALCHOR',22400,['warrior','countess','tyra','spear','ghost','vgirl','archer','skull','tyra','warrior','eye'],'boss9','#2a0c14','#3e1420',['p_heal','p_heal','gold_big'],4),
 ];
 const SUBS={
  z0_crypt:{name:'FORGOTTEN CRYPT',w:2800,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#08060f',tint:'rgba(10,10,30,.55)',floor:'#191526',floorEdge:'#241f38',
@@ -527,15 +545,29 @@ const ETYPES={
  spider:{idle:'spider_idle',run:'spider_idle',attack:'spider_atk',hp:22,atk:8,spd:2.3,w:56,h:36,xp:16,gold:7,sc:1.15},
  boss4:{idle:'tyraboss_idle',run:'tyraboss_atk',hp:560,atk:20,spd:1.0,w:150,h:110,xp:700,gold:420,sc:3.2,boss:true,name:'HOUND-KING OF THE CLOISTER',ph:['THE HOUND-KING ROARS - BONES RATTLE','THE HOUND-KING ENRAGES - THE PACK COMES']},
  boss5:{idle:'nightmare',run:'nightmare_run',hp:700,atk:22,spd:1.2,w:110,h:80,xp:900,gold:520,sc:3.0,boss:true,name:'ARCHIVIST OF ASH',ph:['THE ARCHIVIST TURNS A PAGE - THE FLOOR BURNS','THE ARCHIVIST UNBINDS THE STACKS - ASH RISES']},
+ boss6:{idle:'nightmare',run:'nightmare_run',hp:850,atk:24,spd:1.3,w:110,h:80,xp:1100,gold:600,sc:3.4,boss:true,name:'CANTOR OF THE DROWNED ORGAN',ph:['THE CANTOR SINGS - THE WATER RISES','THE CANTOR HOLDS THE LAST NOTE - THE CHOIR WAKES']},
+ boss7:{idle:'demon_idle',run:'demon_attack',hp:1000,atk:26,spd:1.0,w:120,h:130,xp:1300,gold:700,sc:1.5,boss:true,name:'FORGEMASTER OF BONE',ph:['THE FORGE ROARS - SPARKS EVERYWHERE','THE FORGEMASTER HAMMERS THE ANVIL - THE DEAD RISE']},
+ boss8:{idle:'tyraboss_idle',run:'tyraboss_atk',hp:1150,atk:28,spd:1.5,w:150,h:110,xp:1500,gold:800,sc:3.8,boss:true,name:'SPIREKEEPER',ph:['THE SPIREKEEPER SHRIEKS - THE TOWER SHAKES','THE SPIREKEEPER SWARMS - WINGS IN THE DARK']},
+ boss9:{idle:'demon_idle',run:'demon_attack',hp:1800,atk:32,spd:1.1,w:120,h:130,xp:4000,gold:2000,sc:2.0,boss:true,name:'MALCHOR, THE CRIMSON ECHO',ph:['MALCHOR RISES - THE THRONE BLEEDS','MALCHOR CALLS HIS COURT - THE ECHO IS ANGRY']},
  boss3:{idle:'demon_idle',run:'demon_attack',hp:430,atk:18,spd:.9,w:120,h:130,xp:520,gold:320,sc:1.15,boss:true,name:'WARDEN OF THE THRESHOLD',ph:['THE WARDEN STIRS - THE THRESHOLD SHAKES','THE WARDEN ENRAGES']},
 };
+const LORE=[["Mist Gate: 'They called it the Crimson Echo. A voice that answers the dead.'", "Mist Gate: 'Ghurab keeps the gate. He remembers who walked in. Few walked out.'"], ["Vestibule: 'The Bishop turned himself to stone to stop listening.'", "Vestibule: 'Every pew is carved with one word: ANSWER.'"], ["Glass Garden: 'The Lady grew roses from the screams. They never wilt.'", "Glass Garden: 'Do not drink from the fountain. It drinks back.'"], ["Sanctum: 'The Warden was a man once. He swore to keep the door shut.'", "Sanctum: 'Behind the threshold, the echo grows louder with each step.'"], ["Cloister: 'The hounds were the choir's pets. The monks fed them bad news.'", "Cloister: 'A monk's last note: Malchor does not want a throne. He wants a listener.'"], ["Library: 'Every book here ends mid-sentence. The Archivist ate the endings.'", "Library: 'Ash on the shelves is old ink. It still whispers if you blow on it.'"], ["Organ Hall: 'The Cantor sings the dead's names. Hear yours and you stay.'", "Organ Hall: 'The pipes are bones. The wind is a drowned prayer.'"], ["Bone Forge: 'Malchor's armor was beaten from the Forgemaster's own ribs.'", "Bone Forge: 'The anvil rings once for every soul the echo takes.'"], ["Spire: 'The Spirekeeper climbed to escape the voice. The voice climbed faster.'", "Spire: 'From up here you can see the throne. It is lit from inside.'"], ["Throne: 'Malchor: I only wanted someone to answer me.'", "Throne: 'The echo was never evil. It was lonely. It is still dangerous.'"]];
 function initStructures(){
+ for(let zi=0;zi<ZONES.length;zi++){const Z=ZONES[zi];Z.lore=[];Z.shrines=[];
+  for(let k=0;k<2;k++){let x=Math.round(Z.w*(k?0.72:0.34)/10)*10;for(let t=0;t<30;t++){if(!Z.plats||!Z.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+300))break;x+=100;}Z.lore.push({x,t:LORE[zi][k],id:'l'+zi+'_'+k});}
+  {let x=Math.round(Z.w*0.52/10)*10;for(let t=0;t<40;t++){if(!Z.plats||!Z.plats.some(p=>p.st&&Math.abs(p.x-x)<p.w/2+300))break;x+=100;}Z.shrines.push({x,used:0});}}
+
 addStructures(ZONES[0],[{type:'hall',x:2700,rw:520,loot:'p_heal'},{type:'zig',x:6600,top:260,loot:'gold_big'}]);
 addStructures(ZONES[1],[{type:'zig',x:2500,top:240},{type:'hall',x:5000,rw:560,guard:'spear'},{type:'hall',x:8700,rw:520}]);
 addStructures(ZONES[2],[{type:'hall',x:2500,rw:560,guard:'countess'},{type:'zig',x:7800,top:260},{type:'hall',x:9000,rw:520,guard:'countess'}]);
 addStructures(ZONES[3],[{type:'zig',x:1900,top:260},{type:'hall',x:4900,rw:620,guard:'countess'},{type:'hall',x:8900,rw:560},{type:'zig',x:10300,top:240}]);
 addStructures(ZONES[4],[{type:'hall',x:1800,rw:600,guard:'spider'},{type:'zig',x:5300,top:280},{type:'hall',x:7300,rw:640,guard:'tyra'},{type:'zig',x:10600,top:260}]);
 addStructures(ZONES[5],[{type:'hall',x:2200,rw:600,guard:'countess'},{type:'zig',x:4800,top:280},{type:'hall',x:7000,rw:680,guard:'spear'},{type:'zig',x:9200,top:260},{type:'hall',x:11000,rw:700,guard:'tyra'},{type:'hall',x:13000,rw:620,guard:'warrior'}]);
+
+ {const kinds=[['hall','zig'],['zig','hall'],['hall','hall','zig']];
+  for(let zi=6;zi<=9;zi++){const Z=ZONES[zi],sp=[];let x=2000,j=0;
+   while(x<Z.w-2800){const t=kinds[(zi+j)%3][j%2==0?0:1]||'hall';sp.push(t==='hall'?{type:'hall',x,rw:560+((j*60)%200),guard:['warrior','countess','spear','tyra'][(zi+j)%4]}:{type:'zig',x,top:240+((j*20)%60)});x+=2300;j++;}
+   addStructures(Z,sp);}}
 }
 initStructures();
 function spawn(){
@@ -1039,6 +1071,8 @@ function update(){
    const r=e.hp/e.maxhp,np=r>.6?1:r>.3?2:3;
    if(np>e.phase){e.phase=np;shakeT=14;
     msg=d.ph?d.ph[np-2]:(e.kind==='boss'?(np===2?'THE BISHOP CRACKS - STONE SPLINTERS':'THE BISHOP ENRAGES'):(np===2?'THE LADY WILTS - THORNS UNLEASHED':'THE LADY ENRAGES'));msgT=90;
+    {const SM={boss6:{3:['ghost',3]},boss7:{3:['skull',3],2:['spear',1]},boss8:{3:['bat',4]},boss9:{2:['countess',2],3:['tyra',2]}}[e.kind];
+     const sp=SM&&SM[np];if(sp){for(let si=0;si<sp[1];si++){const sx=e.x+(si-(sp[1]-1)/2)*140,dd=ETYPES[sp[0]];enemies.push({kind:sp[0],x:sx,y:groundY(sx)===Infinity?FLOOR:groundY(sx),w:dd.w,h:dd.h,hp:dd.hp,maxhp:dd.hp,face:-1,hurtT:0,t:si*20,anim:dd.idle,frame:0,ft:0,dead:0,dying:0,state:'chase',home:sx,cd:0,phase:1,pdir:1,pt:80});}}}
     if(e.kind==='boss4'&&np===3){for(let si=0;si<3;si++){const sx=e.x+(si-1)*150;enemies.push({kind:'spider',x:sx,y:groundY(sx)||FLOOR,w:56*1.15,h:36*1.15,hp:22,maxhp:22,face:-1,hurtT:0,t:si*20,anim:'spider_idle',frame:0,ft:0,dead:0,dying:0,state:'chase',home:sx,cd:0,phase:1,pdir:1,pt:80});}}
     if(e.kind==='boss2'&&np===3){for(let si=0;si<2;si++)enemies.push({kind:'hound',x:e.x+(si?120:-120),y:groundY(e.x+(si?120:-120))||FLOOR,w:56*2.4,h:30*2.4,hp:26,maxhp:26,face:-1,hurtT:0,t:si*20,anim:'hound_idle',frame:0,ft:0,dead:0,dying:0,state:'chase',home:e.x,cd:0,phase:1,pdir:1,pt:80});}
    }
@@ -1065,13 +1099,16 @@ function update(){
  if(boss&&boss.hp>0&&boss.state!=='patrol'&&!arena){arena={x0:boss.home-560,x1:boss.home+560};msg='THE ARENA SEALS!';msgT=90;shake(6);}
  if(arena){hero.x=Math.max(arena.x0+40,Math.min(arena.x1-40,hero.x));
   if(!boss||boss.hp<=0){arena=null;msg='THE SEAL BREAKS';msgT=90;}}
+ if(!inSub&&!hero.dead){
+  for(const lr of (STAGE.lore||[])){if(Math.abs(hero.x-lr.x)<50){S.lore=S.lore||{};if(!S.lore[lr.id]){S.lore[lr.id]=1;save();}msg=lr.t;msgT=300;}}
+  for(const sh of (STAGE.shrines||[])){if(!sh.used&&Math.abs(hero.x-sh.x)<44){sh.used=1;hero.hp=hero.maxhp;msg='ECHO SHRINE - YOUR WOUNDS CLOSE, THE ECHO FADES';msgT=140;for(let bi=0;bi<14;bi++)fx.push({t:'num',x:hero.x+(bi-7)*6,y:hero.y-60-bi*5,v:'+',l:30,c:'#ff6a82'});}}}
  const bossAlive=enemies.some(e=>e.boss&&e.hp>0);
  const mobsAlive=enemies.some(e=>e.hp>0);
  if(!inSub&&hero.x>=STAGE.w-62){
   if(zone===0&&mobsAlive){hero.x=STAGE.w-62;if(msgT<=0){msg='the gate seal holds - clear the mist';msgT=80;}}
   else if(zone>0&&bossAlive){hero.x=STAGE.w-62;if(msgT<=0){msg='the way is sealed - slay '+(ETYPES[STAGE.layout[STAGE.layout.length-1][0]].name||'the guardian');msgT=80;}}
   else if(zone<ZONES.length-1){zone++;STAGE=ZONES[zone];S.zone=zone;hero.x=80;cam=0;spawn();save();fade=20;msg=STAGE.name;msgT=120;}
-  else{hero.x=STAGE.w-62;if(msgT<=0){msg='END OF THE SLICE - the castle goes on...';msgT=140;}}
+  else{hero.x=STAGE.w-62;if(msgT<=0){msg='MALCHOR FALLS - THE ECHO FADES. THE TALE ENDS (v21)';msgT=200;}}
  }
  if(!inSub&&hero.x<=42&&zone>0){zone--;STAGE=ZONES[zone];S.zone=zone;hero.x=STAGE.w-110;spawn();save();fade=20;msg=STAGE.name;msgT=120;}
 }
@@ -1235,6 +1272,13 @@ function render(){
  ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#9adfff';
  ui.fillText('GHURAB',ghurab.x-cam,ghurab.y-134);
  if(Math.abs(hero.x-ghurab.x)<70&&!panel&&dlgI<0){ui.fillStyle='#ffd54f';ui.fillText(S.ghMet?'▲ UP: SHOP & CRAFT':'▲ UP: TALK',ghurab.x-cam,ghurab.y-150);}}
+ // lore stones + echo shrines
+ for(const lr of (STAGE.lore||[])){const lx=lr.x-cam;if(lx<-40||lx>W+40)continue;const lg=groundY(lr.x)===Infinity?FLOOR:groundY(lr.x);const got=S.lore&&S.lore[lr.id];
+  ui.fillStyle='#2a2238';ui.fillRect(lx-12,lg-34,24,34);ui.fillStyle='#3a3050';ui.fillRect(lx-12,lg-34,24,4);
+  ui.save();ui.globalCompositeOperation='lighter';const pu=.5+.5*Math.sin(tick*.05+lr.x);ui.fillStyle=got?'rgba(120,120,160,.25)':'rgba(255,90,110,'+(0.35+0.3*pu).toFixed(3)+')';ui.fillRect(lx-5,lg-26,10,3);ui.fillRect(lx-3,lg-20,6,3);ui.fillRect(lx-6,lg-14,12,3);ui.restore();}
+ for(const sh of (STAGE.shrines||[])){const sx=sh.x-cam;if(sx<-60||sx>W+60)continue;const sg=groundY(sh.x)===Infinity?FLOOR:groundY(sh.x);
+  ui.fillStyle='#3a1a24';ui.fillRect(sx-16,sg-18,32,18);ui.fillStyle='#5a2434';ui.fillRect(sx-10,sg-30,20,12);
+  ui.save();ui.globalCompositeOperation='lighter';const pu=.5+.5*Math.sin(tick*.07+sh.x);ui.fillStyle=sh.used?'rgba(90,60,70,.3)':'rgba(255,60,80,'+(0.45+0.35*pu).toFixed(3)+')';ui.beginPath();ui.arc(sx,sg-40-pu*3,sh.used?4:7,0,6.3);ui.fill();ui.restore();}
  // rooms (back wall, windows, pillars)
  for(const rm of (STAGE.rooms||[])){const rx=rm.x0-cam,rw=rm.x1-rm.x0;if(rx>W+20||rx+rw<-20)continue;
   ui.fillStyle='rgba(12,8,22,.78)';ui.fillRect(rx,rm.y,rw,FLOOR-rm.y);
@@ -1410,7 +1454,7 @@ function render(){
   ui.fillText(ETYPES[b.kind].name,W/2,72);}
  if(mapOpen)drawMap();
  if(fade>0){ui.fillStyle='rgba(5,3,10,'+(fade/20)+')';ui.fillRect(0,0,W,H);fade--;}
- if(msgT>0&&msg){ui.globalAlpha=Math.min(1,msgT/40);ui.font='30px "Pirata One",monospace';ui.fillStyle=GOLDL;ui.textAlign='center';ui.fillText(msg,W/2,120);ui.globalAlpha=1;}
+ if(msgT>0&&msg){ui.globalAlpha=Math.min(1,msgT/40);ui.font=Math.max(15,Math.min(30,Math.floor(900/(msg.length*0.5))))+'px "Pirata One",monospace';ui.fillStyle=GOLDL;ui.textAlign='center';ui.fillText(msg,W/2,120);ui.globalAlpha=1;}
  // panels (shop / gear)
  if(panel){
   gPanel(24,78,W-48,240);
