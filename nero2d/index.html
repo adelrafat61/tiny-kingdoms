@@ -616,9 +616,9 @@ function termX(Z,x,w,r){ // nearest x >= x with flat free ground: no structures,
  for(let t=0;t<120;t++){if(!bad(x))return x;x+=60;}return x;}
 function groundY2(Z,x){for(const p of Z.terra.pits)if(x>=p.x0&&x<=p.x1)return Infinity;return 1;}
 function freeSpan(Z,from,w,lim){for(let x=from;x<lim;x+=50){let ok=true;
-  for(const p of Z.plats)if(p.x+p.w/2>x-500&&p.x-p.w/2<x+w+500){ok=false;break;}
-  if(ok)for(const t of [Z.doors,Z.ladders,Z.walls,Z.ways,Z.lore,Z.shrines,Z.altars,Z.bdoors,Z.relics])for(const o of (t||[]))if(o.x>x-250&&o.x<x+w+250){ok=false;break;}
-  if(ok&&Z.terra.pits.some(pp=>pp.x1>x-300&&pp.x0<x+w+300))ok=false;
+  for(const p of Z.plats)if(p.x+p.w/2>x-140&&p.x-p.w/2<x+w+140){ok=false;break;}
+  if(ok)for(const t of [Z.doors,Z.ladders,Z.walls,Z.ways,Z.lore,Z.shrines,Z.altars,Z.bdoors,Z.relics])for(const o of (t||[]))if(o.x>x-170&&o.x<x+w+170){ok=false;break;}
+  if(ok&&Z.terra.pits.some(pp=>pp.x1>x-220&&pp.x0<x+w+220))ok=false;
   if(ok)return x;}return null;}
 function carveGap(Z,x0,w,need){const x1=x0+w;
  Z.terra.segs=Z.terra.segs.filter(g=>g.dflt||g.x1<x0-200||g.x0>x1+200);
@@ -637,8 +637,8 @@ function addLink(a,xa,b,xb,o){const A=ZONES[a],B=ZONES[b];xa=termX(A,xa,80,220);
 const LINKS=[];
 function shapeWorld(){
  // dash/glide/double-jump gaps in the branches (widths from a jump simulation: J+DJ ~300, J+AD ~365, J+DJ+AD ~510, all three ~1000)
- const GP=[[10,'dj',260,2200],[10,'dj',300,6200],[11,'dj+ad',400,2600],[11,'dj+ad',420,6200],[12,'gl',680,2800],[12,'dj+ad',410,6600],[13,'dj+ad',400,2400],[13,'dj',280,5200],[14,'gl',690,2600],[14,'dj+ad',400,5600]];
- for(const [zi,need,w,from] of GP){const Z=ZONES[zi],x=freeSpan(Z,from,w,Z.w-3300);if(x!==null)carveGap(Z,x,w,need);}
+ const GP=[[10,"dj",260,2200],[10,'dj',300,6200],[11,'dj+ad',400,2600],[11,'dj+ad',420,6200],[12,'gl',680,2800],[12,'dj+ad',410,6600],[13,'dj+ad',400,2400],[13,'dj',280,5200],[14,'gl',690,2600],[14,'dj+ad',400,5600]];
+ for(const [zi,need,w,from] of GP){const Z=ZONES[zi],x=freeSpan(Z,from,w,Z.w-2500);if(x!==null)carveGap(Z,x,w,need);}
  // branch bosses: arena before the prize, prize behind the guardian
  for(let zi=MAIN;zi<ZONES.length;zi++){const Z=ZONES[zi];
   Z.layout=Z.layout.filter(([k,x])=>(ETYPES[k]&&ETYPES[k].boss)||x<Z.w-2400);
