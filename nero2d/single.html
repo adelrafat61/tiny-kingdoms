@@ -226,7 +226,7 @@ Object.assign(SHEETS,{
  ghost:{src:'assets/ghost.png',cw:64,ch:80,n:7,fps:8},
  ghost_shriek:{src:'assets/ghost_shriek.png',cw:64,ch:80,n:4,fps:10},
  demon_idle:{src:'assets/demon_idle.png',cw:160,ch:144,n:6,fps:8},
- demon_attack:{src:'assets/demon_attack.png',cw:240,ch:192,n:11,fps:14},
+ demon_attack:{src:'assets/demon_attack.png',cw:192,ch:176,n:8,fps:14},
  nero_SP1:{src:'assets/nero_sp1.png',cw:128,ch:64,n:8,fps:26},
  nero_SP2:{src:'assets/nero_sp2.png',cw:128,ch:64,n:4,fps:6},
  nero_SP3:{src:'assets/nero_sp3.png',cw:128,ch:64,n:4,fps:16},
@@ -915,13 +915,18 @@ function heroHit(dmg){
 }
 // ---------- anim ----------
 function A(a){return (S.char||'nero')+'_'+a;}
-function setAnim(o,a){if(o.hero)a=A(a);if(o.anim!==a){o.anim=a;o.frame=0;o.ft=0;if(o.hero)o.arate=1;}}
+function setAnim(o,a){if(o.hero)a=A(a);if(o.anim!==a){o.anim=a;o.frame=0;o.ft=0;o.fallT=0;if(o.hero)o.arate=1;}}
 function stepAnim(o){const s=SHEETS[o.anim];if(!s)return;
+ if(o.hold){o.hold=false;return;}
+ if(o.hero){const an=o.anim;
+  if(an===A('Hit')){o.frame=o.hurtT>64?0:Math.min(1,s.n-1);if(o.hurtT<=50)o.frame=s.n-1;return;}
+  if(an===A('Jump')){o.frame=Math.min(s.n-1,o.vy<-8?0:o.vy<-2?1:2);return;}
+  if(an===A('Fall')){o.fallT=(o.fallT||0)+1;o.frame=Math.min(s.n-1,Math.floor(o.fallT/5));return;}}
  let rate=o.arate||1;
  if(o.hero&&(o.anim===A('Attack')||o.anim===A('Attack2'))){
   rate=o.frame<1?.5:(o.frame>=s.n-2?.7:1.5);} // anticipation - strike - recovery
  o.ft+=rate;
- if(o.ft>=60/s.fps){o.ft=0;o.frame++;if(o.frame>=s.n){if(o.hero&&o.anim===A('Death'))o.frame=s.n-1;else o.frame=0;}}}
+ if(o.ft>=60/s.fps){o.ft=0;o.frame++;if(o.frame>=s.n){if((o.hero&&(o.anim===A('Death')||o.anim===A('Attack')||o.anim===A('Attack2')))||o.dying||(o.state==='strike'&&o.anim!==o.runA))o.frame=s.n-1;else o.frame=0;}}}
 function draw(o,scale,flip){
  const s=SHEETS[o.anim];if(!s||!IMG[o.anim].complete)return;
  const f=Math.min(o.frame,s.n-1);
@@ -931,6 +936,9 @@ function draw(o,scale,flip){
  if(flip)ui.scale(-1,1);
  const an=o.anim.toLowerCase();
  if(an.includes('idle')&&!(o.hero&&(o.atkT>0||o.spT>0))){const br=1+Math.sin(tick*.07+o.x*.1)*.022;ui.scale(1,br);} // breathing
+ if(o.hero&&!o.dead){if(!o.onGround&&o.rollT<=0){const k=Math.min(.14,Math.abs(o.vy)*.011);ui.scale(1-k*.6,1+k);}
+  if(o.lsq>0){const q=o.lsq/8;ui.scale(1+.2*q,1-.2*q);o.lsq--;}}
+ if(!o.hero&&o.state==='windup'&&o.hp>0)ui.translate(-5,0);else if(!o.hero&&o.state==='strike'&&o.hp>0)ui.translate(4,0);
  if(o.sq>0){o.sq--;ui.scale(1.16,.84);} // hit squash
  const mv=(an.includes('run')||an.includes('walk')||an.includes('_run')||an.includes('flight')===false&&an.includes('hound_run'))&&!o.dying&&!o.dead;
  if(mv&&!(ETYPES[o.kind]&&ETYPES[o.kind].fly)){
@@ -1052,7 +1060,7 @@ function update(){
   else{
    let gy=groundY(hero.x);const prevY=hero.y-hero.vy;
    if(!DOWN)for(const p2 of (STAGE.plats||[]).concat(placedCur)){if(hero.x>p2.x-p2.w/2-8&&hero.x<p2.x+p2.w/2+8&&prevY<=p2.y+(p2.st?44:0.5)&&p2.y<gy)gy=p2.y;}
-   if(hero.y>=gy&&hero.vy>=0){if(!hero.onGround&&hero.vy>6){burst(hero.x,hero.y-2,7,'#8a7f70',2.2,1.2,.06,2.2);}
+   if(hero.y>=gy&&hero.vy>=0){if(!hero.onGround&&hero.vy>6){hero.lsq=8;burst(hero.x,hero.y-2,7,'#8a7f70',2.2,1.2,.06,2.2);}
     hero.y=gy;hero.vy=0;hero.onGround=true;}
    else if(hero.onGround&&gy!==Infinity&&hero.y-gy>0&&hero.y-gy<=18){hero.y=gy;hero.vy=0;} // step up small rises
    else if(hero.y<gy-3)hero.onGround=false;
@@ -1159,8 +1167,8 @@ function update(){
   }
   else if(e.state==='windup'){
    e.wt--;if(e.wt>8)e.face=dx>0?1:-1; // commit: stop tracking late in the telegraph
-   setAnim(e,d.idle);
-   if(e.wt<=0){e.state='strike';e.st=e.ak==='pounce'?24:d.boss?(e.ak==='heavy'?26:14):16;e.struck=false;}
+   if(d.attack&&!d.shoots&&e.kind!=='ghost'){setAnim(e,d.attack);e.frame=0;e.hold=true;}else setAnim(e,d.idle);
+   if(e.wt<=0){e.state='strike';e.st=e.ak==='pounce'?24:d.boss?(e.ak==='heavy'?26:14):16;e.st0=e.st;e.struck=false;}
   }
   else if(e.state==='recover'){
    e.rt--;setAnim(e,d.idle); // punish window: stands still
@@ -1179,7 +1187,7 @@ function update(){
     if(!e.struck&&e.st<=6){e.struck=true;shakeT=6;if(adx<170)heroHit(d.atk);}
    }
    else{
-    setAnim(e,d.run);
+    e.runA=d.attack||d.run;setAnim(e,e.runA);{const ss=SHEETS[e.anim];if(ss){e.frame=Math.min(ss.n-1,Math.floor((1-e.st/(e.st0||16))*ss.n));e.hold=true;}}
     const lunge=e.ak==='pounce'?7.6:d.boss?(e.ak==='heavy'?3.2:(e.phase>=3?5.0:4.2)):4.2;
     e.x+=e.face*lunge;
     const bdmg=d.boss?Math.round(d.atk*(e.ak==='heavy'?1.6:.85)):d.atk;
@@ -1243,6 +1251,7 @@ function update(){
   if(Math.abs(e.x-hero.x)<(e.w+40)/2&&Math.abs((e.y-e.h/2)-(hero.y-50))<(e.h+80)/2-8&&hero.hurtT<=0&&!hero.dead){
    heroHit(Math.max(1,Math.round(d.atk*.5)));hero.x+=(hero.x<e.x?-1:1)*34;hero.vx=(hero.x<e.x?-1:1)*6;}
  }
+ stepAnim(hero);for(const e of enemies)stepAnim(e);
  for(const pr of projs){pr.x+=pr.vx;pr.y+=pr.vy||0;pr.l--;pr.ft++;
   if(pr.kind==='wave'){if(Math.abs(pr.x-hero.x)<26&&hero.y>pr.y-26&&!hero.dead){heroHit(pr.dmg);pr.l=0;}continue;}
   if(pr.kind==='ember'){const gE=groundY(pr.x);if(pr.y>=(gE===Infinity?FLOOR:gE)-6){pr.l=0;continue;}if(Math.abs(pr.x-hero.x)<24&&Math.abs(pr.y-(hero.y-50))<46&&!hero.dead){heroHit(pr.dmg);pr.l=0;}continue;}
