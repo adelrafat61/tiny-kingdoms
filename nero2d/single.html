@@ -644,7 +644,7 @@ function shapeWorld(){
   Z.layout=Z.layout.filter(([k,x])=>(ETYPES[k]&&ETYPES[k].boss)||x<Z.w-2400);
   const bi=Z.layout.findIndex(([k])=>ETYPES[k]&&ETYPES[k].boss);if(bi>=0)Z.layout[bi][1]=Z.w-1500;
   Z.chests=Z.chests.filter(c=>c.y||c.x<Z.w-2400);Z.relics=[];
-  const px=Z.w-640;
+  const px=Z.w-900;
   if(Z.need==='dj'&&zi===10)Z.relics.push({x:px,k:'ad'});
   if(Z.need==='ad'&&zi===11)Z.relics.push({x:px,k:'gl'});
   if(zi===12){Z.chests.push({x:px,open:0,loot:'w_dusk'});Z.chests.push({x:px+90,open:0,loot:'a_oath'});}
@@ -820,7 +820,7 @@ function drawMap(){
  ui.textAlign='center';ui.lineWidth=1;
  const rl=abilities();ui.font='14px "Grenze Gotisch",monospace';ui.fillStyle=BONE;
  ui.fillText('RELICS:  WING '+(rl.dj?'[X]':'[ ]')+'   DASH '+(rl.ad?'[X]':'[ ]')+'   GLIDE '+(rl.gl?'[X]':'[ ]')+'      WAYSTONES: '+Object.keys(S.ways).length+' / '+ALLWAYS.length,W/2,H-120);
- ui.fillStyle='#9a90b0';ui.font='12px monospace';ui.fillText('solid line = two-way passage   dashed arrow = one-way shortcut   dotted down = branch gate',W/2,H-72);ui.font='14px "Grenze Gotisch",monospace';ui.fillStyle=BONE;ui.fillText(mapTravel?'tap a glowing waystone to travel there':'branches open with relics found in the castle. Walk left from a branch to return.',W/2,H-96);
+ ui.fillStyle='#9a90b0';ui.font='12px monospace';ui.fillText('solid = two-way passage   dashed arrow = one-way shortcut   dotted down = branch gate',W/2,H-36);ui.font='14px "Grenze Gotisch",monospace';ui.fillStyle=BONE;ui.fillText(mapTravel?'tap a glowing waystone to travel there':'branches open with relics found in the castle. Walk left from a branch to return.',W/2,H-96);
  ui.fillStyle=DIM;ui.font='12px "Grenze Gotisch",monospace';
  ui.fillText('tap anywhere else to close',W/2,H-70);}
 function castSpecial(spn){const sp=SPECIALS[S.char||'nero'][spn-1];
