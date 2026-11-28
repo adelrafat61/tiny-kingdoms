@@ -154,18 +154,24 @@ const ZONES=[
   chests:[{x:1400,open:0,loot:'a_leather'},{x:3800,open:0,loot:'w_fang'},{x:6200,open:0,loot:'p_heal'},{x:9300,open:0,loot:'p_heal'},{x:8380,y:330,open:0,loot:'a_oath'}],
   ladders:[{x:7000,y0:470,y1:330}],
   plats:[{x:7120,y:330,w:200},{x:7420,y:290,w:170},{x:7720,y:250,w:170},{x:8050,y:290,w:170},{x:8380,y:330,w:190}],
-  doors:[{x:4600,to:'z0_crypt'}]},
+  doors:[{x:4600,to:'z0_crypt'}],
+  urns:[[900,'gold'],[1600,'gold'],[2500,'potion'],[3400,'gold'],[4200,'gold'],[5400,'gold'],[6800,'potion'],[7800,'gold'],[8600,'gold']],
+  walls:[{x:5200,hp:3,loot:'gold_big'}]},
  {name:'LOWER VESTIBULE',w:10400,floor:'#1d2333',floorEdge:'#27304a',
   layout:mkLayout(10400,['eye','vgirl','skull','ghost','hound','vgirl','ghost','skull','eye','vgirl'],600,9800,430).concat([['boss',10080]]),
   chests:[{x:1800,open:0,loot:'p_heal'},{x:4600,open:0,loot:'a_leather'},{x:7600,open:0,loot:'p_heal'},{x:9700,open:0,loot:'p_heal'},{x:3950,y:300,open:0,loot:'w_crimson'}],
   ladders:[{x:3200,y0:470,y1:300}],
   plats:[{x:3320,y:300,w:200},{x:3620,y:260,w:180},{x:3950,y:300,w:190}],
-  doors:[{x:8200,to:'z1_chapel'}]},
+  doors:[{x:8200,to:'z1_chapel'}],
+  urns:[[1000,'gold'],[2400,'gold'],[4000,'potion'],[5800,'gold'],[7200,'gold'],[9000,'gold']],
+  walls:[{x:6600,hp:3,loot:'gold_big'}]},
  {name:'BROKEN GLASS GARDEN',w:11200,floor:'#231a2e',floorEdge:'#2e2440',
   layout:mkLayout(11200,['ghost','vgirl','countess','skull','hound','countess','eye','vgirl','ghost','countess'],700,10500,430).concat([['boss2',10900]]),
   chests:[{x:1600,open:0,loot:'p_heal'},{x:5200,open:0,loot:'p_heal'},{x:8400,open:0,loot:'p_heal'},{x:10500,open:0,loot:'p_heal'},{x:7000,y:260,open:0,loot:'w_moon'}],
   plats:[{x:6100,y:400,w:150},{x:6400,y:350,w:140},{x:6700,y:300,w:140},{x:7000,y:260,w:150}],
-  doors:[{x:5600,to:'z2_vault'}]},
+  doors:[{x:5600,to:'z2_vault'}],
+  urns:[[900,'gold'],[2200,'gold'],[3600,'gold'],[5000,'potion'],[7800,'gold'],[9200,'gold'],[10400,'gold']],
+  walls:[{x:4200,hp:3,loot:'gold_big'}]},
 ];
 const SUBS={
  z0_crypt:{name:'FORGOTTEN CRYPT',w:2800,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#08060f',tint:'rgba(10,10,30,.55)',floor:'#191526',floorEdge:'#241f38',
@@ -199,7 +205,7 @@ function abilities(){return{dj:S.level>=5,ad:S.level>=10,gl:S.level>=15};}
 function abilityMsg(l){return l===5?'NEW ABILITY: DOUBLE JUMP!':l===10?'NEW ABILITY: AIR DASH!':l===15?'NEW ABILITY: GLIDE!':null;}
 let mapOpen=false,mPrev=false,ptPrev=false,jPrev=false;
 const ghurab={x:340,y:FLOOR,anim:'ghost',frame:0,ft:0};
-let chests=[];
+let chests=[],urns=[],walls=[],pickups=[],arena=null;
 const ETYPES={
  hound:{idle:'hound_idle',run:'hound_run',hp:26,atk:9,spd:1.5,w:56,h:30,xp:14,gold:6,sc:2.4},
  skull:{idle:'skull',run:'skull',hp:16,atk:7,spd:.9,w:44,h:66,xp:14,gold:5,sc:0.55,fly:true},
@@ -211,8 +217,10 @@ const ETYPES={
  boss2:{idle:'nightmare',run:'nightmare_run',hp:260,atk:16,spd:1.1,w:110,h:80,xp:350,gold:200,sc:2.2,boss:true,name:'LADY OF IRON ROSES'},
 };
 function spawn(){
- enemies=[];projs=[];chests.length=0;
+ enemies=[];projs=[];chests.length=0;urns=[];walls=[];pickups=[];arena=null;
  for(const c of (STAGE.chests||[]))chests.push(Object.assign({},c));
+ for(const u of (STAGE.urns||[]))urns.push({x:u[0],loot:u[1],dead:0});
+ for(const w of (STAGE.walls||[]))walls.push({x:w.x,hp:w.hp,loot:w.loot});
  for(const [k,x] of STAGE.layout){const d=ETYPES[k];
   enemies.push({kind:k,x,y:d.fly?FLOOR-95:FLOOR,w:d.w*d.sc,h:d.h*d.sc,hp:d.hp,maxhp:d.hp,face:-1,hurtT:0,t:Math.random()*60,anim:d.idle,frame:0,ft:0,dead:0,dying:0,boss:!!d.boss,state:'patrol',home:x,cd:40,phase:1,pdir:1,pt:80});}
 }
@@ -325,6 +333,23 @@ function drawMap(){
  ui.fillStyle=DIM;ui.font='12px "Grenze Gotisch",monospace';
  ui.fillText('tap anywhere to close',W/2,H-78);}
 function heroAtk(){return 10+S.level*2+itemAtk();}
+function dropLoot(x,kind){
+ if(kind==='gold')for(let i=0;i<3;i++)pickups.push({kind:'gold',x,y:FLOOR-26,vx:Math.random()*4-2,vy:-4-Math.random()*3,l:600});
+ else pickups.push({kind:'potion',x,y:FLOOR-26,vx:0,vy:-5,l:600});}
+function smashAt(xc,range){
+ for(const u of urns){if(!u.dead&&Math.abs(u.x-xc)<range+24){u.dead=1;shake(2);
+  fx.push({t:'hit',x:u.x,y:FLOOR-20,l:10,max:10});fx.push({t:'num',x:u.x,y:FLOOR-44,v:'SMASH',l:26,c:'#d8a04a'});dropLoot(u.x,u.loot);}}
+ for(const wl of walls){if(wl.hp>0&&Math.abs(wl.x-xc)<range+34){wl.hp--;shake(3);
+  fx.push({t:'hit',x:wl.x,y:FLOOR-70,l:8,max:8});
+  if(wl.hp<=0){chests.push({x:wl.x,open:0,loot:wl.loot});msg='HIDDEN NICHE REVEALED!';msgT=110;shake(6);}}}}
+function updatePickups(){
+ for(const pk of pickups){pk.vy+=.5;pk.x+=pk.vx;pk.y+=pk.vy;if(pk.y>FLOOR-8){pk.y=FLOOR-8;pk.vy=0;pk.vx*=.7;}
+  const dx=hero.x-pk.x;if(Math.abs(dx)<70&&!hero.dead){pk.x+=dx*.18;pk.y+=(hero.y-40-pk.y)*.18;}
+  if(Math.abs(dx)<26&&Math.abs(pk.y-(hero.y-40))<50){pk.l=0;
+   if(pk.kind==='gold'){S.gold+=5;fx.push({t:'num',x:pk.x,y:pk.y-16,v:'+5g',l:30,c:'#ffd54f'});}
+   else{S.potions++;fx.push({t:'num',x:pk.x,y:pk.y-16,v:'+POTION',l:34,c:'#ff6b6b'});}save();}
+  pk.l--;}
+ pickups=pickups.filter(pk=>pk.l>0);}
 function hitEnemy(e,dmg,dir){
  e.hp-=dmg;e.hurtT=10;e.x+=dir*8;stopT=Math.max(stopT,4);shake(3);
  fx.push({t:'hit',x:e.x,y:e.y-e.h/2,l:8,max:8});
@@ -402,7 +427,8 @@ function update(){
    else{let dn=null;for(const d of (STAGE.doors||[]))if(Math.abs(hero.x-d.x)<55){dn=d;break;}
    if(dn){if(inSub)exitSub();else enterSub(dn.to);}
    else for(const c of chests){if(!c.open&&Math.abs(hero.x-c.x)<60&&Math.abs((c.y||FLOOR)-hero.y)<60){c.open=1;
-    if(c.loot==='p_heal'){S.potions++;msg='FOUND: BLOOD POTION!';}
+    if(c.loot==='gold_big'){S.gold+=100;msg='FOUND: HIDDEN GOLD CACHE! +100g';}
+    else if(c.loot==='p_heal'){S.potions++;msg='FOUND: BLOOD POTION!';}
     else{S.inv.push(c.loot);msg='FOUND: '+ITEMS[c.loot].name.toUpperCase()+'!';}
     msgT=110;shake(3);save();break;}}}
   }
@@ -456,6 +482,7 @@ function update(){
    fx.push({t:'slash',x:hero.x+hero.face*66,y:hero.y-56,face:hero.face,l:12,max:12,col:scol});
    for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*60))<80&&(e.y-e.h)<hero.y&&e.y>(hero.y-132))
     hitEnemy(e,heroAtk()+Math.floor(Math.random()*4),hero.face);}
+   smashAt(hero.x+hero.face*60,80);
    }}
   // specials processing
   if(hero.spT>0){hero.spT--;const sp=SPECIALS[S.char||'nero'][hero.sp-1];
@@ -466,13 +493,16 @@ function update(){
      for(let hh=0;hh<hits;hh++)fx.push({t:'slash',x:hero.x+hero.face*(66+hh*24),y:hero.y-56,face:hero.face,l:12,max:12,col:sp.col});
      for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*60))<sp.range&&(e.y-e.h)<hero.y&&e.y>(hero.y-140))
       hitEnemy(e,Math.round(heroAtk()*sp.mul*hits),hero.face);}
+     smashAt(hero.x+hero.face*60,sp.range);
     }else if(sp.kind==='nova'){
      fx.push({t:'ring',x:hero.x,y:hero.y-60,l:18,max:18,col:sp.col,r:sp.range});
      for(const e of enemies){if(e.hp>0&&Math.abs(e.x-hero.x)<sp.range&&(e.y-e.h)<hero.y&&e.y>(hero.y-170))hitEnemy(e,Math.round(heroAtk()*sp.mul),e.x<hero.x?-1:1);}
+     smashAt(hero.x,sp.range);
      if(sp.heal){hero.hp=Math.min(hero.maxhp,hero.hp+sp.heal);fx.push({t:'num',x:hero.x,y:hero.y-110,v:'+'+sp.heal,l:44,c:'#ffe9a0'});}
      if(sp.self)hero.hp=Math.max(1,hero.hp-sp.self);
     }else if(sp.kind==='dash'){
      for(const e of enemies){if(e.hp>0&&Math.abs(e.x-hero.x)<sp.range&&(e.y-e.h)<hero.y&&e.y>(hero.y-132))hitEnemy(e,Math.round(heroAtk()*sp.mul),hero.face);}
+     smashAt(hero.x,sp.range);
      fx.push({t:'slash',x:hero.x,y:hero.y-56,face:hero.face,l:14,max:14,col:sp.col});
     }else if(sp.kind==='bats'){
      for(let b=0;b<3;b++)hprojs.push({kind:'bat',x:hero.x,y:hero.y-70-b*16,vx:hero.face*(6+b*1.6),dmg:Math.round(heroAtk()*sp.mul),l:90,col:sp.col,hit:[]});
@@ -600,6 +630,11 @@ function update(){
  for(const f of fx)f.l--;fx=fx.filter(f=>f.l>0);
  cam=Math.max(0,Math.min(STAGE.w-W,hero.x-W*0.42));
  // open-world zone chaining: walk through the edges
+ updatePickups();
+ const boss=enemies.find(e=>e.boss);
+ if(boss&&boss.hp>0&&boss.state!=='patrol'&&!arena){arena={x0:boss.home-560,x1:boss.home+560};msg='THE ARENA SEALS!';msgT=90;shake(6);}
+ if(arena){hero.x=Math.max(arena.x0+40,Math.min(arena.x1-40,hero.x));
+  if(!boss||boss.hp<=0){arena=null;msg='THE SEAL BREAKS';msgT=90;}}
  const bossAlive=enemies.some(e=>e.boss&&e.hp>0);
  const mobsAlive=enemies.some(e=>e.hp>0);
  if(!inSub&&hero.x>=STAGE.w-62){
@@ -725,6 +760,30 @@ function render(){
   ui.quadraticCurveTo(dx-26,FLOOR-96,dx,FLOOR-96);ui.quadraticCurveTo(dx+26,FLOOR-96,dx+26,FLOOR-70);ui.lineTo(dx+26,FLOOR);ui.stroke();
   ui.fillStyle='rgba(201,162,39,.22)';ui.fillRect(dx-20,FLOOR-88,40,88);
   if(Math.abs(hero.x-d.x)<55&&!panel){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#ffd54f';ui.fillText(inSub?'▲ UP: LEAVE':'▲ UP: ENTER',dx,FLOOR-108);}}
+ // urns (smashable, Terraria-style)
+ for(const u of urns){if(u.dead)continue;const ux=u.x-cam;
+  ui.fillStyle='#8a5a30';ui.beginPath();ui.ellipse(ux,FLOOR-14,13,14,0,0,7);ui.fill();
+  ui.fillStyle='#a06a3a';ui.beginPath();ui.ellipse(ux,FLOOR-26,8,5,0,0,7);ui.fill();
+  ui.fillStyle='#6a4420';ui.fillRect(ux-9,FLOOR-30,18,4);}
+ // cracked walls
+ for(const wl of walls){if(wl.hp<=0)continue;const wx=wl.x-cam;
+  ui.fillStyle='#3a3450';ui.fillRect(wx-26,FLOOR-120,52,120);
+  ui.fillStyle='#4a4266';ui.fillRect(wx-26,FLOOR-120,52,8);
+  ui.strokeStyle='#181424';ui.lineWidth=2;ui.beginPath();
+  ui.moveTo(wx-10,FLOOR-118);ui.lineTo(wx+4,FLOOR-80);ui.lineTo(wx-8,FLOOR-44);ui.lineTo(wx+6,FLOOR-8);
+  if(wl.hp<3){ui.moveTo(wx+14,FLOOR-110);ui.lineTo(wx-2,FLOOR-60);}
+  if(wl.hp<2){ui.moveTo(wx-18,FLOOR-90);ui.lineTo(wx+10,FLOOR-30);}
+  ui.stroke();
+  if(Math.abs(hero.x-wl.x)<90&&!panel){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#9a90b0';ui.fillText('cracked stone - strike it',wx,FLOOR-132);}}
+ // pickups
+ for(const pk of pickups){const px=pk.x-cam;
+  if(pk.kind==='gold'){ui.fillStyle='#ffd54f';ui.beginPath();ui.arc(px,pk.y,5,0,7);ui.fill();ui.fillStyle='#c9a227';ui.fillRect(px-2,pk.y-2,4,4);}
+  else{ui.fillStyle='#d94b4b';ui.beginPath();ui.ellipse(px,pk.y,6,8,0,0,7);ui.fill();ui.fillStyle='#e8e0c8';ui.fillRect(px-2,pk.y-12,4,4);}}
+ // arena gates
+ if(arena){for(const gx of [arena.x0,arena.x1]){const sx=gx-cam;
+   ui.fillStyle='#241f36';ui.fillRect(sx-14,60,28,FLOOR-60);
+   ui.fillStyle='#3a3154';for(let gy=70;gy<FLOOR-10;gy+=34)ui.fillRect(sx-14,gy,28,6);
+   ui.fillStyle='#c9a227';ui.beginPath();ui.moveTo(sx-20,60);ui.lineTo(sx+20,60);ui.lineTo(sx,34);ui.closePath();ui.fill();}}
  // chests
  for(const c of chests){const cx=c.x-cam,cy2=c.y||FLOOR;
   ui.fillStyle=c.open?'#3a2c1a':'#6a4a26';ui.fillRect(cx-20,cy2-26,40,26);
