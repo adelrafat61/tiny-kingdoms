@@ -1335,8 +1335,8 @@ function drawDlg(){
  if(tick%70<44){ui.fillStyle='#ffd54f';ui.textAlign='right';ui.font='15px monospace';ui.fillText('\u25BC',bx+bw-16,by+bh-12);}}
 function stepDust(){if(hero&&hero.onGround&&Math.abs(hero.vx)>2&&tick%9===0)burst(hero.x-hero.face*10,hero.y-2,2,'#7a6f66',.9,.4,.03,1.6);}
 function drawBranchDecor(){
- if(inSub||!STAGE.branch)return;const bi=zone-MAIN;const t0=Math.floor((cam-80)/260)*260;
- for(let tx=t0;tx<cam+W+80;tx+=260){const r=h1(tx*7+zone*31);if(r<.45)continue;const x=tx+Math.floor(r*180)-cam,gy=groundY(tx+Math.floor(r*180));if(gy===Infinity)continue;const wob=Math.sin(tick*.04+tx);
+ if(inSub||!STAGE.branch)return;const bi=zone-MAIN;const t0=Math.floor((cam-80)/200)*200;
+ for(let tx=t0;tx<cam+W+80;tx+=200){const r=h1(Math.floor(tx/200)*977+zone*131+7);if(r<.4)continue;const x=tx+Math.floor(r*150)-cam,gy=groundY(tx+Math.floor(r*150));if(gy===Infinity)continue;const wob=Math.sin(tick*.04+tx);
   if(bi===0||bi===4){ // sunken: stacks of drowned books / salt crystals, drip
    ui.fillStyle=bi===0?'#3a2a1c':'#6a8a94';ui.fillRect(x-10,gy-8,20,8);ui.fillStyle=bi===0?'#5a3a24':'#9ab8c0';ui.fillRect(x-8,gy-14,16,6);ui.fillStyle=bi===0?'#7a2a2a':'#c8e4ea';ui.fillRect(x-4,gy-20,8,6);
    const dp=(tick*1.4+tx)%90;ui.fillStyle='rgba(120,190,230,.7)';ui.fillRect(x+14,FLOOR-230+dp*2.2,2,5);}
