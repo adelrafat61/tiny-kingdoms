@@ -280,29 +280,37 @@ Object.assign(SHEETS,{
  wicon_lance:{src:'assets/wicon_lance.png'},
 });
 // ---------- audio: CC0 music loop + synthesized sfx ----------
-const BGM_FILES={bgm:'assets/bgm_castle.ogg',bgm2:'assets/bgm_darkplace.ogg',bgmBoss:'assets/bgm_boss.ogg'};
+const BGM_FILES={bgm:'assets/bgm_castle.ogg',bgm2:'assets/bgm_darkplace.ogg',bgmBoss:'assets/bgm_boss.ogg',bgm3:'assets/bgm_shrine.ogg',bgm4:'assets/bgm_waltz.ogg'};
+let MUTED=false;try{MUTED=localStorage.getItem('ce_mute')==='1';}catch(e){}
+let musicG=null,sfxG=null;const KBUF={};
+function setMute(m){MUTED=m;try{localStorage.setItem('ce_mute',m?'1':'0');}catch(e){}if(musicG)musicG.gain.value=m?0:1;if(sfxG)sfxG.gain.value=m?0:1;}
+const KSFX={hit:[['knifeSlice',.45],['knifeSlice2',.45]],coin:[['handleCoins',.5]],buy:[['handleCoins2',.5]],chest:[['metalLatch',.6],['creak1',.35]],whoosh:[['doorOpen_1',.5]],dash:[['cloth3',.5]],smash:[['metalPot2',.5]],place:[['dropLeather',.5]],relic:[['bookOpen',.5]],craft:[['drawKnife1',.45]]};
+function kplay(n,v){if(!AC||MUTED)return;const go=b=>{const s=AC.createBufferSource();s.buffer=b;const g=AC.createGain();g.gain.value=v;s.connect(g);g.connect(sfxG);s.start();};
+ if(KBUF[n]){if(KBUF[n]!==1)go(KBUF[n]);return;}KBUF[n]=1;
+ fetch((typeof AUDIODATA!=='undefined'&&AUDIODATA['sfx_'+n])||('assets/sfx_'+n+'.ogg')).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(b=>{KBUF[n]=b;go(b);}).catch(()=>{KBUF[n]=1;});}
 let AC=null,bgmNode=null,bgmCur=null;
 function trackFor(){const b=enemies.find(e=>ETYPES[e.kind]&&ETYPES[e.kind].boss&&e.hp>0&&e.state!=='patrol'&&e.state!=='return');
- if(b)return 'bgmBoss';if(!inSub&&zone>=3)return 'bgm2';return 'bgm';}
+ if(b)return 'bgmBoss';if(!inSub&&zone>=10)return 'bgm3';if(!inSub&&(zone===8||zone===9))return 'bgm4';if(!inSub&&zone>=3)return 'bgm2';return 'bgm';}
 function playBGM(key){if(!AC||bgmCur===key)return;bgmCur=key;
  const src=(typeof AUDIODATA!=='undefined'&&AUDIODATA[key])?AUDIODATA[key]:BGM_FILES[key];
  fetch(src).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{
   if(bgmCur!==key)return;
   if(bgmNode){try{bgmNode.stop();}catch(e){}}
   const s=AC.createBufferSource();s.buffer=buf;s.loop=true;const g=AC.createGain();g.gain.value=.30;
-  s.connect(g);g.connect(AC.destination);s.start();bgmNode=s;}).catch(()=>{bgmCur=null;});}
+  s.connect(g);g.connect(musicG);s.start();bgmNode=s;}).catch(()=>{bgmCur=null;});}
 function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
+ musicG=AC.createGain();musicG.connect(AC.destination);sfxG=AC.createGain();sfxG.connect(AC.destination);musicG.gain.value=sfxG.gain.value=MUTED?0:1;
  playBGM(trackFor());}
-function sfx(k){if(!AC)return;const t=AC.currentTime;
+function sfx(k){if(!AC||MUTED)return;const t=AC.currentTime;if(KSFX[k]){const c=KSFX[k][Math.random()*KSFX[k].length|0];kplay(c[0],c[1]);}
  function tone(f0,f1,d,ty,v){const o=AC.createOscillator(),g=AC.createGain();o.type=ty||'square';
   o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+d);
   g.gain.setValueAtTime(v||.1,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
-  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);}
+  o.connect(g);g.connect(sfxG);o.start(t);o.stop(t+d);}
  function noise(d,v,f){const len=Math.max(1,AC.sampleRate*d|0),buf=AC.createBuffer(1,len,AC.sampleRate),cd=buf.getChannelData(0);
   for(let i=0;i<len;i++)cd[i]=(Math.random()*2-1)*(1-i/len);
   const n=AC.createBufferSource();n.buffer=buf;const g=AC.createGain();g.gain.value=v||.2;
   const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=f||900;
-  n.connect(fl);fl.connect(g);g.connect(AC.destination);n.start(t);}
+  n.connect(fl);fl.connect(g);g.connect(sfxG);n.start(t);}
  if(k==='hit')noise(.09,.16,1400);
  else if(k==='coin'){tone(880,1320,.09,'square',.06);setTimeout(()=>{if(AC)tone(1320,1760,.12,'square',.05);},70);}
  else if(k==='smash'){noise(.22,.28,420);tone(120,50,.2,'triangle',.16);}
@@ -707,19 +715,19 @@ function drawParts(){for(const p of parts){ui.globalAlpha=Math.min(1,p.l/20);ui.
 function savePlaced(){const pk2=inSub||('z'+zone);S.placed[pk2]=placedCur.map(b=>({x:b.x,y:b.y}));save();}
 // ---------- input ----------
 const keys={};let touchL=false,touchR=false,touchA=false,touchB=false,touchU=false,touchD=false,touchSH=false,touchDG=false,touchPT=false,touchS1=false,touchS2=false,touchS3=false;
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowleft','arrowright','arrowup',' '].includes(e.key.toLowerCase()))e.preventDefault();});
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='n'&&!e.repeat)setMute(!MUTED);keys[e.key.toLowerCase()]=true;if(['arrowleft','arrowright','arrowup',' '].includes(e.key.toLowerCase()))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 function btnHit(x,y){const bs=btns();for(const b of bs)if(Math.hypot(x-b.x,y-b.y)<b.r)return b.id;return null;}
 function btns(){return[
  {id:'L',x:52,y:H-60,r:40},{id:'R',x:156,y:H-60,r:40},{id:'U',x:238,y:H-132,r:34},{id:'D',x:238,y:H-48,r:30},
  {id:'A',x:W-54,y:H-56,r:40},{id:'SH',x:W-150,y:H-56,r:34},{id:'DG',x:W-102,y:H-138,r:32},
  {id:'S1',x:W-46,y:H-192,r:26},{id:'S2',x:W-112,y:H-204,r:26},{id:'S3',x:W-178,y:H-192,r:26},
- {id:'B',x:W-198,y:H-120,r:32},{id:'PT',x:W-238,y:H-52,r:30}];}
+ {id:'B',x:W-198,y:H-120,r:32},{id:'PT',x:W-238,y:H-52,r:30},{id:'MU',x:W-26,y:H-300,r:18}];}
 const touchMap={};
 function setFlag(b,down){
  if(b==='S1')touchS1=down;if(b==='S2')touchS2=down;if(b==='S3')touchS3=down;
  if(b==='L')touchL=down;if(b==='R')touchR=down;if(b==='A')touchA=down;if(b==='B')touchB=down;
- if(b==='U')touchU=down;if(b==='D')touchD=down;if(b==='SH')touchSH=down;if(b==='DG')touchDG=down;if(b==='PT')touchPT=down;}
+ if(b==='U')touchU=down;if(b==='D')touchD=down;if(b==='SH')touchSH=down;if(b==='DG')touchDG=down;if(b==='PT')touchPT=down;if(b==='MU'&&down)setMute(!MUTED);}
 function btnAt(t){const r=cv.getBoundingClientRect();const x=(t.clientX-r.left)*W/r.width,y=(t.clientY-r.top)*H/r.height;return btnHit(x,y);}
 cv.addEventListener('touchstart',e=>{e.preventDefault();
  for(const t of e.changedTouches){const b=btnAt(t);if(b){touchMap[t.identifier]=b;setFlag(b,true);}}},{passive:false});
@@ -1776,6 +1784,7 @@ function render(){
  }
  // touch buttons
  for(const b of btns()){
+  if(b.id==='MU'){ui.globalAlpha=.7;ui.fillStyle='#181428';ui.beginPath();ui.arc(b.x,b.y,b.r,0,7);ui.fill();ui.strokeStyle=GOLD;ui.lineWidth=2;ui.stroke();ui.globalAlpha=1;ui.fillStyle=MUTED?'#7a7090':'#fff';ui.font='bold 11px "Grenze Gotisch",monospace';ui.textAlign='center';ui.fillText(MUTED?'OFF':'SND',b.x,b.y+4);continue;}
   if(b.id[0]==='S'&&b.id[1]>='1'&&b.id[1]<='3'){ // special move buttons: numbered fangs, grey when stamina short
    const sn=+b.id[1],sp=SPECIALS[S.char||'nero'][sn-1],ok=hero.stam>=sp.cost,casting=hero.sp===sn&&hero.spT>0;
    ui.globalAlpha=casting?1:(ok?.88:.4);
@@ -1854,6 +1863,8 @@ function start(){if(started)return;started=true;
 </html>
 <!--
 ATTRIBUTION (all licenses verified on their pages, kept voluntarily):
+- Music (CC0, OpenGameArt): StarNinjas "Abandoned Castle Music (Loop)"; Paul Wortmann "Dark Cavern Ambient"; qubodup/yd "Dark Shrine Loop" https://opengameart.org/content/dark-shrine-loop ; northivanastan "Death Waltz" https://opengameart.org/content/death-waltz
+- SFX (CC0): Kenney "50 RPG sound effects" https://opengameart.org/content/50-rpg-sound-effects
 - ansimuz "Gothicvania Patreon's Collection" (castle background, hell hound, fire skull, ghost, demon) - CC0
   https://opengameart.org/content/gothicvania-patreons-collection
 - LuizMelo "Monsters Creatures Fantasy" - CC0 https://luizmelo.itch.io/monsters-creatures-fantasy
