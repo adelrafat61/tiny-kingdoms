@@ -205,7 +205,7 @@ const ZBG=[
  {layers:['z1_4','z1_3','z1_2','z1_1'],par:[0.10,0.22,0.36,0.55],sky:'#181020',tint:'rgba(150,90,25,.16)',kind:'hall'},
  {layers:['z2_1','z2_2','z2_3'],par:[0.12,0.28,0.5],sky:'#0e1a12',tint:'rgba(70,140,60,.20)',kind:'garden'},
  {layers:['z2_1','z2_2','z2_3'],par:[0.12,0.28,0.5],sky:'#200a14',tint:'rgba(150,30,45,.28)',kind:'mist'},
- {layers:['z4_1','z4_2'],par:[0.10,0.45],sky:'#0d0a1c',tint:'rgba(60,40,140,.38)',kind:'cloister'},
+ {layers:['z4_1','z4_2'],par:[0.10,0.45],sky:'#0d0a1c',tint:'rgba(60,40,140,.38)',kind:'cloister'}, {layers:['z1_4','z1_3','z1_2','z1_1'],par:[0.10,0.22,0.36,0.55],sky:'#101614',tint:'rgba(70,120,110,.30)',kind:'hall'},
 ];
 Object.assign(SHEETS,{
  tyra_idle:{src:'assets/tyra_idle.png',cw:80,ch:80,n:4,fps:7},tyra_atk:{src:'assets/tyra_atk.png',cw:80,ch:80,n:4,fps:12},
@@ -413,6 +413,13 @@ const ZONES=[
   walls:[{x:3900,hp:3,loot:'gold_big'},{x:9300,hp:3,loot:'gold_big'}],
   ores:[[1300,'stone'],[2600,'ore'],[4200,'stone'],[5800,'ore'],[7400,'stone'],[9000,'stone'],[10500,'ore']],
   terra:mkTerra(12800,[{x0:900,x1:1800,y:444},{x0:2500,x1:3400,y:436},{x0:4300,x1:5200,y:450},{x0:6000,x1:6900,y:440},{x0:7700,x1:8600,y:448},{x0:9400,x1:10300,y:438},{pit:true,x0:2100,x1:2190},{pit:true,x0:5500,x1:5590},{pit:true,x0:8900,x1:8990},{pit:true,x0:10700,x1:10790}])},
+ {name:'ASHEN LIBRARY',w:16000,floor:'#16201e',floorEdge:'#22302c',
+  layout:mkLayout(16000,['skull','warrior','countess','tyra','archer','spider','spear','ghost','warrior','tyra','eye'],700,15000,400).concat([['boss5',15600]]),
+  chests:[{x:1700,open:0,loot:'p_heal'},{x:6200,open:0,loot:'p_heal'},{x:10400,open:0,loot:'a_oath'},{x:14400,open:0,loot:'p_heal'},{x:15300,open:0,loot:'gold_big'}],
+  urns:[[900,'gold'],[2300,'gold'],[3800,'potion'],[5600,'gold'],[7400,'gold'],[9100,'potion'],[11000,'gold'],[12800,'gold'],[14000,'gold']],
+  walls:[{x:4300,hp:3,loot:'gold_big'},{x:9800,hp:3,loot:'gold_big'},{x:13600,hp:3,loot:'gold_big'}],
+  ores:[[1300,'stone'],[2800,'ore'],[4700,'stone'],[6600,'ore'],[8400,'stone'],[10200,'stone'],[12000,'ore'],[13300,'stone']],
+  terra:mkTerra(16000,[{x0:900,x1:1800,y:446},{x0:2600,x1:3500,y:438},{x0:5200,x1:6100,y:450},{x0:7000,x1:7900,y:440},{x0:8700,x1:9500,y:448},{x0:11100,x1:12000,y:438},{x0:12600,x1:13400,y:446},{pit:true,x0:2200,x1:2290},{pit:true,x0:6400,x1:6490},{pit:true,x0:10000,x1:10090},{pit:true,x0:12300,x1:12390},{pit:true,x0:14100,x1:14190}])},
 ];
 const SUBS={
  z0_crypt:{name:'FORGOTTEN CRYPT',w:2800,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#08060f',tint:'rgba(10,10,30,.55)',floor:'#191526',floorEdge:'#241f38',
@@ -519,6 +526,7 @@ const ETYPES={
  tyra:{idle:'tyra_idle',run:'tyra_idle',attack:'tyra_atk',hp:62,atk:13,spd:1.7,w:84,h:62,xp:36,gold:20,sc:1.7},
  spider:{idle:'spider_idle',run:'spider_idle',attack:'spider_atk',hp:22,atk:8,spd:2.3,w:56,h:36,xp:16,gold:7,sc:1.15},
  boss4:{idle:'tyraboss_idle',run:'tyraboss_atk',hp:560,atk:20,spd:1.0,w:150,h:110,xp:700,gold:420,sc:3.2,boss:true,name:'HOUND-KING OF THE CLOISTER',ph:['THE HOUND-KING ROARS - BONES RATTLE','THE HOUND-KING ENRAGES - THE PACK COMES']},
+ boss5:{idle:'nightmare',run:'nightmare_run',hp:700,atk:22,spd:1.2,w:110,h:80,xp:900,gold:520,sc:3.0,boss:true,name:'ARCHIVIST OF ASH',ph:['THE ARCHIVIST TURNS A PAGE - THE FLOOR BURNS','THE ARCHIVIST UNBINDS THE STACKS - ASH RISES']},
  boss3:{idle:'demon_idle',run:'demon_attack',hp:430,atk:18,spd:.9,w:120,h:130,xp:520,gold:320,sc:1.15,boss:true,name:'WARDEN OF THE THRESHOLD',ph:['THE WARDEN STIRS - THE THRESHOLD SHAKES','THE WARDEN ENRAGES']},
 };
 function initStructures(){
@@ -527,6 +535,7 @@ addStructures(ZONES[1],[{type:'zig',x:2500,top:240},{type:'hall',x:5000,rw:560,g
 addStructures(ZONES[2],[{type:'hall',x:2500,rw:560,guard:'countess'},{type:'zig',x:7800,top:260},{type:'hall',x:9000,rw:520,guard:'countess'}]);
 addStructures(ZONES[3],[{type:'zig',x:1900,top:260},{type:'hall',x:4900,rw:620,guard:'countess'},{type:'hall',x:8900,rw:560},{type:'zig',x:10300,top:240}]);
 addStructures(ZONES[4],[{type:'hall',x:1800,rw:600,guard:'spider'},{type:'zig',x:5300,top:280},{type:'hall',x:7300,rw:640,guard:'tyra'},{type:'zig',x:10600,top:260}]);
+addStructures(ZONES[5],[{type:'hall',x:2200,rw:600,guard:'countess'},{type:'zig',x:4800,top:280},{type:'hall',x:7000,rw:680,guard:'spear'},{type:'zig',x:9200,top:260},{type:'hall',x:11000,rw:700,guard:'tyra'},{type:'hall',x:13000,rw:620,guard:'warrior'}]);
 }
 initStructures();
 function spawn(){
