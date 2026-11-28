@@ -901,7 +901,7 @@ function hitEnemy(e,dmg,dir){
  killCheck(e);
 }
 const BM_POOL=['wave','rain','volley','charge','leap','spikes','embers'];
-function bossMove(e,dmgB){const n=(+String(e.kind).replace('boss',''))||4;const mv=[BM_POOL[n%7],BM_POOL[(n+2)%7],BM_POOL[(n+4)%7]][(e.spN||0)%3];const dir=hero.x<e.x?-1:1;
+function bossMove(e,dmgB){const n=(+String(e.kind).replace('boss',''))||4;const bb=(n*2+Math.floor(n/7)*3)%7,mv=[BM_POOL[bb],BM_POOL[(bb+2)%7],BM_POOL[(bb+5)%7]][(e.spN||0)%3];const dir=hero.x<e.x?-1:1;
  if(mv==='wave'){projs.push({kind:'wave',x:e.x+dir*60,y:FLOOR-12,vx:dir*5.2,vy:0,l:180,f:0,ft:0,dmg:dmgB});msg='SHOCKWAVE - JUMP';msgT=40;}
  else if(mv==='embers'){for(let k=-2;k<=2;k++)projs.push({kind:'ember',x:hero.x+k*95+(Math.random()*30-15),y:-20-Math.abs(k)*40,vx:0,vy:3.4,l:200,f:0,ft:0,dmg:Math.round(dmgB*.8)});msg='EMBERS FALL';msgT=40;}
  else if(mv==='rain'){for(let k=-4;k<=4;k++)projs.push({kind:'ember',x:hero.x+k*85,y:-20-(((k+4)*37)%150),vx:0,vy:3.1,l:240,f:0,ft:0,dmg:Math.round(dmgB*.7)});msg='THE CEILING WEEPS FIRE';msgT=40;}
