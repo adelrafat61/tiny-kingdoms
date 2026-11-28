@@ -76,6 +76,15 @@ Object.assign(SHEETS,{
 SHEETS.csel_1={src:'assets/csel_1.png',cw:576,ch:324,n:1,fps:1};
 SHEETS.csel_2={src:'assets/csel_2.png',cw:576,ch:324,n:1,fps:1};
 SHEETS.csel_3={src:'assets/csel_3.png',cw:576,ch:324,n:1,fps:1};
+// zone backdrops: CraftPix castle packs, layered parallax per zone
+SHEETS.z0_1={src:'assets/z0_1.png',cw:576,ch:324,n:1,fps:1};SHEETS.z0_2={src:'assets/z0_2.png',cw:576,ch:324,n:1,fps:1};SHEETS.z0_3={src:'assets/z0_3.png',cw:576,ch:324,n:1,fps:1};
+SHEETS.z1_1={src:'assets/z1_1.png',cw:576,ch:324,n:1,fps:1};SHEETS.z1_2={src:'assets/z1_2.png',cw:576,ch:324,n:1,fps:1};SHEETS.z1_3={src:'assets/z1_3.png',cw:576,ch:324,n:1,fps:1};SHEETS.z1_4={src:'assets/z1_4.png',cw:576,ch:324,n:1,fps:1};
+SHEETS.z2_1={src:'assets/z2_1.png',cw:576,ch:324,n:1,fps:1};SHEETS.z2_2={src:'assets/z2_2.png',cw:576,ch:324,n:1,fps:1};SHEETS.z2_3={src:'assets/z2_3.png',cw:576,ch:324,n:1,fps:1};
+const ZBG=[
+ {layers:['z0_1','z0_2','z0_3'],par:[0.12,0.28,0.5],sky:'#0c1524',tint:'rgba(50,90,130,.26)',kind:'mist'},
+ {layers:['z1_1','z1_2','z1_3','z1_4'],par:[0.10,0.22,0.36,0.55],sky:'#181020',tint:'rgba(150,90,25,.16)',kind:'hall'},
+ {layers:['z2_1','z2_2','z2_3'],par:[0.12,0.28,0.5],sky:'#0e1a12',tint:'rgba(70,140,60,.20)',kind:'garden'},
+];
 Object.assign(SHEETS,{
  hound_idle:{src:'assets/hound_idle.png',cw:64,ch:32,n:6,fps:8},
  hound_run:{src:'assets/hound_run.png',cw:67,ch:32,n:5,fps:12},
@@ -528,13 +537,30 @@ function render(){
  ui.clearRect(0,0,W,H);
  ui.save();
  if(shakeT>0)ui.translate(Math.random()*6-3,Math.random()*4-2);
- // background: parallax interior, tiled
- const bw=1920,bh=608;const off=-(cam*0.35)%bw;
- ui.fillStyle='#0a0716';ui.fillRect(-8,-8,W+16,H+16);
- for(let x=off-bw;x<W+bw;x+=bw)ui.drawImage(IMG[STAGE.bg],Math.round(x),-40,bw,bh);
- if(zone===2){ui.fillStyle='rgba(120,220,230,.08)';ui.fillRect(-8,-8,W+16,H+16);
-  ui.fillStyle='rgba(180,240,250,.25)';
-  for(let i=0;i<14;i++){const sx=((i*173+tick*0)%W);ui.fillRect((sx-cam*0.5%W+W)%W,40+(i*97)%380,2,6);}}
+ // background: CraftPix castle layers, per-zone parallax + lighting
+ const ZB=ZBG[zone]||ZBG[0];const bw2=1152,bh2=648,by=-100;
+ ui.fillStyle=ZB.sky;ui.fillRect(-8,-8,W+16,H+16);
+ for(let li=0;li<ZB.layers.length;li++){const pz=ZB.par[li];const off=-(cam*pz)%bw2;
+  for(let x=off-bw2;x<W+bw2;x+=bw2)ui.drawImage(IMG[ZB.layers[li]],Math.round(x),by,bw2,bh2);}
+ ui.fillStyle=ZB.tint;ui.fillRect(-8,-8,W+16,H+16);
+ if(ZB.kind==='mist'){ // drifting fog banks
+  ui.fillStyle='rgba(150,180,220,.10)';
+  for(let i=0;i<5;i++){const fx=((i*330-tick*0.7-cam*0.6)%(W+420)+(W+420))%(W+420)-210;
+   ui.beginPath();ui.ellipse(fx,430+((i*53)%60)-30,190,26,0,0,7);ui.fill();}
+  const vg=ui.createLinearGradient(0,300,0,H);vg.addColorStop(0,'rgba(20,30,50,0)');vg.addColorStop(1,'rgba(16,24,44,.5)');
+  ui.fillStyle=vg;ui.fillRect(-8,300,W+16,H-300);}
+ else if(ZB.kind==='hall'){ // warm shafts from the windows + dust
+  ui.globalCompositeOperation='lighter';
+  for(let i=0;i<3;i++){const sx=((i*560+160-cam*0.36)%(W+700)+(W+700))%(W+700)-200;
+   const g=ui.createLinearGradient(sx,60,sx+130,FLOOR);g.addColorStop(0,'rgba(255,200,90,.10)');g.addColorStop(1,'rgba(255,200,90,0)');
+   ui.fillStyle=g;ui.beginPath();ui.moveTo(sx,60);ui.lineTo(sx+90,60);ui.lineTo(sx+210,FLOOR);ui.lineTo(sx+60,FLOOR);ui.closePath();ui.fill();}
+  ui.fillStyle='rgba(255,220,150,.18)';
+  for(let i=0;i<12;i++){const dx=((i*181+tick*0.4)%W),dy2=120+((i*97+tick*0.25)%300);ui.fillRect(dx,dy2,2,2);}
+  ui.globalCompositeOperation='source-over';}
+ else if(ZB.kind==='garden'){ // sickly spores drifting down
+  ui.fillStyle='rgba(140,220,120,.28)';
+  for(let i=0;i<16;i++){const sx=((i*173-tick*0.3)%W+W)%W;ui.fillRect(sx,40+((i*97+tick*0.8)%400),2,3);}
+  ui.fillStyle='rgba(30,60,30,.18)';ui.fillRect(-8,-8,W+16,H+16);}
  // floor
  ui.fillStyle=STAGE.floor;ui.fillRect(-8,FLOOR,W+16,H-FLOOR+8);
  ui.fillStyle=STAGE.floorEdge;ui.fillRect(-8,FLOOR,W+16,6);
