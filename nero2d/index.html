@@ -64,7 +64,9 @@ function itemSpd(){const a=ITEMS[S.equip.armor];return a&&a.spd?a.spd:0;}
 // ---------- world ----------
 const STAGE={name:'MIST GATE',w:3400};
 const hero={x:S.x||120,y:FLOOR,vx:0,vy:0,face:1,hp:100,maxhp:100,anim:'knight_Idle',frame:0,ft:0,onGround:true,atkT:0,atkCd:0,combo:0,hurtT:0,dead:0,block:false,rollT:0,potionCd:0};
-let enemies=[],fx=[],cam=0,msg=null,msgT=0,shakeT=0,stopT=0,tick=0;
+let enemies=[],fx=[],cam=0,msg=null,msgT=0,shakeT=0,stopT=0,tick=0,panel=null;
+const ghurab={x:340,y:FLOOR,anim:'ghost',frame:0,ft:0};
+const chests=[{x:1050,open:0,loot:'a_leather'},{x:2050,open:0,loot:'w_fang'},{x:2900,open:0,loot:'p_heal'}];
 const ETYPES={
  hound:{idle:'hound_idle',run:'hound_run',hp:26,atk:9,spd:1.5,w:56,h:30,xp:10,gold:6,sc:2.4},
  skull:{idle:'skull',run:'skull',hp:16,atk:7,spd:.9,w:44,h:66,xp:9,gold:5,sc:1.2,fly:true},
@@ -93,6 +95,34 @@ cv.addEventListener('touchstart',e=>{e.preventDefault();ptr(e,true);},{passive:f
 cv.addEventListener('touchend',e=>{e.preventDefault();ptr(e,false);},{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault();},{passive:false});
 cv.addEventListener('mousedown',e=>ptr(e,true));cv.addEventListener('mouseup',e=>ptr(e,false));
+function panelTap(x,y){
+ if(!panel)return;
+ if(y>236){panel=null;return;}
+ if(panel==='shop'){
+  const stock=Object.keys(ITEMS).filter(k=>!S.inv.includes(k)&&ITEMS[k].price>0);
+  stock.slice(0,5).forEach((id,i)=>{const y0=64+i*32;
+   if(x>36&&x<W-36&&y>=y0&&y<y0+28){const it=ITEMS[id];
+    if(S.gold>=it.price){S.gold-=it.price;
+     if(it.type==='potion')S.potions++;else S.inv.push(id);
+     msg='BOUGHT: '+it.name.toUpperCase();msgT=90;save();}
+    else{msg='NOT ENOUGH GOLD';msgT=60;}}});
+ }else{
+  S.inv.slice(0,5).forEach((id,i)=>{const y0=64+i*32;
+   if(x>36&&x<W-36&&y>=y0&&y<y0+28){const it=ITEMS[id];
+    if(it.type==='weapon'||it.type==='armor'){S.equip[it.type]=id;msg='EQUIPPED: '+it.name.toUpperCase();msgT=90;
+     hero.maxhp=100+itemHp();hero.hp=Math.min(hero.hp,hero.maxhp);save();}}});
+ }
+}
+cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect();
+ const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+ if(y<30&&x>W-120&&x<W-64&&!panel){panel='gear';return;}
+ if(y<30&&x>=W-64&&!panel){panel='shop';return;}
+ panelTap(x,y);});
+cv.addEventListener('touchstart',e=>{const r=cv.getBoundingClientRect();
+ for(const t of e.changedTouches){const x=(t.clientX-r.left)*W/r.width,y=(t.clientY-r.top)*H/r.height;
+  if(y<30&&x>W-120&&x<W-64&&!panel){panel='gear';return;}
+  if(y<30&&x>=W-64&&!panel){panel='shop';return;}
+  if(panel){panelTap(x,y);return;}}},{passive:false});
 // ---------- combat ----------
 function heroAtk(){return 10+S.level*2+itemAtk();}
 function hitEnemy(e,dmg,dir){
@@ -142,6 +172,14 @@ function update(){
   if(PT&&S.potions>0&&hero.potionCd<=0&&hero.hp<hero.maxhp){S.potions--;hero.potionCd=40;
    hero.hp=Math.min(hero.maxhp,hero.hp+45);fx.push({t:'num',x:hero.x,y:hero.y-100,v:'+45',l:44,c:'#7cff6b'});save();}
   if(hero.potionCd>0)hero.potionCd--;
+  // interact (Up / arrow-up) near Ghurab or a chest
+  if(UP&&!panel){
+   if(Math.abs(hero.x-ghurab.x)<70){panel='shop';}
+   else for(const c of chests){if(!c.open&&Math.abs(hero.x-c.x)<60){c.open=1;
+    if(c.loot==='p_heal'){S.potions++;msg='FOUND: BLOOD POTION!';}
+    else{S.inv.push(c.loot);msg='FOUND: '+ITEMS[c.loot].name.toUpperCase()+'!';}
+    msgT=110;shake(3);save();break;}}
+  }
   // dodge roll (i-frames)
   if(DG&&hero.rollT<=0&&hero.atkT<=0&&hero.onGround){hero.rollT=20;setAnim(hero,'knight_Roll');}
   // block
@@ -214,6 +252,18 @@ function render(){
   draw(e,d.sc,e.face<0);ui.globalAlpha=1;}
  // hero
  if(!(hero.hurtT>0&&tick%8<4)){ui.globalAlpha=hero.hurtT>30?.7:1;draw(hero,1.7,hero.face<0);ui.globalAlpha=1;}
+ // Ghurab the gatekeeper spirit
+ stepAnim(ghurab);
+ ui.globalAlpha=.92;draw(ghurab,1.6,hero.x<ghurab.x);ui.globalAlpha=1;
+ ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#9adfff';
+ ui.fillText('GHURAB',ghurab.x-cam,ghurab.y-134);
+ if(Math.abs(hero.x-ghurab.x)<70&&!panel){ui.fillStyle='#ffd54f';ui.fillText('▲ UP: SHOP',ghurab.x-cam,ghurab.y-150);}
+ // chests
+ for(const c of chests){const cx=c.x-cam;
+  ui.fillStyle=c.open?'#3a2c1a':'#6a4a26';ui.fillRect(cx-20,FLOOR-26,40,26);
+  ui.fillStyle=c.open?'#2c2214':'#8a6436';ui.fillRect(cx-22,FLOOR-32,44,8);
+  ui.fillStyle='#ffd54f';ui.fillRect(cx-3,FLOOR-30,6,10);
+  if(!c.open&&Math.abs(hero.x-c.x)<60&&!panel){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#ffd54f';ui.fillText('▲ UP: OPEN',cx,FLOOR-44);}}
  // fx
  for(const f of fx){
   const fade=f.l/f.max;
@@ -260,9 +310,39 @@ function render(){
  ui.fillStyle='#7cff6b';ui.fillText('POTIONS '+S.potions,196,44);
  ui.font='bold 15px monospace';ui.textAlign='center';ui.fillStyle='#c9d4ff';
  ui.fillText(STAGE.name,W/2,26);
+ ui.font='11px monospace';ui.textAlign='right';ui.fillStyle='#ffd54f';
+ ui.fillText('GEAR',W-70,20);ui.fillText('SHOP',W-16,20);
  const wname=(ITEMS[S.equip.weapon]||{}).name||'';
  ui.font='11px monospace';ui.fillStyle='#9a90b8';ui.fillText(wname,W/2,42);
  if(msgT>0&&msg){ui.globalAlpha=Math.min(1,msgT/40);ui.font='bold 24px monospace';ui.fillStyle='#ffd54f';ui.textAlign='center';ui.fillText(msg,W/2,120);ui.globalAlpha=1;}
+ // panels (shop / gear)
+ if(panel){
+  ui.fillStyle='rgba(8,6,18,.93)';ui.fillRect(24,44,W-48,196);
+  ui.strokeStyle='#6b5426';ui.lineWidth=2;ui.strokeRect(24,44,W-48,196);
+  ui.textAlign='center';ui.font='bold 15px monospace';ui.fillStyle='#ffd54f';
+  ui.fillText(panel==='shop'?"GHURAB'S SHOP":'GEAR - tap to equip',W/2,60);
+  if(panel==='shop'){
+   ui.font='11px monospace';ui.textAlign='right';ui.fillStyle='#ffd54f';ui.fillText('gold '+S.gold,W-40,60);
+   const stock=Object.keys(ITEMS).filter(k=>!S.inv.includes(k)&&ITEMS[k].price>0);
+   if(!stock.length){ui.textAlign='center';ui.fillStyle='#9a90b8';ui.fillText('Sold out - come back later',W/2,140);}
+   stock.slice(0,5).forEach((id,i)=>{const it=ITEMS[id],y0=64+i*32;
+    ui.fillStyle=S.gold>=it.price?'#241f38':'#1a1626';ui.fillRect(36,y0,W-72,28);
+    ui.textAlign='left';ui.font='bold 12px monospace';ui.fillStyle='#e8e0ff';ui.fillText(it.name,46,y0+12);
+    ui.font='10px monospace';ui.fillStyle='#9a90b8';ui.fillText(it.desc,46,y0+24);
+    ui.textAlign='right';ui.font='bold 12px monospace';ui.fillStyle=S.gold>=it.price?'#ffd54f':'#7a5050';ui.fillText(it.price+'g',W-46,y0+17);});
+  }else{
+   ui.font='11px monospace';ui.fillStyle='#b0a6c0';
+   ui.fillText('ATK '+heroAtk()+'  HP '+hero.maxhp+'  SPD x'+(4.2+itemSpd()).toFixed(1)+'  POTIONS '+S.potions,W/2,58+14);
+   S.inv.slice(0,5).forEach((id,i)=>{const it=ITEMS[id],y0=64+i*32;
+    const on=S.equip[it.type]===id;
+    ui.fillStyle=on?'#2a3a20':'#241f38';ui.fillRect(36,y0,W-72,28);
+    ui.textAlign='left';ui.font='bold 12px monospace';ui.fillStyle=on?'#7cff6b':'#e8e0ff';
+    ui.fillText((on?'[E] ':'')+it.name,46,y0+12);
+    ui.font='10px monospace';ui.fillStyle='#9a90b8';ui.fillText(it.type+' · '+it.desc,46,y0+24);});
+   if(!S.inv.length){ui.textAlign='center';ui.fillStyle='#9a90b8';ui.font='11px monospace';ui.fillText('No gear yet - buy from Ghurab or open chests',W/2,140);}
+  }
+  ui.textAlign='center';ui.font='10px monospace';ui.fillStyle='#5c5478';ui.fillText('tap below to close',W/2,232);
+ }
  // touch buttons
  for(const b of btns()){
   ui.globalAlpha=.35;ui.fillStyle=b.id==='A'?'#6c1f2c':'#1d2a4a';
