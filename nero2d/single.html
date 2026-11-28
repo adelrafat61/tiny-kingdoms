@@ -649,7 +649,7 @@ function shapeWorld(){
   if(Z.need==='ad'&&zi===11)Z.relics.push({x:px,k:'gl'});
   if(zi===12){Z.chests.push({x:px,open:0,loot:'w_dusk'});Z.chests.push({x:px+90,open:0,loot:'a_oath'});}
   if(Z.prize){Z.chests.push({x:px,open:0,loot:Z.prize[0]});Z.chests.push({x:px+90,open:0,loot:Z.prize[1]});}
-  Z.bossFloor=1;}
+  Z.terra.pits=Z.terra.pits.filter(q=>q.x1<Z.w-2400||q.x0>Z.w-100);Z.terra.segs=Z.terra.segs.filter(g=>g.dflt||g.x1<Z.w-2400||g.x0>Z.w-100);Z.bossFloor=1;}
  // cross-links: loops, shortcuts, one-way drops
  addLink(10,ZONES[10].w-300,11,260,{need:'ad',boss:1,label:'BELFRY TUNNEL'});
  addLink(11,ZONES[11].w-300,12,260,{need:'gl',boss:1,label:'UNDERBELLY STAIR'});
