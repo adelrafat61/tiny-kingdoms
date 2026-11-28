@@ -155,7 +155,7 @@ function ch(){return CHARS[S.char||'nero'];}
 // ---------- hero state (2D logic in px) ----------
 const hero={x:60,y:FLOOR-48,vx:0,vy:0,w:14,h:44,face:1,hp:100,maxhp:100,atkT:0,atkCd:0,hurtT:0,onGround:true};
 function heroAtk(){return 10+S.level*2+S.wtier*8+itemAtk();}
-let enemies=[],drops=[],fx=[],cam=0,msg=null,msgT=0,boss=null,bossGate=false,shakeT=0;
+let enemies=[],drops=[],fx=[],cam=0,msg=null,msgT=0,boss=null,bossGate=false,shakeT=0,stopT=0;
 let gscene='select',sel=0,selCd=0,mapT=0,stageRoot=null,heroModel=null,mixers=[],panel=null;
 function shake(n){shakeT=n;}
 // ---------- character wrapper ----------
@@ -368,6 +368,8 @@ function loadStage(i){
 // ---------- combat ----------
 function hitEnemy(e,dmg,dir){
   e.hp-=dmg;e.hurtT=10;e.x+=dir*6;
+  stopT=Math.max(stopT,e===boss?6:4);shake(e===boss?5:3);
+  fx.push({t:'hit',x:e.x,y:e.y-4,l:8,max:8});
   fx.push({t:'num',x:e.x,y:e.y-8,v:dmg,l:40,c:'#fff'});
   if(e.c&&e.c.actions['Hit_A'])play(e.c,'Hit_A',.05,true);
   if(e.hp<=0&&!e.dead){
@@ -469,6 +471,7 @@ function handlePointer(e){
 }
 // ---------- update ----------
 function update(){
+  if(stopT>0){stopT--;return;}
   const st=STAGES[S.stage];
   const L=keys['ArrowLeft']||keys['a']||BTN.left, R=keys['ArrowRight']||keys['d']||BTN.right;
   const J=keys['ArrowUp']||keys['w']||keys[' ']||BTN.jump;
@@ -492,7 +495,9 @@ function update(){
     hero.atkT=14;hero.atkCd=26;
     if(heroModel){heroModel.cur=null;play(heroModel,'1H_Melee_Attack_Slice_Diagonal',.05,true);}
     const reach=44,hx=hero.x+hero.w/2+hero.face*reach/2;
-    fx.push({t:'slash',x:hx,y:hero.y+18,face:hero.face,l:10,tier:S.wtier});
+    {const wi=ITEMS[S.equip.weapon]||{};
+      const scol=wi.glow?('#'+(wi.glow).toString(16).padStart(6,'0')):'#ffd54f';
+      fx.push({t:'slash',x:hx,y:hero.y+18,face:hero.face,l:14,max:14,col:scol});}
     const all=boss?[...enemies,boss]:enemies;
     for(const e of all){
       if(e&&e.hp>0&&Math.abs((e.x+e.w/2)-(hero.x+hero.w/2+hero.face*22))<reach&&Math.abs((e.y+e.h/2)-(hero.y+22))<46)
@@ -650,11 +655,41 @@ function drawUI(){
     const a=Math.min(1,f.l/16);
     if(f.t==='num'){ui.globalAlpha=a;text(''+f.v,f.x-cam,f.y-((44-f.l)*.6),9,f.c,'center');}
     else if(f.t==='slash'){
-      ui.globalAlpha=a*.85;
-      const cols=['#c8d2e0','#7ceaff','#e07cff','#ffd54f'][f.tier||0];
-      ui.strokeStyle=cols;ui.lineWidth=3;
-      ui.beginPath();ui.arc(f.x-cam-f.face*10,f.y,26,f.face>0?-1.2:Math.PI-1.0,f.face>0?0.9:Math.PI+1.2);ui.stroke();
-      ui.globalAlpha=a*.3;ui.lineWidth=7;ui.stroke();
+      const prog=1-f.l/f.max;
+      const fade=1-prog;
+      const R=30+prog*38;
+      const sw=prog*1.5;
+      const c0=f.face>0?-1.7+sw:Math.PI+1.7-sw;
+      const c1=f.face>0?-0.1+sw:Math.PI+0.1-sw;
+      const cx=f.x-cam,cy=f.y;
+      ui.save();ui.globalCompositeOperation='lighter';ui.lineCap='round';
+      ui.shadowColor=f.col;ui.shadowBlur=16;
+      // crescent body
+      ui.globalAlpha=fade*.5;ui.fillStyle=f.col;
+      ui.beginPath();ui.arc(cx,cy,R,c0,c1,false);ui.arc(cx,cy,R*.5,c1,c0,true);ui.closePath();ui.fill();
+      // glow pass
+      ui.globalAlpha=fade*.45;ui.strokeStyle=f.col;ui.lineWidth=13;
+      ui.beginPath();ui.arc(cx,cy,R*.78,c0,c1);ui.stroke();
+      // mid pass
+      ui.globalAlpha=fade*.75;ui.lineWidth=5;
+      ui.beginPath();ui.arc(cx,cy,R*.8,c0+.08,c1-.08);ui.stroke();
+      // white hot core
+      ui.globalAlpha=fade;ui.strokeStyle='#fff';ui.lineWidth=2;ui.shadowBlur=8;ui.shadowColor='#fff';
+      ui.beginPath();ui.arc(cx,cy,R*.82,c0+.12,c1-.12);ui.stroke();
+      ui.restore();
+    }
+    else if(f.t==='hit'){
+      const prog=1-f.l/f.max,fade=1-prog;
+      const cx=f.x-cam,cy=f.y;
+      ui.save();ui.globalCompositeOperation='lighter';
+      ui.shadowColor='#ffd54f';ui.shadowBlur=12;
+      ui.globalAlpha=fade;ui.fillStyle='#fff';
+      ui.beginPath();ui.arc(cx,cy,4+prog*8,0,7);ui.fill();
+      ui.strokeStyle='#ffd54f';ui.lineWidth=2;
+      for(let k=0;k<6;k++){const an=k*Math.PI/3+.4;
+        ui.beginPath();ui.moveTo(cx+Math.cos(an)*6,cy+Math.sin(an)*6);
+        ui.lineTo(cx+Math.cos(an)*(10+prog*16),cy+Math.sin(an)*(10+prog*16));ui.stroke();}
+      ui.restore();
     }
     ui.globalAlpha=1;
   }
