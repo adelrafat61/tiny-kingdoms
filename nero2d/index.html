@@ -1158,6 +1158,8 @@ function panelTap(x,y){
 cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect();
  const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
  if(mapOpen){mapTap(x,y);return;}
+ if(y<30&&x>W-242&&x<=W-178&&!panel){S.fps=S.fps===90?60:90;save();return;}
+ if(y<30&&x>W-242&&x<=W-178&&!panel){S.fps=S.fps===90?60:90;save();return;}
  if(y<30&&x>W-178&&x<=W-122&&!panel){mapOpen=true;return;}
  if(y<30&&x>W-120&&x<W-64&&!panel){panel='gear';return;}
  if(y<30&&x>=W-64&&!panel){panel='shop';return;}
@@ -1598,7 +1600,7 @@ function update(){
   if(e.leapW>0){e.leapW--;setAnim(e,d.idle);if(e.leapW===0){e.leapT=34;e.lx0=e.x;e.ly0=e.y;}continue;}
   if(e.leapT>0){e.leapT--;const pp=1-e.leapT/34;e.x=e.lx0+(e.ltx-e.lx0)*pp;e.y=e.ly0-110*Math.sin(Math.PI*pp);setAnim(e,d.run);
    if(e.leapT===0){e.y=e.ly0;shake(9);sfx('smash');for(const dd of [-1,1])projs.push({kind:'wave',x:e.x+dd*50,y:FLOOR-12,vx:dd*5.6,vy:0,l:120,f:0,ft:0,dmg:Math.round(d.atk*.7)});}continue;}
-  const dx=hero.x-e.x,adx=Math.abs(dx);
+  const dx=hero.x-e.x,adx=Math.abs(dx),ady=Math.abs(hero.y-e.y);
   const lowHp=e.hp<e.maxhp*.3;
   const aggroR=d.boss?560:400,deaggroR=d.boss?760:540;
   // --- AI state machine ---
@@ -1641,14 +1643,14 @@ function update(){
    }
    else if(e.kind==='ghost'){
     setAnim(e,d.attack);
-    if(!e.struck&&e.st<=6){e.struck=true;shakeT=6;if(adx<170)heroHit(d.atk);}
+    if(!e.struck&&e.st<=6){e.struck=true;shakeT=6;if(adx<170&&ady<100)heroHit(d.atk);}
    }
    else{
     e.runA=d.attack||d.run;setAnim(e,e.runA);{const ss=SHEETS[e.anim];if(ss){e.frame=Math.min(ss.n-1,Math.floor((1-e.st/(e.st0||16))*ss.n));e.hold=true;}}
     const lunge=e.ak==='pounce'?7.6:d.boss?(e.ak==='heavy'?3.2:(e.phase>=3?5.0:4.2)):4.2;
     e.x+=e.face*lunge;
     const bdmg=d.boss?Math.round(d.atk*(e.ak==='heavy'?1.6:.85)):d.atk;
-    if(!e.struck&&adx<(e.ak==='pounce'?78:d.boss?(e.ak==='heavy'?110:92):64)){e.struck=true;heroHit(bdmg);if(d.boss&&e.ak==='heavy')shake(8);}
+    if(!e.struck&&adx<(e.ak==='pounce'?78:d.boss?(e.ak==='heavy'?110:92):64)&&ady<(d.boss?120:80)){e.struck=true;heroHit(bdmg);if(d.boss&&e.ak==='heavy')shake(8);}
    }
    if(e.st<=0){
     // combo chains: hound double-lunge, boss quick chains in later phases
@@ -1736,9 +1738,7 @@ function update(){
  const mobsAlive=enemies.some(e=>e.hp>0);
  if(!inSub&&STAGE.branch&&hero.x>=STAGE.w-62){hero.x=STAGE.w-62;if(msgT<=0){msg='THE PASSAGE ENDS - TURN BACK';msgT=80;}}
  if(!inSub&&!STAGE.branch&&hero.x>=STAGE.w-62){
-  if(zone===0&&mobsAlive){hero.x=STAGE.w-62;if(msgT<=0){msg='the gate seal holds - clear the mist';msgT=80;}}
-  else if(zone>0&&bossAlive){hero.x=STAGE.w-62;if(msgT<=0){msg='the way is sealed - slay '+(ETYPES[STAGE.layout[STAGE.layout.length-1][0]].name||'the guardian');msgT=80;}}
-  else if(zone<MAIN-1){zone++;STAGE=ZONES[zone];S.zone=zone;hero.x=80;cam=0;spawn();save();fade=20;msg=STAGE.name;msgT=120;}
+  if(zone<MAIN-1){zone++;STAGE=ZONES[zone];S.zone=zone;hero.x=80;cam=0;spawn();save();fade=20;msg=STAGE.name;msgT=120;}
   else{hero.x=STAGE.w-62;if(msgT<=0){msg='MALCHOR FALLS - THE ECHO FADES. THE TALE ENDS (v21)';msgT=200;}}
  }
  if(!inSub&&STAGE.branch&&hero.x<=42){const pz=STAGE.parent,bd=ZONES[pz].bdoors.find(b=>b.to===zone);zone=pz;STAGE=ZONES[zone];S.zone=zone;hero.x=bd.x+70;hero.y=groundY(hero.x)===Infinity?FLOOR:groundY(hero.x);hero.vy=0;cam=Math.max(0,hero.x-W*0.42);spawn();save();fade=20;msg=STAGE.name;msgT=120;}
@@ -1971,7 +1971,7 @@ function render(){
   if(wt2){ui.globalCompositeOperation='lighter';ui.globalAlpha=.13;ui.fillStyle=wt2;
    ui.beginPath();ui.ellipse(hero.x-cam,hero.y-58,42,58,0,0,7);ui.fill();
    ui.globalCompositeOperation='source-over';ui.globalAlpha=1;}}
- {ui.globalAlpha=(hero.hurtT>0&&tick%8<4?.45:hero.hurtT>30?.8:1)*(hero.y>FLOOR+20&&groundY(hero.x)===Infinity?Math.max(0,1-(hero.y-FLOOR-20)/130):1);draw(hero,ch().sc||1.7,hero.face<0);ui.globalAlpha=1;}
+ {ui.globalAlpha=(hero.hurtT>0&&tick%8<4?.45:hero.hurtT>30?.8:1)*(hero.y>FLOOR+20&&groundY(hero.x)===Infinity?Math.max(0,1-(hero.y-FLOOR-20)/130):1);draw(hero,ch().sc||1.7,hero.face*({nero:-1,hamo:1,shadow:-1}[S.char||'nero']||1)<0);ui.globalAlpha=1;}
  // Ghurab the gatekeeper spirit (Mist Gate only)
  if(zone===0&&!inSub){ghurab.y=groundY(ghurab.x)===Infinity?FLOOR:groundY(ghurab.x);stepAnim(ghurab);
  ui.globalAlpha=.92;draw(ghurab,1.6,hero.x<ghurab.x);ui.globalAlpha=1;
@@ -2269,7 +2269,7 @@ function render(){
   ui.font='11px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText(wname,W/2,39);
   ui.restore();}}
  ui.font='10px monospace';ui.fillStyle='#6a6088';ui.textAlign='right';ui.fillText('v'+VER,W-8,H-8);ui.textAlign='center';
- (function(){const tabs=[['MAP',W-176,52],['GEAR',W-120,52],['SHOP',W-64,56]];
+ (function(){const tabs=[['FPS '+(S.fps===90?90:60),W-240,60],['MAP',W-176,52],['GEAR',W-120,52],['SHOP',W-64,56]];
   for(const[t,x,w]of tabs){gPanel(x,4,w,24);ui.font='12px "Grenze Gotisch",monospace';ui.fillStyle=GOLDL;ui.textAlign='center';ui.fillText(t,x+w/2,20);}})();
  const b=enemies.find(e=>e.boss&&e.hp>0&&Math.abs(e.x-hero.x)<720);
  if(b){gPanel(W/2-170,58,340,32);gBar(W/2-154,74,308,9,b.hp/b.maxhp,'#ff6a5e','#7e1010');
@@ -2385,7 +2385,12 @@ function render(){
   ui.textAlign='center';ui.fillStyle=GOLDL;ui.font='30px "Pirata One",monospace';ui.fillText('ROTATE YOUR DEVICE',W/2,H/2-16);
   ui.font='14px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText('the castle only opens in landscape',W/2,H/2+16);}
 }
-function loop(){update();render();requestAnimationFrame(loop);}
+let _acc=0,_lastT=0;
+function loop(t){if(!_lastT)_lastT=t;let ft=Math.min((t-_lastT)/1000,.1);_lastT=t;_acc+=ft;
+ const STEP=1/(S.fps===90?90:60);let _n=0;
+ while(_acc>=STEP&&_n<4){update();_acc-=STEP;_n++;}
+ if(_n===4)_acc=0;
+ render();requestAnimationFrame(loop);}
 const selHeroes=[{hero:true,anim:'nero_Idle',frame:0,ft:0,x:0,y:0},{hero:true,anim:'hamo_Idle',frame:0,ft:0,x:0,y:0},{hero:true,anim:'shadow_Idle',frame:0,ft:0,x:0,y:0}];
 function selectLoop(){
  tick++;
