@@ -1,0 +1,59 @@
+[gd_resource type="SpriteFrames" load_steps=14 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/skull.png" id="tex_0"]
+
+[sub_resource type="AtlasTexture" id="at_1_0"]
+atlas = ExtResource("tex_0")
+region = Rect2(0, 0, 64, 112)
+
+[sub_resource type="AtlasTexture" id="at_1_1"]
+atlas = ExtResource("tex_0")
+region = Rect2(64, 0, 64, 112)
+
+[sub_resource type="AtlasTexture" id="at_1_2"]
+atlas = ExtResource("tex_0")
+region = Rect2(128, 0, 64, 112)
+
+[sub_resource type="AtlasTexture" id="at_1_3"]
+atlas = ExtResource("tex_0")
+region = Rect2(192, 0, 64, 112)
+
+[sub_resource type="AtlasTexture" id="at_1_4"]
+atlas = ExtResource("tex_0")
+region = Rect2(256, 0, 64, 112)
+
+[sub_resource type="AtlasTexture" id="at_1_5"]
+atlas = ExtResource("tex_0")
+region = Rect2(320, 0, 64, 112)
+
+[sub_resource type="AtlasTexture" id="at_1_6"]
+atlas = ExtResource("tex_0")
+region = Rect2(384, 0, 64, 112)
+
+[sub_resource type="AtlasTexture" id="at_1_7"]
+atlas = ExtResource("tex_0")
+region = Rect2(448, 0, 64, 112)
+
+[sub_resource type="AtlasTexture" id="at_1_8"]
+atlas = ExtResource("tex_0")
+region = Rect2(512, 0, 64, 112)
+
+[sub_resource type="AtlasTexture" id="at_1_9"]
+atlas = ExtResource("tex_0")
+region = Rect2(576, 0, 64, 112)
+
+[sub_resource type="AtlasTexture" id="at_1_10"]
+atlas = ExtResource("tex_0")
+region = Rect2(640, 0, 64, 112)
+
+[sub_resource type="AtlasTexture" id="at_1_11"]
+atlas = ExtResource("tex_0")
+region = Rect2(704, 0, 64, 112)
+
+[resource]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("at_1_0")}, {"duration": 1.0, "texture": SubResource("at_1_1")}, {"duration": 1.0, "texture": SubResource("at_1_2")}, {"duration": 1.0, "texture": SubResource("at_1_3")}, {"duration": 1.0, "texture": SubResource("at_1_4")}, {"duration": 1.0, "texture": SubResource("at_1_5")}, {"duration": 1.0, "texture": SubResource("at_1_6")}, {"duration": 1.0, "texture": SubResource("at_1_7")}, {"duration": 1.0, "texture": SubResource("at_1_8")}, {"duration": 1.0, "texture": SubResource("at_1_9")}, {"duration": 1.0, "texture": SubResource("at_1_10")}, {"duration": 1.0, "texture": SubResource("at_1_11")}],
+"loop": true,
+"name": &"fly",
+"speed": 10.0
+}]

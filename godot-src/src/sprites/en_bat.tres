@@ -1,0 +1,27 @@
+[gd_resource type="SpriteFrames" load_steps=6 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/bat.png" id="tex_0"]
+
+[sub_resource type="AtlasTexture" id="at_1_0"]
+atlas = ExtResource("tex_0")
+region = Rect2(0, 0, 48, 32)
+
+[sub_resource type="AtlasTexture" id="at_1_1"]
+atlas = ExtResource("tex_0")
+region = Rect2(48, 0, 48, 32)
+
+[sub_resource type="AtlasTexture" id="at_1_2"]
+atlas = ExtResource("tex_0")
+region = Rect2(96, 0, 48, 32)
+
+[sub_resource type="AtlasTexture" id="at_1_3"]
+atlas = ExtResource("tex_0")
+region = Rect2(144, 0, 48, 32)
+
+[resource]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("at_1_0")}, {"duration": 1.0, "texture": SubResource("at_1_1")}, {"duration": 1.0, "texture": SubResource("at_1_2")}, {"duration": 1.0, "texture": SubResource("at_1_3")}],
+"loop": true,
+"name": &"fly",
+"speed": 10.0
+}]
