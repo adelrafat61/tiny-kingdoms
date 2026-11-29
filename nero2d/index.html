@@ -1404,6 +1404,10 @@ function update(){
   // block
   hero.block=SH&&hero.onGround&&hero.atkT<=0&&hero.rollT<=0&&hero.brT<=0&&hero.spT<=0&&!hero.slideT&&!hero.crouch;
   // slide: fresh DOWN while running on the ground (SotN)
+  if(DOWN&&!dnPrev&&!panel&&!inSub&&(STAGE.ways||[]).some(w=>S.ways&&S.ways[w.id]&&Math.abs(hero.x-w.x)<55)){
+  hero.vx=0;hero.hp=hero.maxhp;hero.stam=hero.maxstam;S.potions=Math.max(S.potions,3);
+  spawn();save();sfx('chime');msg='RESTED AT THE WAYSTONE - WOUNDS MENDED, FLASKS FILLED - THE CASTLE STIRS';msgT=150;fade=12;
+  for(let bi=0;bi<14;bi++)fx.push({t:'num',x:hero.x+(bi-7)*8,y:hero.y-40-bi*5,v:'+',l:36,c:'#8fe8ff'});}
   if(DOWN&&!dnPrev&&hero.onGround&&Math.abs(hero.vx)>3&&!DG&&hero.rollT<=0&&hero.atkT<=0&&hero.brT<=0&&hero.spT<=0&&hero.drinkT<=0){hero.slideT=18;hero.vx=hero.face*Math.max(Math.abs(hero.vx),spd*1.45);sfx('dash');burst(hero.x,hero.y-2,6,'#8a7f70',2,1,.05,2.4);}
   dnPrev=!!DOWN;
   if(hero.slideT>0){hero.slideT--;hero.vx*=hero.onGround?.965:.99;if(Math.abs(hero.vx)<2||!hero.onGround)hero.slideT=0;
@@ -1941,7 +1945,7 @@ function render(){
  for(const w of (STAGE.ways||[])){const wx=w.x-cam;if(wx<-60||wx>W+60)continue;const wg=groundY(w.x)===Infinity?FLOOR:groundY(w.x),on=S.ways&&S.ways[w.id];
   ui.fillStyle='#262a3a';ui.beginPath();ui.moveTo(wx-14,wg);ui.lineTo(wx-8,wg-70);ui.lineTo(wx,wg-86);ui.lineTo(wx+8,wg-70);ui.lineTo(wx+14,wg);ui.fill();ui.fillStyle='#3a4058';ui.fillRect(wx-18,wg-6,36,6);{const _pi=IMG[on?'portal_blue':'portal_grey'];if(_pi&&_pi.complete&&_pi.naturalWidth){const _f=(tick/6|0)%9;ui.save();ui.globalAlpha=on?.95:.45;ui.drawImage(_pi,_f*64,0,64,64,wx-46,wg-142,92,92);ui.restore();}}
   ui.save();ui.globalCompositeOperation='lighter';const pu=.5+.5*Math.sin(tick*.06+w.x);ui.fillStyle=on?'rgba(80,220,255,'+(0.5+0.4*pu).toFixed(3)+')':'rgba(110,120,150,.35)';ui.fillRect(wx-2,wg-66,4,40);ui.fillRect(wx-6,wg-52,12,3);ui.beginPath();ui.arc(wx,wg-92-pu*3,on?7:4,0,6.3);ui.fill();ui.restore();
-  if(Math.abs(hero.x-w.x)<55){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#8fe8ff';ui.fillText(on?'▲ UP: WAYSTONE TRAVEL':'▲ UP: ATTUNE WAYSTONE',wx,wg-112);}}
+  if(Math.abs(hero.x-w.x)<55){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#8fe8ff';ui.fillText(on?'▲ UP: TRAVEL    ▼ DOWN: REST':'▲ UP: ATTUNE WAYSTONE',wx,wg-112);}}
  for(const p2 of (STAGE.plats||[])){if(!p2.gate)continue;const gx=p2.x-cam;if(gx<-150||gx>W+150)continue;const pu=.5+.5*Math.sin(tick*.07);
   ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(180,255,200,'+(0.15+0.2*pu).toFixed(3)+')';ui.fillRect(gx-p2.w/2,p2.y-60,p2.w,60);ui.restore();
   ui.font='10px monospace';ui.textAlign='center';ui.fillStyle=abilities().dj?'#9affb0':'#ff8a8a';ui.fillText(abilities().dj?'DOUBLE JUMP LEDGE':'NEEDS THE WING RELIC',gx,p2.y-66);}
