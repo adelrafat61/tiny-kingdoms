@@ -1085,7 +1085,7 @@ function drawParts(){for(const p of parts){ui.globalAlpha=Math.min(1,p.l/20);ui.
  ui.fillRect(Math.round(p.x-cam-p.r),Math.round(p.y-p.r),p.r*2,p.r*2);}ui.globalAlpha=1;}
 function savePlaced(){const pk2=inSub||('z'+zone);S.placed[pk2]=placedCur.map(b=>({x:b.x,y:b.y}));save();}
 // ---------- input ----------
-const keys={};let touchL=false,touchR=false,touchA=false,touchB=false,touchU=false,touchD=false,touchSH=false,touchDG=false,touchPT=false,touchS1=false,touchS2=false,touchS3=false,touchS1b=false,touchS2b=false,buPrev=false,biPrev=false;let anyTap=false;
+const keys={};let touchL=false,touchR=false,touchA=false,touchB=false,touchU=false,touchD=false,touchSH=false,touchDG=false,touchPT=false,touchS1=false,touchS2=false,touchS3=false,touchS1b=false,touchS2b=false,touchAx=false,buPrev=false,biPrev=false,boPrev=false;let anyTap=false;
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='n'&&!e.repeat)setMute(!MUTED);keys[e.key.toLowerCase()]=true;if(['arrowleft','arrowright','arrowup',' '].includes(e.key.toLowerCase()))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 function btnHit(x,y){const bs=btns();for(const b of bs)if(Math.hypot(x-b.x,y-b.y)<b.r)return b.id;return null;}
@@ -1093,10 +1093,10 @@ function btns(){return[
  {id:'L',x:58,y:H-62,r:48},{id:'R',x:172,y:H-62,r:48},{id:'U',x:262,y:H-146,r:40},{id:'D',x:262,y:H-52,r:36},
  {id:'A',x:W-60,y:H-62,r:50},{id:'SH',x:W-164,y:H-58,r:40},{id:'DG',x:W-112,y:H-150,r:38},
  {id:'S1',x:W-46,y:H-208,r:32},{id:'S2',x:W-122,y:H-224,r:32},{id:'S3',x:W-198,y:H-208,r:32},
- {id:'B',x:W-214,y:H-130,r:38},{id:'PT',x:W-262,y:H-54,r:34},{id:'MU',x:W-26,y:H-300,r:20},{id:'BU',x:W-300,y:H-118,r:28},{id:'BI',x:W-330,y:H-176,r:28}];}
+ {id:'B',x:W-214,y:H-130,r:38},{id:'PT',x:W-262,y:H-54,r:34},{id:'MU',x:W-26,y:H-300,r:20},{id:'BU',x:W-300,y:H-118,r:28},{id:'BI',x:W-330,y:H-176,r:28},{id:'BO',x:W-372,y:H-120,r:26}];}
 const touchMap={};
 function setFlag(b,down){
- if(b==='BU')touchS1b=down;if(b==='BI')touchS2b=down;if(b==='S1')touchS1=down;if(b==='S2')touchS2=down;if(b==='S3')touchS3=down;
+ if(b==='BU')touchS1b=down;if(b==='BI')touchS2b=down;if(b==='BO')touchAx=down;if(b==='S1')touchS1=down;if(b==='S2')touchS2=down;if(b==='S3')touchS3=down;
  if(b==='L')touchL=down;if(b==='R')touchR=down;if(b==='A')touchA=down;if(b==='B')touchB=down;
  if(b==='U')touchU=down;if(b==='D')touchD=down;if(b==='SH')touchSH=down;if(b==='DG')touchDG=down;if(b==='PT')touchPT=down;if(b==='MU'&&down)setMute(!MUTED);}
 function btnAt(t){const r=cv.getBoundingClientRect();const x=(t.clientX-r.left)*W/r.width,y=(t.clientY-r.top)*H/r.height;return btnHit(x,y);}
@@ -1402,6 +1402,10 @@ function update(){
     fx.push({t:'slash',x:hero.x+hero.face*66,y:hero.y-56,face:hero.face,l:12,max:12,col:'#ff4060'});
     for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*60))<120&&(e.y-e.h)<hero.y&&e.y>(hero.y-150))hitEnemy(e,Math.round(heroAtk()*2),hero.face);}
     smashAt(hero.x+hero.face*60,120);}
+   const BO=keys['o']||touchAx;
+   if(BO&&!boPrev&&S.hearts>=2&&hero.atkT<=0&&hero.rollT<=0&&hero.drinkT<=0&&hero.spT<=0&&!hero.block){S.hearts-=2;sfx('swing');save();
+    hprojs.push({kind:'axe',x:hero.x+hero.face*30,y:hero.y-90,vx:hero.face*5.5,vy:-9,dmg:Math.round(heroAtk()*1.5),l:75,col:'#cfe4ff',hit:[],rot:0});}
+   boPrev=!!BO;
    buPrev=!!BU;biPrev=!!BI;}
   // potion
   if(PT&&!ptPrev){
@@ -1580,7 +1584,7 @@ function update(){
     }}
    if(hero.spT===0){hero.sp=0;hero.atkCd=14;setAnim(hero,'Idle');}}
   // hero projectiles
-  for(const pr of hprojs){pr.x+=pr.vx;pr.l--;
+  for(const pr of hprojs){pr.x+=pr.vx;pr.l--;if(pr.kind==='axe'){pr.vy+=.45;pr.y+=pr.vy;pr.rot+=.35*(pr.vx>0?1:-1);}
    for(const e of enemies){if(e.hp>0&&!pr.hit.includes(e)&&Math.abs(e.x-pr.x)<52&&Math.abs((e.y-e.h/2)-pr.y)<72){pr.hit.push(e);hitEnemy(e,pr.dmg,pr.vx>0?1:-1);if(pr.kind==='bolt'){pr.l=0;fx.push({t:'thit',x:pr.x,y:pr.y,l:16,max:16});}}}}
   hprojs=hprojs.filter(pr=>pr.l>0&&pr.x>cam-240&&pr.x<cam+W+240);
   if(hero.atkT>0){hero.atkT--;if(hero.atkT===0)setAnim(hero,'Idle');}
@@ -1814,6 +1818,7 @@ function drawIcon(id,x,y,r){ui.save();ui.translate(x,y);const sc=r/18;ui.scale(s
  else if(id==='SH'){ui.beginPath();ui.moveTo(0,-9);ui.lineTo(8,-6);ui.lineTo(8,2);ui.quadraticCurveTo(8,9,0,12);ui.quadraticCurveTo(-8,9,-8,2);ui.lineTo(-8,-6);ui.closePath();ui.stroke();ui.beginPath();ui.moveTo(0,-6);ui.lineTo(0,8);ui.moveTo(-5,-2);ui.lineTo(5,-2);ui.stroke();}
  else if(id==='DG'){ui.beginPath();ui.arc(0,0,7,-2.6,.8);ui.stroke();const ex=7*Math.cos(.8),ey=7*Math.sin(.8);ui.beginPath();ui.moveTo(ex,ey);ui.lineTo(ex-7,ey-1);ui.lineTo(ex-1,ey+7);ui.closePath();ui.fill();}
  else if(id==='B'){ui.beginPath();ui.moveTo(0,-10);ui.lineTo(7,-1);ui.lineTo(2.5,-1);ui.lineTo(2.5,9);ui.lineTo(-2.5,9);ui.lineTo(-2.5,-1);ui.lineTo(-7,-1);ui.closePath();ui.fill();}
+ else if(id==='BO'){ui.font='bold 18px monospace';ui.textAlign='center';ui.fillStyle='#cfe4ff';ui.fillText('AX',0,6);}
  else if(id==='BU'||id==='BI'){ui.font='bold 20px monospace';ui.textAlign='center';ui.fillStyle=id==='BU'?'#9fb4ff':'#ff8fa8';ui.fillText(id==='BU'?'MP':'HT',0,7);}
  else if(id==='PT'){ui.strokeRect(-3,-10,6,4);ui.beginPath();ui.moveTo(-3,-6);ui.lineTo(-7,4);ui.quadraticCurveTo(-8,10,0,10);ui.quadraticCurveTo(8,10,7,4);ui.lineTo(3,-6);ui.closePath();ui.stroke();ui.fillStyle='#d94b4b';ui.beginPath();ui.moveTo(-5.4,2);ui.quadraticCurveTo(-6,8,0,8);ui.quadraticCurveTo(6,8,5.4,2);ui.closePath();ui.fill();}
  ui.restore();}
@@ -2185,7 +2190,8 @@ function render(){
   ui.drawImage(IMG.eye_proj,fr*s5.cw,0,s5.cw,s5.ch,-22,-22,44,44);ui.restore();}
  // hero projectiles
  for(const pr of hprojs){ui.save();ui.translate(pr.x-cam,pr.y);
-  if(pr.kind==='bat'){const f=Math.sin(tick*.6+pr.x*.1);ui.fillStyle='#221430';ui.beginPath();
+  if(pr.kind==='axe'){ui.rotate(pr.rot);ui.fillStyle='#8a94a6';ui.fillRect(-3,-18,6,36);ui.fillStyle='#d8e4f4';ui.beginPath();ui.moveTo(3,-18);ui.quadraticCurveTo(22,-14,18,2);ui.lineTo(3,-2);ui.closePath();ui.fill();}
+  else if(pr.kind==='bat'){const f=Math.sin(tick*.6+pr.x*.1);ui.fillStyle='#221430';ui.beginPath();
    ui.moveTo(-14,-6*f);ui.quadraticCurveTo(-4,-10,0,-2);ui.quadraticCurveTo(4,-10,14,-6*f);ui.quadraticCurveTo(6,2,0,2);ui.quadraticCurveTo(-6,2,-14,-6*f);ui.closePath();ui.fill();
    ui.fillStyle='#7a3a8c';ui.fillRect(-2,-3,4,5);}
   else if(pr.kind==='bolt'&&IMG.th_bolt){const fr3=Math.floor(tick/3)%5;if(pr.vx<0)ui.scale(-1,1);ui.globalCompositeOperation='lighter';ui.globalAlpha=.5;ui.fillStyle=pr.col;ui.beginPath();ui.ellipse(0,0,20,10,0,0,7);ui.fill();ui.globalAlpha=1;ui.drawImage(IMG.th_bolt,fr3*32,0,32,32,-30,-30,60,60);ui.globalCompositeOperation='source-over';}else{ui.globalCompositeOperation='lighter';ui.globalAlpha=.45;ui.fillStyle=pr.col;
