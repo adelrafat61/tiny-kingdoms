@@ -990,7 +990,8 @@ function draw(o,scale,flip,dx){
  const an=o.anim.toLowerCase();
  if(an.includes('idle')&&!(o.hero&&(o.atkT>0||o.spT>0))){const br=1+Math.sin(tick*.07+o.x*.1)*.022;ui.scale(1,br);} // breathing
  if(o.hero&&!o.dead){if(!o.onGround&&o.rollT<=0){const k=Math.min(.14,Math.abs(o.vy)*.011);ui.scale(1-k*.6,1+k);}
-  if(o.lsq>0){const q=o.lsq/8;ui.scale(1+.2*q,1-.2*q);o.lsq--;}}
+  if(o.lsq>0){const q=o.lsq/8;ui.scale(1+.2*q,1-.2*q);o.lsq--;}
+  if(o.slideT>0){ui.rotate(.42);ui.translate(0,10);}}
  if(!o.hero&&o.state==='windup'&&o.hp>0){ui.translate(-5,0);if(o.kind&&ETYPES[o.kind]&&ETYPES[o.kind].fly)ui.scale(1.12,.92);}else if(!o.hero&&o.state==='strike'&&o.hp>0){ui.translate(4,0);if(o.kind&&ETYPES[o.kind]&&ETYPES[o.kind].fly&&!ETYPES[o.kind].shoots)ui.rotate(.5);}
  if(o.sq>0){o.sq--;ui.scale(1.16,.84);} // hit squash
  const mv=(an.includes('run')||an.includes('walk')||an.includes('_run')||an.includes('flight')===false&&an.includes('hound_run'))&&!o.dying&&!o.dead;
@@ -1150,8 +1151,12 @@ function update(){
   const SPB=(keys['1']||touchS1)?1:(keys['2']||touchS2)?2:(keys['3']||touchS3)?3:0;
   if(SPB&&hero.atkCd<=0&&hero.atkT<=0&&hero.brT<=0&&hero.spT<=0&&hero.rollT<=0){castSpecial(SPB);}
   if(A&&hero.atkCd<=0&&hero.atkT<=0&&hero.stam>=15&&hero.brT<=0&&hero.spT<=0&&hero.rollT<=0){
-   let spn=0;if(UP)spn=1;else if(DOWN)spn=2;else if(SH)spn=3;
-   if(spn){castSpecial(spn);}else{
+   let spn=0;if(UP)spn=1;else if(DOWN&&!hero.slideT)spn=2;else if(SH)spn=3;
+   if(hero.slideT>0){hero.stam-=10;const kd=heroAtk();hero.atkCd=26;hero.slideT=0;hero.crouch=0;
+    fx.push({t:'slash',x:hero.x+hero.face*52,y:hero.y-16,face:hero.face,l:14,max:14,col:'#c8b060',wsc:.9});
+    for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*66))<80&&(e.y-e.h)<hero.y&&e.y>(hero.y-70))hitEnemy(e,Math.round(kd*1.15),hero.face);}
+    smashAt(hero.x+hero.face*52,70);sfx('dash');}
+   else if(spn){castSpecial(spn);}else{
    hero.stam-=18;hero.slideT=0;hero.crouch=0;
    hero.combo=(hero.combo+1)%2;
    setAnim(hero,hero.combo?'Attack2':'Attack');
