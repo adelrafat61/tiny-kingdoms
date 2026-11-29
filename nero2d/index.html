@@ -923,10 +923,13 @@ addStructures(ZONES[5],[{type:'hall',x:1900,rw:620,guard:'countess'},{type:'zig'
 
  {const kinds=[['hall','zig'],['zig','hall'],['hall','hall','zig']];
   for(let zi=6;zi<ZONES.length;zi++){const Z=ZONES[zi],sp=[];let x=2000,j=0;
-   while(x<Z.w-2800){const t=kinds[(zi+j)%3][j%2==0?0:1]||'hall';sp.push(t==='hall'?{type:'hall',x,rw:560+((j*60)%200),guard:['warrior','countess','spear','tyra'][(zi+j)%4]}:{type:'zig',x,top:240+((j*20)%60)});x+=2300;j++;}
+   while(x<Z.w-2800){const t=kinds[(zi+j)%3][j%2==0?0:1]||'hall';sp.push(t==='hall'?{type:'hall',x,rw:560+((j*60)%200),guard:['warrior','countess','spear','tyra','night','duel','wolf','vgirl'][(zi*2+j)%8],guard2:['archer','ewiz','eye'][(zi+j)%3]}:{type:'zig',x,top:240+((j*20)%60),guard:['archer','ewiz','eye','sp2'][(zi+j)%4]});x+=2300;j++;}
    addStructures(Z,sp);}}
 }
 initStructures();placeExtras();
+ZONES[10].layout.push(['wolf',1100],['wolf',6300]);ZONES[10].layout.sort((p,q)=>p[1]-q[1]);
+ZONES[14].layout.push(['wolf',1100]);ZONES[14].layout.sort((p,q)=>p[1]-q[1]);
+ZONES[13].layout.push(['night',6300]);ZONES[13].layout.sort((p,q)=>p[1]-q[1]);
 const ALLWAYS=[];ZONES.forEach((Z,zi)=>Z.ways.forEach(w=>ALLWAYS.push({zi,x:w.x,id:w.id})));
 function spawn(){
  flattenTerra();
