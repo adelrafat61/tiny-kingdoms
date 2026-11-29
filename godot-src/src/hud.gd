@@ -124,9 +124,17 @@ func _process(dt: float) -> void:
 		msg_label.visible = true
 	else:
 		msg_label.visible = false
+	if zone_t > 0:
+		zone_t -= dt
+		if zone_t < 1.0:
+			zone_label.modulate.a = max(zone_t, 0.0)
+
+var zone_t := 0.0
 
 func set_zone(n: String) -> void:
 	zone_label.text = n
+	zone_t = 5.5
+	zone_label.modulate.a = 1.0
 
 func show_msg(t: String, dur := 2.2) -> void:
 	msg_label.text = t
