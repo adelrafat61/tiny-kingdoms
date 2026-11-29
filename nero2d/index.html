@@ -1729,7 +1729,7 @@ function update(){
   if(!boss||boss.hp<=0){arena=null;msg='THE SEAL BREAKS';msgT=90;}}
  for(const al of (STAGE.altars||[])){if(al.state===1&&al.mobs&&al.mobs.every(m=>m.hp<=0)){al.state=2;chests.push({x:al.x,open:0,loot:'gold_big'});chests.push({x:al.x+70,open:0,loot:'p_heal'});S.gold+=150;msg='THE ALTAR IS SATED - +150g AND TWO CACHES';msgT=140;save();}}
  if(!inSub&&!hero.dead){
-  for(const lr of (STAGE.lore||[])){if(Math.abs(hero.x-lr.x)<50){S.lore=S.lore||{};if(!S.lore[lr.id]){S.lore[lr.id]=1;save();}msg=lr.t;msgT=300;}}
+  for(const lr of (STAGE.lore||[])){if(Math.abs(hero.x-lr.x)<50){S.lore=S.lore||{};if(!S.lore[lr.id]){S.lore[lr.id]=1;save();}if(msg!==lr.t||msgT<30){msg=lr.t;msgT=200;}}}
   for(const sh of (STAGE.shrines||[])){if(!sh.used&&Math.abs(hero.x-sh.x)<44){sh.used=1;hero.hp=hero.maxhp;msg='ECHO SHRINE - YOUR WOUNDS CLOSE, THE ECHO FADES';msgT=140;for(let bi=0;bi<14;bi++)fx.push({t:'num',x:hero.x+(bi-7)*6,y:hero.y-60-bi*5,v:'+',l:30,c:'#ff6a82'});}}}
  if(!S.seen[zone]){S.seen[zone]=1;}
  const bossAlive=enemies.some(e=>e.boss&&e.hp>0);
@@ -2037,11 +2037,12 @@ function render(){
   ui.fillText(ok?'you hold the relics':'NEEDS '+need.map(k=>RELIC_NAME[k]).join(' + '),(gx0+gx1)/2,FLOOR-96);}
  // wall torches (deterministic) and light shafts
  {const t0=Math.floor((cam-100)/520)*520;for(let tx=t0;tx<cam+W+100;tx+=520){const h2=h1(tx+zone*77);if(h2<.35)continue;const gx=tx+Math.floor(h2*120)-cam;const fl=.6+.4*Math.sin(tick*.23+tx),fl2=.6+.4*Math.sin(tick*.31+tx*.7);
-   ui.fillStyle='#2a2230';ui.fillRect(gx-2,FLOOR-190,4,30);ui.fillStyle='#4a3a2a';ui.fillRect(gx-6,FLOOR-196,12,8);
-   ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(255,'+(120+fl*60|0)+',40,'+(0.55+fl*.3).toFixed(3)+')';ui.beginPath();ui.moveTo(gx-5,FLOOR-196);ui.quadraticCurveTo(gx-7,FLOOR-212-fl*5,gx,FLOOR-224-fl2*6);ui.quadraticCurveTo(gx+7,FLOOR-212-fl*5,gx+5,FLOOR-196);ui.fill();
-   ui.fillStyle='rgba(255,150,60,'+(0.05+0.04*fl).toFixed(3)+')';ui.beginPath();ui.arc(gx,FLOOR-206,90+fl*8,0,6.3);ui.fill();ui.restore();}
+   const tg0=groundY(tx)===Infinity?FLOOR:groundY(tx);
+   ui.fillStyle='#463c52';ui.fillRect(gx-2,tg0-190,4,190);ui.fillStyle='#4a3a2a';ui.fillRect(gx-6,tg0-196,12,8);ui.fillStyle='#38304a';ui.fillRect(gx-9,tg0-4,18,4);
+   ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(255,'+(120+fl*60|0)+',40,'+(0.55+fl*.3).toFixed(3)+')';ui.beginPath();ui.moveTo(gx-5,tg0-196);ui.quadraticCurveTo(gx-7,tg0-212-fl*5,gx,tg0-224-fl2*6);ui.quadraticCurveTo(gx+7,tg0-212-fl*5,gx+5,tg0-196);ui.fill();
+   ui.fillStyle='rgba(255,150,60,'+(0.07+0.05*fl).toFixed(3)+')';ui.beginPath();ui.arc(gx,tg0-206,95+fl*8,0,6.3);ui.fill();ui.restore();}
   for(let tx=Math.floor((cam-300)/900)*900;tx<cam+W+300;tx+=900){const h2=h1(tx*3+zone);if(h2<.4)continue;const gx=tx+Math.floor(h2*200)-cam*.9;
-   ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(200,190,255,'+(0.035+0.02*Math.sin(tick*.02+tx)).toFixed(3)+')';ui.beginPath();ui.moveTo(gx,0);ui.lineTo(gx+60,0);ui.lineTo(gx+170,FLOOR);ui.lineTo(gx+70,FLOOR);ui.fill();ui.restore();}}
+   ui.save();ui.globalCompositeOperation='lighter';const _sa=(0.045+0.025*Math.sin(tick*.02+tx)).toFixed(3);const _sg=ui.createLinearGradient(0,0,0,FLOOR);_sg.addColorStop(0,'rgba(200,190,255,0)');_sg.addColorStop(.3,'rgba(200,190,255,'+_sa+')');_sg.addColorStop(.85,'rgba(200,190,255,'+_sa+')');_sg.addColorStop(1,'rgba(200,190,255,0)');ui.fillStyle=_sg;ui.beginPath();ui.moveTo(gx,0);ui.lineTo(gx+60,0);ui.lineTo(gx+170,FLOOR);ui.lineTo(gx+70,FLOOR);ui.fill();ui.restore();}}
  // lore stones + echo shrines
  for(const lr of (STAGE.lore||[])){const lx=lr.x-cam;if(lx<-40||lx>W+40)continue;const lg=groundY(lr.x)===Infinity?FLOOR:groundY(lr.x);const got=S.lore&&S.lore[lr.id];
   ui.fillStyle='#2a2238';ui.fillRect(lx-12,lg-34,24,34);ui.fillStyle='#3a3050';ui.fillRect(lx-12,lg-34,24,4);
@@ -2261,10 +2262,12 @@ function render(){
  drawMini();
  {const rl=S.relics||{};[['dj','120,255,200'],['ad','255,170,80'],['gl','190,140,255']].forEach((q,i)=>{const gx=22+i*18,gy=98,on=rl[q[0]];ui.save();ui.translate(gx,gy);ui.beginPath();ui.moveTo(0,-6);ui.lineTo(5,0);ui.lineTo(0,6);ui.lineTo(-5,0);ui.closePath();ui.fillStyle=on?'rgb('+q[1]+')':'rgba(70,64,90,.7)';ui.fill();ui.strokeStyle=on?'#fff':'#2a2438';ui.lineWidth=1;ui.stroke();ui.restore();});}
  const wname=(ITEMS[S.equip.weapon]||{}).name||'';
- gPanel(W/2-130,4,260,42);
- ui.font='22px "Pirata One",monospace';ui.textAlign='center';ui.fillStyle=GOLDL;
- ui.fillText(STAGE.name,W/2,26);
- ui.font='11px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText(wname,W/2,39);
+ {const zt=tick-(window._zoneT||0);if(zt<330){const za=zt<270?1:(330-zt)/60;ui.save();ui.globalAlpha=za;
+  gPanel(W/2-130,4,260,42);
+  ui.font='22px "Pirata One",monospace';ui.textAlign='center';ui.fillStyle=GOLDL;
+  ui.fillText(STAGE.name,W/2,26);
+  ui.font='11px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText(wname,W/2,39);
+  ui.restore();}}
  ui.font='10px monospace';ui.fillStyle='#6a6088';ui.textAlign='right';ui.fillText('v'+VER,W-8,H-8);ui.textAlign='center';
  (function(){const tabs=[['MAP',W-176,52],['GEAR',W-120,52],['SHOP',W-64,56]];
   for(const[t,x,w]of tabs){gPanel(x,4,w,24);ui.font='12px "Grenze Gotisch",monospace';ui.fillStyle=GOLDL;ui.textAlign='center';ui.fillText(t,x+w/2,20);}})();
@@ -2378,6 +2381,9 @@ function render(){
  }
  if(introI>=0)drawIntro();
  if(dlgI>=0)drawDlg();
+ if(H>W){ui.fillStyle='rgba(6,4,12,.93)';ui.fillRect(0,0,W,H);
+  ui.textAlign='center';ui.fillStyle=GOLDL;ui.font='30px "Pirata One",monospace';ui.fillText('ROTATE YOUR DEVICE',W/2,H/2-16);
+  ui.font='14px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText('the castle only opens in landscape',W/2,H/2+16);}
 }
 function loop(){update();render();requestAnimationFrame(loop);}
 const selHeroes=[{hero:true,anim:'nero_Idle',frame:0,ft:0,x:0,y:0},{hero:true,anim:'hamo_Idle',frame:0,ft:0,x:0,y:0},{hero:true,anim:'shadow_Idle',frame:0,ft:0,x:0,y:0}];
