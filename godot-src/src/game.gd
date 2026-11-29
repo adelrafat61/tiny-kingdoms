@@ -36,6 +36,7 @@ func _pressed(kc: int) -> bool:
 
 func open_overlay(kind: String) -> void:
 	overlay = kind
+	get_tree().paused = true
 	if kind == "map":
 		var lines := ["CASTLE MAP", ""]
 		for i in ZoneData.ZONES.size():
@@ -56,6 +57,7 @@ func open_overlay(kind: String) -> void:
 func close_overlay() -> void:
 	overlay = ""
 	hud.hide_overlay()
+	get_tree().paused = false
 
 func ui_button(kind: String) -> void:
 	if title_open: return

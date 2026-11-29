@@ -1,5 +1,8 @@
 extends CanvasLayer
 
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
 var hero: Hero
 var game: Node2D
 var fd_bar: ColorRect
