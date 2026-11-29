@@ -94,7 +94,7 @@ Status: D = coded in Godot (NOT all live-verified), P = partial, T = not started
 ### E. Special attacks and subweapons
 - [D] Ranged special on MP (fang bolt)
 - [D] Heavy special on hearts (power slash)
-- [T] Subweapon: thrown blade (arc)
+- [D] Subweapon: thrown blade (arc) (Godot throwing axe, unverified live)
 - [T] Subweapon: holy-water style burning pool
 - [T] Subweapon: boomerang style cross
 - [T] Subweapon: axe lob
