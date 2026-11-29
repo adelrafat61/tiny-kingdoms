@@ -1124,21 +1124,43 @@ cv.addEventListener('touchstart',e=>{const r=cv.getBoundingClientRect();
   if(y<30&&x>=W-64&&!panel){panel='shop';return;}
   if(panel){panelTap(x,y);return;}}},{passive:false});
 // ---------- combat ----------
-function mapNodes(){const N=[];for(let i=0;i<MAIN;i++)N.push({zi:i,cx:62+i*(W-124)/(MAIN-1),cy:165});
- for(let i=MAIN;i<ZONES.length;i++)N.push({zi:i,cx:N[ZONES[i].parent].cx,cy:268});return N;}
+const MAPPOS=[[70,205],[160,205],[250,125],[345,125],[440,205],[535,125],[630,285],[725,285],[815,205],[895,125]];
+const MAPSUB={10:[245,205],11:[440,285],12:[620,365],13:[345,205],14:[860,285]};
+function mapNodes(){const N=[];for(let i=0;i<MAIN;i++)N.push({zi:i,cx:MAPPOS[i][0],cy:MAPPOS[i][1]});
+ for(let i=MAIN;i<ZONES.length;i++){const p=MAPSUB[i];N.push({zi:i,cx:p?p[0]:N[ZONES[i].parent].cx,cy:p?p[1]:N[ZONES[i].parent].cy+100});}return N;}
 function travelTo(zi,w){sfx('whoosh');inSub=null;zone=zi;STAGE=ZONES[zone];S.zone=zone;hero.x=w.x+70;hero.y=groundY(hero.x)===Infinity?FLOOR:groundY(hero.x);hero.vy=0;cam=Math.max(0,hero.x-W*0.42);spawn();save();fade=24;msg='WAYSTONE TRAVEL - '+STAGE.name;msgT=120;bossCard={n:STAGE.name,sub:'',t:130,max:130,small:1};}
 function mapTap(x,y){if(mapTravel){for(const n of mapNodes()){ZONES[n.zi].ways.forEach((w,k)=>{const px=n.cx+(k?15:-15),py=n.cy+26;if(!S.ways[w.id]||mapOpen===false)return;if(Math.hypot(x-px,y-py)<18){travelTo(n.zi,w);mapOpen=false;mapTravel=false;}});if(!mapOpen)return;}}
  mapOpen=false;mapTravel=false;}
+
+function drawMini(){if(panel||mapOpen||mode!=='game')return;
+ const mx=W-152,my=34,mw=144,mh=88;gPanel(mx,my,mw,mh);
+ const N=mapNodes();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ for(const n of N){x0=Math.min(x0,n.cx);x1=Math.max(x1,n.cx);y0=Math.min(y0,n.cy);y1=Math.max(y1,n.cy);}
+ const sx=(mw-22)/(x1-x0),sy=(mh-22)/(y1-y0),sc=Math.min(sx,sy);
+ const px=v=>mx+11+(v-x0)*sc,py=v=>my+11+(v-y0)*sc;
+ ui.strokeStyle='rgba(90,74,120,.7)';ui.lineWidth=1;
+ for(let i=1;i<MAIN;i++){ui.beginPath();ui.moveTo(px(N[i-1].cx),py(N[i-1].cy));ui.lineTo(px(N[i].cx),py(N[i].cy));ui.stroke();}
+ for(let i=MAIN;i<ZONES.length;i++){ui.beginPath();ui.moveTo(px(N[ZONES[i].parent].cx),py(N[ZONES[i].parent].cy));ui.lineTo(px(N[i].cx),py(N[i].cy));ui.stroke();}
+ for(const n of N){const cur=n.zi===zone,seen=S.seen[n.zi]||n.zi<zone;
+  if(!seen&&!cur)continue;
+  ui.fillStyle=cur?'#ffd54f':seen?'#3c7a4c':'#241d38';
+  ui.fillRect(px(n.cx)-3,py(n.cy)-2.5,6,5);}
+ const cn=N[zone],pu=.5+.5*Math.sin(tick*.1);
+ ui.strokeStyle='rgba(255,84,84,'+(.5+.5*pu).toFixed(2)+')';ui.lineWidth=1.5;
+ ui.strokeRect(px(cn.cx)-5,py(cn.cy)-4.5,10,9);}
 function drawMap(){
  ui.fillStyle='rgba(6,4,14,.97)';ui.fillRect(0,0,W,H);
  gPanel(W/2-260,18,520,52);
  ui.textAlign='center';ui.fillStyle=GOLDL;ui.font='30px "Pirata One",monospace';
  ui.fillText(mapTravel?'Waystone Travel':'Map of the Eternal Castle',W/2,52);
- const N=mapNodes(),cw=80,chh=74;
- ui.strokeStyle='#5a4a78';ui.lineWidth=3;ui.beginPath();ui.moveTo(N[0].cx,165);ui.lineTo(N[MAIN-1].cx,165);ui.stroke();
- for(let i=MAIN;i<ZONES.length;i++){const n=N[i],B=ZONES[i],col=B.need==='dj'?'#7affc8':B.need==='ad'?'#ffaa50':'#be8cff';
-  ui.strokeStyle=col;ui.lineWidth=2;ui.setLineDash([6,5]);ui.beginPath();ui.moveTo(n.cx,165+chh/2);ui.lineTo(n.cx,n.cy-chh/2);ui.stroke();ui.setLineDash([]);
-  ui.fillStyle=col;ui.font='10px monospace';ui.textAlign='center';ui.fillText(RELIC_NAME[B.need].split(' ')[0],n.cx,226+((i%2)*10));}
+ const N=mapNodes(),cw=76,chh=62;
+ const elbow=(x1,y1,x2,y2)=>{const mx=(x1+x2)/2;return[[x1,y1],[mx,y1],[mx,y2],[x2,y2]];};
+ for(let i=1;i<MAIN;i++){const p=elbow(N[i-1].cx,N[i-1].cy,N[i].cx,N[i].cy);
+  ui.strokeStyle='#120c22';ui.lineWidth=9;ui.beginPath();ui.moveTo(p[0][0],p[0][1]);for(const q of p.slice(1))ui.lineTo(q[0],q[1]);ui.stroke();
+  ui.strokeStyle='#5a4a78';ui.lineWidth=3;ui.beginPath();ui.moveTo(p[0][0],p[0][1]);for(const q of p.slice(1))ui.lineTo(q[0],q[1]);ui.stroke();}
+ for(let i=MAIN;i<ZONES.length;i++){const n=N[i],pn=N[ZONES[i].parent],B=ZONES[i],col=B.need==='dj'?'#7affc8':B.need==='ad'?'#ffaa50':'#be8cff';
+  ui.strokeStyle=col;ui.lineWidth=2;ui.setLineDash([6,5]);ui.beginPath();ui.moveTo(pn.cx,pn.cy);ui.lineTo(n.cx,n.cy);ui.stroke();ui.setLineDash([]);
+  ui.fillStyle=col;ui.font='10px monospace';ui.textAlign='center';ui.fillText(RELIC_NAME[B.need].split(' ')[0],(pn.cx+n.cx)/2,(pn.cy+n.cy)/2-5);}
  {const nodeOf=zi=>N[zi];let lanes={};
   LINKS.forEach((L,li)=>{const A=nodeOf(L.a),B=nodeOf(L.b),col=L.one?'#ff9a4a':L.need&&L.need.includes('gl')?'#be8cff':L.need&&L.need.includes('ad')?'#ffaa50':'#7ac8ff';
    const upA=A.cy<300&&B.cy<300,x1=A.cx,x2=B.cx;let y1,y2,cyc;
@@ -1159,8 +1181,8 @@ function drawMap(){
    ui.save();if(on){ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(80,220,255,'+(mapTravel?0.55+0.4*pu:0.7).toFixed(3)+')';ui.beginPath();ui.arc(px,py,mapTravel?9:6,0,6.3);ui.fill();}else{ui.fillStyle='#3a3a50';ui.beginPath();ui.arc(px,py,5,0,6.3);ui.fill();}ui.restore();});});
  ui.textAlign='center';ui.lineWidth=1;
  const rl=abilities();ui.font='14px "Grenze Gotisch",monospace';ui.fillStyle=BONE;
- ui.fillText('RELICS:  WING '+(rl.dj?'[X]':'[ ]')+'   DASH '+(rl.ad?'[X]':'[ ]')+'   GLIDE '+(rl.gl?'[X]':'[ ]')+'      WAYSTONES: '+Object.keys(S.ways).length+' / '+ALLWAYS.length,W/2,H-120);
- ui.fillStyle='#9a90b0';ui.font='12px monospace';ui.fillText('solid = two-way passage   dashed arrow = one-way shortcut   dotted down = branch gate',W/2,336);ui.font='14px "Grenze Gotisch",monospace';ui.fillStyle=BONE;ui.fillText(mapTravel?'tap a glowing waystone to travel there':'branches open with relics found in the castle. Walk left from a branch to return.',W/2,H-96);
+ ui.fillText('RELICS:  WING '+(rl.dj?'[X]':'[ ]')+'   DASH '+(rl.ad?'[X]':'[ ]')+'   GLIDE '+(rl.gl?'[X]':'[ ]')+'      WAYSTONES: '+Object.keys(S.ways).length+' / '+ALLWAYS.length,W/2,H-118);
+ ui.fillStyle='#9a90b0';ui.font='12px monospace';ui.fillText('solid = two-way passage   dashed arrow = one-way shortcut   dotted = branch gate',W/2,H-142);ui.font='14px "Grenze Gotisch",monospace';ui.fillStyle=BONE;ui.fillText(mapTravel?'tap a glowing waystone to travel there':'branches open with relics found in the castle. Walk left from a branch to return.',W/2,H-96);
  ui.fillStyle=DIM;ui.font='12px "Grenze Gotisch",monospace';
  ui.fillText('tap anywhere else to close',W/2,H-70);}
 function castSpecial(spn){const sp=SPECIALS[S.char||'nero'][spn-1];
@@ -2150,6 +2172,7 @@ function render(){
  ui.fillStyle=DIM;ui.font='10px "Grenze Gotisch",monospace';ui.fillText('XP '+S.xp+'/'+(S.level*60),16,38);
  ui.fillStyle=GOLDL;ui.font='11px "Grenze Gotisch",monospace';ui.fillText('GOLD '+S.gold,16,53);
  ui.fillStyle='#8fd48a';ui.fillText('POTIONS '+S.potions,110,53);
+ drawMini();
  {const rl=S.relics||{};[['dj','120,255,200'],['ad','255,170,80'],['gl','190,140,255']].forEach((q,i)=>{const gx=22+i*18,gy=82,on=rl[q[0]];ui.save();ui.translate(gx,gy);ui.beginPath();ui.moveTo(0,-6);ui.lineTo(5,0);ui.lineTo(0,6);ui.lineTo(-5,0);ui.closePath();ui.fillStyle=on?'rgb('+q[1]+')':'rgba(70,64,90,.7)';ui.fill();ui.strokeStyle=on?'#fff':'#2a2438';ui.lineWidth=1;ui.stroke();ui.restore();});}
  const wname=(ITEMS[S.equip.weapon]||{}).name||'';
  gPanel(W/2-130,4,260,42);
