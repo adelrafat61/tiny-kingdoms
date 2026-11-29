@@ -9,3 +9,15 @@ frames, air control) is based on generic platformer feel, not adapted decomp log
   speed (~4.875 px/frame at native res), no run-dependent take-off, and a variable-height cut. Our jump keeps a single
   take-off speed and a release-cut, with our own numbers scaled for a 960x540 canvas.
 - No code from Xeeynamo/sotn-decomp (AGPL-3.0-or-later) is included. No permissive-licence code is included either so far.
+
+## Behaviour read from sotn-decomp (AGPL-3.0-or-later), logic ideas only, re-implemented in our own code
+Files read (via raw.githubusercontent.com, Xeeynamo/sotn-decomp master): src/dra/6E42C.c, 6FDF8.c, 71830.c, 692E8.c,
+src/st/e_bone_scimitar.h, e_bat.h. No source text, identifiers, tables, art, audio or names were copied.
+Behaviours adopted as our own numbers (scaled x2.4 to our 960x540 canvas):
+- Jump: one fixed take-off speed; gravity identical rising and falling (~0.172 native -> 0.413 here);
+  gravity cut to 1/5 near the apex while the jump button is held (the "float"); terminal speed 7 -> 16.8;
+  releasing the button caps the rise speed to about 20% of take-off (hard variable-height cut).
+- Enemy melee cadence: grunt melee enemies attack in a cycle of short-short-long gaps (skeleton idea).
+Ideas noted, not yet implemented: skeleton keeps spacing (walks away inside ~76 native px), occasional hop with random
+direction flip, bats stay dormant until the player is within a proximity box then swoop.
+Licence position: AGPL code is not included; only observed behaviour and numeric feel are reused. Repo stays private.
