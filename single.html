@@ -26,7 +26,7 @@ const IMG={};
 const CHARS={
  nero:{name:'NERO',desc:'the exiled heir - balanced blade',cape:'#b01430',spd:1,hp:1,bats:0,sc:1.7},
  hamo:{name:'HAMO',desc:'cursed blood - pale vampire',cape:'#3a2a5c',spd:.94,hp:1.2,bats:2,sc:1.15},
- shadow:{name:'SHADOW',desc:'the hooded - swift and deadly',cape:'#1c2230',spd:1.18,hp:.85,bats:0,sc:1.7},
+ shadow:{name:'SHADOW',desc:'the hooded - swift and deadly',cape:'#1c2230',spd:1.18,hp:.85,bats:0,sc:1.85},
 };
 const IMGDATA={
 'assets/pr_statue.png':'data:image/png;base64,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',
@@ -1114,7 +1114,7 @@ function draw(o,scale,flip,dx){
  const f=Math.min(o.frame,s.n-1);
  let bobY=0;
  if(o.kind&&ETYPES[o.kind]&&ETYPES[o.kind].fly&&!o.dying)bobY=Math.sin(tick*.09+o.x*.13)*4; // wing bob
- ui.save();ui.translate(Math.round(o.x-cam+(dx||0)),Math.round(o.y+bobY));
+ ui.save();const HFOOT=o.hero?({nero:5,hamo:0,shadow:7})[S.char]||0:0;ui.translate(Math.round(o.x-cam+(dx||0)),Math.round(o.y+bobY+HFOOT));
  if(flip)ui.scale(-1,1);
  const an=o.anim.toLowerCase();
  if(an.includes('idle')&&!(o.hero&&(o.atkT>0||o.spT>0))){const br=1+Math.sin(tick*.07+o.x*.1)*.022;ui.scale(1,br);} // breathing
@@ -1703,7 +1703,7 @@ function render(){
    ui.beginPath();ui.arc(e.x-cam,e.y-(d.h*d.sc)/2,14*d.sc,0,7);ui.fill();
    ui.globalCompositeOperation='source-over';ui.globalAlpha=1;}}
  // hero (cape behind, bats for Hamo)
- if(S.char==='shadow')drawCape(hero.x-cam,hero.y,ch().cape,hero.face,1.7,0);
+ if(S.char==='shadow')drawCape(hero.x-cam,hero.y,ch().cape,hero.face,ch().sc,0);
  {const wi=(ITEMS[S.equip.weapon]||{}).icon;
   if(wi&&IMG[wi]&&IMG[wi].complete&&!hero.dead&&S.char==='nero'&&(hero.atkT>0||hero.spT>0)){ // equipped weapon HELD IN HAND (Nero only - Hamo/Shadow have weapons baked into their sprites)
    const ws=1+itemAtk()/60; // heavier weapons read bigger
