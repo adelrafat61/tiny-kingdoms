@@ -1708,6 +1708,7 @@ function update(){
     else if(e.cd<=0){e.state='windup';
      if(d.boss){e.ak=Math.random()<(e.phase===1?.7:e.phase===2?.5:.3)?'heavy':'quick';e.wt=e.ak==='heavy'?38:16;}
      else{e.ak='normal';e.wt=e.kind==='ghost'?30:e.kind==='hound'?30:26;}}
+    else if(!d.boss&&!d.fly&&e.kind!=='hound'&&e.cd>0&&adx<150){e.x-=e.face*d.spd*.5;setAnim(e,d.run);} // keep spacing while the attack timer runs (skeleton idea)
     else setAnim(e,d.idle);
    }
   }

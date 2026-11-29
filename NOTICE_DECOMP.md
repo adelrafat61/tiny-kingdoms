@@ -18,6 +18,7 @@ Behaviours adopted as our own numbers (scaled x2.4 to our 960x540 canvas):
   gravity cut to 1/5 near the apex while the jump button is held (the "float"); terminal speed 7 -> 16.8;
   releasing the button caps the rise speed to about 20% of take-off (hard variable-height cut).
 - Enemy melee cadence: grunt melee enemies attack in a cycle of short-short-long gaps (skeleton idea).
-Ideas noted, not yet implemented: skeleton keeps spacing (walks away inside ~76 native px), occasional hop with random
+- Enemy spacing: ground grunts back off slowly while their attack timer is running (skeleton idea).
+Ideas noted, not yet implemented: occasional hop with random
 direction flip, bats stay dormant until the player is within a proximity box then swoop.
 Licence position: AGPL code is not included; only observed behaviour and numeric feel are reused. Repo stays private.
