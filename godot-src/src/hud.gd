@@ -68,6 +68,18 @@ func _ready() -> void:
 	if DisplayServer.is_touchscreen_available():
 		_make_touch()
 
+	var names := [["MAP", "map"], ["GEAR", "gear"], ["SHOP", "shop"]]
+	for i in names.size():
+		var b := Button.new()
+		b.text = names[i][0]
+		b.position = Vector2(1050 + i * 76, 8)
+		b.size = Vector2(70, 26)
+		b.modulate = Color(1, 1, 1, 0.75)
+		b.add_theme_font_size_override("font_size", 13)
+		var kind: String = names[i][1]
+		b.pressed.connect(func(): game.ui_button(kind))
+		add_child(b)
+
 func _mini_bar(parent: Control, x: float, col: Color) -> ColorRect:
 	var bg := ColorRect.new()
 	bg.position = Vector2(x, 8)

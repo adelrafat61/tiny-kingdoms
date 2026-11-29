@@ -57,6 +57,15 @@ func close_overlay() -> void:
 	overlay = ""
 	hud.hide_overlay()
 
+func ui_button(kind: String) -> void:
+	if title_open: return
+	if overlay == kind:
+		close_overlay()
+	elif kind == "shop" and not near_waystone:
+		hud.show_msg("the shopkeeper waits at a waystone")
+	else:
+		open_overlay(kind)
+
 func buy(i: int) -> void:
 	var price: int = SHOP_ITEMS[i][1]
 	if hero.gold < price:
