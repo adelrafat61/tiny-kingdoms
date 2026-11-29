@@ -156,7 +156,7 @@ Status: D = coded in Godot (NOT all live-verified), P = partial, T = not started
 - [P] Arena seal during fight
 - [P] Boss health bar
 - [P] Multiple distinct boss patterns (per boss) (Godot slam+volley, JS 7-move table)
-- [T] Boss intro/defeat sequence
+- [P] Boss intro/defeat sequence (Godot name banner; JS has intro card + slain flash)
 - [D] Boss reward (relic or max-HP) (+15 HP +10 MP vessel, both builds)
 - [T] Recurring/rematch boss
 - [T] Boss-specific arenas

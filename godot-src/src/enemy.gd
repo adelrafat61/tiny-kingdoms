@@ -41,6 +41,7 @@ var lunge_vx := 0.0
 var buried := false
 var phase := 1
 var pat := 0
+var intro_done := false
 var summoned := false
 
 func stats() -> Dictionary:
@@ -115,6 +116,9 @@ func _physics_process(dt: float) -> void:
 		if state != "patrol": set_state("patrol")
 	elif state == "patrol" and grace <= 0 and adx < (620.0 if not d.boss else 900.0) and ady < 200:
 		set_state("chase")
+		if d.boss and not intro_done:
+			intro_done = true
+			game.hud.show_msg("- " + str(d.name) + " -", 3.0)
 
 	match family:
 		"FLY_DIVE": ai_fly_dive(dt, dx, adx, hy, d)
