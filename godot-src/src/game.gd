@@ -77,7 +77,7 @@ func load_zone(id, hero_pos: Vector2) -> void:
 
 	# sky
 	var sky_layer := CanvasLayer.new()
-	sky_layer.layer = -20
+	sky_layer.layer = -128
 	var sky := ColorRect.new()
 	sky.size = Vector2(2560, 1440)
 	sky.position = Vector2(-640, -360)
@@ -105,6 +105,7 @@ func load_zone(id, hero_pos: Vector2) -> void:
 		var p := "res://assets/%s.png" % lname
 		if not ResourceLoader.exists(p): continue
 		var par := ParallaxBackground.new()
+		par.layer = -100 + parallax_i
 		var pl := ParallaxLayer.new()
 		var m := 0.12 + parallax_i * 0.18
 		pl.motion_scale = Vector2(m, m)
