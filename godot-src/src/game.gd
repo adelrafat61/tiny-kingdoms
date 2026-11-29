@@ -87,10 +87,19 @@ func load_zone(id, hero_pos: Vector2) -> void:
 
 	# bg parallax layers from the zone's zbg set (z<bg>_<n>.png), far to near
 	var zbg: int = z.get("zbg", -1)
-	var layers: Array = z.get("sublayers", [])
+	var layers: Array = z.get("sublayers", []).duplicate()
 	if layers.is_empty() and zbg >= 0:
 		for n in [4, 3, 2]:
 			layers.append("z%d_%d" % [zbg, n])
+	if layers.is_empty() and zone_id is int:
+		# JS main zones carry no bg refs; assign gothic sets per zone for mood
+		var SETS := [
+			["z0_3", "z0_2"], ["z1_4", "z1_3"], ["z2_3", "z2_2"], ["z1_4", "z1_2"],
+			["z4_2", "z4_1"], ["z2_2", "z1_3"], ["z0_2", "z1_4"], ["z2_3", "z4_1"],
+			["z1_3", "z4_2"], ["z2_2", "z0_3"], ["z0_3", "z1_2"], ["z1_4", "z2_3"],
+			["z4_1", "z0_2"], ["z2_2", "z4_2"], ["z1_2", "z0_3"],
+		]
+		layers = SETS[zone_id % SETS.size()]
 	var parallax_i := 0
 	for lname in layers:
 		var p := "res://assets/%s.png" % lname
