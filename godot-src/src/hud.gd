@@ -80,17 +80,25 @@ func _ready() -> void:
 	if DisplayServer.is_touchscreen_available():
 		_make_touch()
 
-	var sp := [["BOLT (U)", "special"], ["SLASH (I)", "heavy"]]
+	var sp := [["BOLT (U)", "special"], ["SLASH (I)", "heavy"], ["DASH (Z)", "backdash"]]
 	for i in sp.size():
 		var sb2 := Button.new()
 		sb2.text = sp[i][0]
-		sb2.position = Vector2(1050 + i * 114, 40)
+		sb2.position = Vector2(1050 + (i % 2) * 114, 40 + (i / 2) * 30)
 		sb2.size = Vector2(108, 26)
 		sb2.modulate = Color(1, 1, 1, 0.75)
 		sb2.add_theme_font_size_override("font_size", 13)
 		var act: String = sp[i][1]
 		sb2.pressed.connect(func(): _tap_action(act))
 		add_child(sb2)
+
+	if OS.has_feature("web") and JavaScriptBridge.eval("new URLSearchParams(location.search).has('debug')", true):
+		var dbg := Button.new()
+		dbg.text = "DEBUG +XP"
+		dbg.position = Vector2(1050, 100)
+		dbg.size = Vector2(108, 26)
+		dbg.pressed.connect(func(): hero.add_xp(60))
+		add_child(dbg)
 
 	var names := [["MAP", "map"], ["GEAR", "gear"], ["SHOP", "shop"], ["60 FPS", "fps"]]
 	for i in names.size():
