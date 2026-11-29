@@ -1,9 +1,9 @@
 import math
 from PIL import Image, ImageDraw, ImageFilter
 S=64
-BODY=(122,52,44,255);BODY_D=(78,32,34,255);BODY_L=(176,92,64,255)
-WING=(70,104,96,255);WING_D=(40,66,66,255);WING_B=(150,170,150,255)
-CLAW=(230,190,70,255);EYE=(140,255,120,255);HORN=(210,200,170,255);OUT=(14,8,16,255)
+BODY=(74,66,92,255);BODY_D=(40,34,56,255);BODY_L=(110,98,128,255)
+WING=(96,40,60,255);WING_D=(56,22,40,255);WING_B=(150,110,120,255)
+CLAW=(200,196,176,255);EYE=(255,70,50,255);HORN=(210,200,170,255);OUT=(14,8,16,255)
 def rot(p,c,a):
     x,y=p[0]-c[0],p[1]-c[1];ca,sa=math.cos(a),math.sin(a)
     return (c[0]+x*ca-y*sa,c[1]+x*sa+y*ca)
