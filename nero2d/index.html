@@ -726,9 +726,9 @@ const ZONES=[
   terra:mkTerra(16000,[{x0:800,x1:1750,y:450},{x0:2500,x1:3450,y:440},{x0:5000,x1:6050,y:452},{x0:6800,x1:7850,y:442},{x0:8500,x1:9450,y:450},{x0:10900,x1:11950,y:440},{x0:12400,x1:13350,y:448},{x0:14000,x1:15000,y:444},{pit:true,x0:1950,x1:2040},{pit:true,x0:6300,x1:6390},{pit:true,x0:12150,x1:12240}])}
 ,
  Object.assign(mkZoneAuto('DROWNED ORGAN HALL',17600,['gh2','ewiz','eye','archer','cs2','vgirl','sp2','ewiz'],'boss6','#10202c','#1a3244',['p_heal','a_oath','p_heal'],3),{doors:[{x:8000,to:'z6_nave'}]}),
- mkZoneAuto('BONE FORGE',19200,['skull','fworm','ewiz2','spear','wolf','ewiz','sp2','fworm','ty2'],'boss7','#2a1410','#40201a',['p_heal','w_crimson','p_heal'],3),
- mkZoneAuto('HOLLOW SPIRE',20800,['bat','cs2','night','ewiz','gh2','ty2','archer','vgirl','night','ewiz2'],'boss8','#141a30','#202a48',['p_heal','a_oath','p_heal'],4),
- mkZoneAuto('THRONE OF MALCHOR',22400,['wk2','ewiz2','ty2','spear','gh2','vgirl','archer','night','ty2','wk2','eye'],'boss9','#2a0c14','#3e1420',['p_heal','p_heal','gold_big'],4),
+ Object.assign(mkZoneAuto('BONE FORGE',19200,['skull','fworm','ewiz2','spear','wolf','ewiz','sp2','fworm','ty2'],'boss7','#2a1410','#40201a',['p_heal','w_crimson','p_heal'],3),{doors:[{x:8800,to:'z7_forge'}]}),
+ Object.assign(mkZoneAuto('HOLLOW SPIRE',20800,['bat','cs2','night','ewiz','gh2','ty2','archer','vgirl','night','ewiz2'],'boss8','#141a30','#202a48',['p_heal','a_oath','p_heal'],4),{doors:[{x:9800,to:'z8_rookery'}]}),
+ Object.assign(mkZoneAuto('THRONE OF MALCHOR',22400,['wk2','ewiz2','ty2','spear','gh2','vgirl','archer','night','ty2','wk2','eye'],'boss9','#2a0c14','#3e1420',['p_heal','p_heal','gold_big'],4),{doors:[{x:10800,to:'z9_ante'}]}),
  Object.assign(mkZoneAuto('SUNKEN ARCHIVE',9600,['skull','ewiz','spear','archer','ghost','wolf','warrior'],'boss10','#142026','#1e3038',['p_heal','a_oath','p_heal'],2),{branch:true,parent:2,need:'dj'}),
  Object.assign(mkZoneAuto('WINDSWEPT BELFRY',10400,['bat','ewiz2','eye','tyra','archer','ghost','spider','warrior'],'boss11','#1a1a2c','#262640',['p_heal','w_crimson','p_heal'],2),{branch:true,parent:4,need:'ad'}),
  Object.assign(mkZoneAuto('THE UNDERBELLY',11200,['wk2','ewiz','fworm','sp2','gh2','wk2','archer','ewiz2'],'boss12','#241418','#38202a',['p_heal','a_oath','w_moon'],3),{branch:true,parent:6,need:'gl'}),
@@ -760,6 +760,18 @@ const SUBS={
   layout:[['ghost',700],['skull',1200],['ewiz',1900],['archer',2600]],
   chests:[{x:1600,open:0,loot:'w_crimson'},{x:2800,open:0,loot:'p_heal'}],doors:[{x:140},{x:3040,exitX:7450}],
   ores:[[1000,'stone'],[2200,'ore']]},
+ z7_forge:{name:'CINDER CHAPEL',w:3000,zbg:2,sky:'#160c08',tint:'rgba(200,90,30,.35)',floor:'#20120c',floorEdge:'#301a10',
+  layout:[['fworm',700],['skull',1150],['ewiz2',1800],['spear',2400]],
+  chests:[{x:1500,open:0,loot:'w_dusk'},{x:2600,open:0,loot:'p_heal'}],doors:[{x:140},{x:2840,exitX:9050}],
+  ores:[[900,'ore'],[2000,'ore']]},
+ z8_rookery:{name:'SPIRE ROOKERY',w:2800,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#0a0e1c',tint:'rgba(50,70,140,.4)',floor:'#141a28',floorEdge:'#1e2638',
+  layout:[['bat',600],['crow',1050],['night',1700],['cs2' in ETYPES?'cs2':'crow',2300]],
+  chests:[{x:1400,open:0,loot:'a_night'},{x:2400,open:0,loot:'p_heal'}],doors:[{x:140},{x:2640,exitX:10050}],
+  ores:[[800,'stone'],[1900,'ore']]},
+ z9_ante:{name:'CRIMSON ANTECHAMBER',w:3400,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#140408',tint:'rgba(160,10,40,.45)',floor:'#1e0c12',floorEdge:'#2c121c',
+  layout:[['sent',700],['duel',1250],['hal',1900],['warrior',2500],['vgirl',3000]],
+  chests:[{x:1600,open:0,loot:'gold_big'},{x:2900,open:0,loot:'p_heal'}],doors:[{x:140},{x:3240,exitX:11100}],
+  ores:[[950,'ore'],[2150,'stone']]},
  z6_nave:{name:'DROWNED NAVE',w:3000,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#06121a',tint:'rgba(20,80,110,.45)',floor:'#101c24',floorEdge:'#182a36',
   layout:[['ghost',650],['eye',1150],['ewiz',1800],['vgirl',2400]],
   chests:[{x:1500,open:0,loot:'a_oath'},{x:2600,open:0,loot:'p_heal'}],doors:[{x:140},{x:2840,exitX:8250}],
@@ -2066,11 +2078,11 @@ function render(){
  {const _dk=inSub?'sv':(zone%2?'v':''),_pts=[];
   for(const d of (STAGE.doors||[]))_pts.push(d.x);for(const c of (STAGE.chests||[]))_pts.push(c.x);
   for(const w of (STAGE.ways||[]))_pts.push(w.x);for(const o of (STAGE.ores||[]))_pts.push(o[0]);
-  for(let gx=350;gx<STAGE.w-250;gx+=137){const r=h1(gx*0.013+zone*7+(_dk==='sv'?3:0))+.5;
+  for(let gx=350;gx<STAGE.w-250;gx+=92){const r=h1(gx*0.013+zone*7+(_dk==='sv'?3:0))+.5;
    if(_pts.some(p=>Math.abs(gx-p)<150))continue;
    const gy=groundY(gx);if(gy===Infinity)continue;
    const dx=gx-cam;if(dx<-140||dx>W+140)continue;
-   if(r<.30){const k='dc_fl'+((gx/137|0)%6+1)+(_dk==='v'&&((gx/137|0)%2)?'v':'');const im=IMG[k]||IMG['dc_fl'+((gx/137|0)%6+1)];
+   if(r<.30){const k='dc_fl'+((gx/92|0)%6+1)+(_dk==='v'&&((gx/92|0)%2)?'v':'');const im=IMG[k]||IMG['dc_fl'+((gx/92|0)%6+1)];
     if(im&&im.naturalWidth)ui.drawImage(im,Math.round(dx-14),Math.round(gy-26),28,26);}
    else if(r<.44){const im=IMG[_dk==='v'?'dc_shr1v':'dc_shr1'];const sc=.8+(r*4%1)*.8;
     if(im&&im.naturalWidth)ui.drawImage(im,Math.round(dx-18*sc),Math.round(gy-55*sc),Math.round(36*sc),Math.round(55*sc));}
