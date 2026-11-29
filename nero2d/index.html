@@ -1849,7 +1849,7 @@ function render(){
  {const gx0=Math.floor((cam-60)/230);const PAL=[['#3a5a8a','#6f9ad0'],['#7a4a2a','#d09a5a'],['#4a7a3a','#8fd070'],['#7a2a3a','#d05a70'],['#5a3a8a','#a07af0'],['#3a6a6a','#70d0c0'],['#2a5a7a','#60b0e0'],['#8a3a1a','#f08a3a'],['#3a4a8a','#7a9af0'],['#8a1a2a','#ff4a60']][zone%10];
   for(let g=gx0;g<gx0+6;g++){const rx=g*230+Math.floor(h1(g*7+zone*131)*160),r=h1(g*13+zone*977);if(r>.62||rx<200||rx>STAGE.w-300||groundY(rx)===Infinity||groundY(rx-30)===Infinity||groundY(rx+30)===Infinity)continue;
    if((STAGE.plats||[]).some(p3=>p3.st&&Math.abs(p3.x-rx)<p3.w/2+60)||(STAGE.rooms||[]).some(rm=>rx>rm.x0-30&&rx<rm.x1+30))continue;
-   const dg=groundY(rx)===Infinity?FLOOR:groundY(rx),dx2=rx-cam,k=Math.floor(h1(g*31+zone)*15);
+   const dg=groundY(rx)===Infinity?FLOOR:groundY(rx),dx2=rx-cam,k=Math.floor((h1(g*31+zone)+.5)*15);
    if(k===0){ui.fillStyle='#1a1424';ui.fillRect(dx2-1,40,2,40+((g*7)%50));ui.fillStyle=PAL[0];const bl=70+((g*11)%40);ui.fillRect(dx2-14,70,28,bl);ui.fillStyle=PAL[1];ui.fillRect(dx2-14,70,28,3);ui.fillRect(dx2-2,70+bl*0.35,4,bl*0.3);
     ui.fillStyle=PAL[0];ui.beginPath();ui.moveTo(dx2-14,70+bl);ui.lineTo(dx2,70+bl+14);ui.lineTo(dx2+14,70+bl);ui.fill();}
    else if(k===1){ui.drawImage(IMG.pr_statue,Math.round(dx2-30),Math.round(dg-80),60,80);}
