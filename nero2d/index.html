@@ -1275,7 +1275,7 @@ function updatePickups(){
  pickups=pickups.filter(pk=>pk.l>0);}
 function killCheck(e){
  if(e.hp<=0&&!e.dying){e.dying=1;if(!ETYPES[e.kind].boss)sfx('edie');if(ETYPES[e.kind].boss){S.vessels=(S.vessels||0)+1;hero.maxhp+=15;hero.hp=hero.maxhp;hero.maxmp=levelMp();hero.mp=hero.maxmp;save();sfx('slain');msg='GUARDIAN SLAIN - '+(ETYPES[e.kind].name||'');msgT=170;shake(14);wflash={t:22,max:22};hero.hp=Math.min(hero.maxhp,hero.hp+Math.round(hero.maxhp*.3));for(let q=0;q<26;q++)fx.push({t:'num',x:e.x+(q-13)*10,y:e.y-30-q*9,v:'*',l:44,c:'#ffd54f'});}burst(e.x,e.y-e.h/2,16,'#a01830',3.6,2,.14,3);burst(e.x,e.y-e.h/2,7,'#ffd54f',2.4,2.6,.02,2);
-  parts.push({x:e.x,y:e.y-e.h/2,vx:0,vy:-1.1,l:70,max:70,col:'#b090ff',r:3.4,grav:-0.012});S.gold+=ETYPES[e.kind].gold;S.xp+=ETYPES[e.kind].xp;if(Math.random()<.35){const hn=1+(Math.random()<.5?1:0);S.hearts=Math.min(99,(S.hearts==null?10:S.hearts)+hn);fx.push({t:'num',x:e.x+14,y:e.y-e.h-34,v:'+'+hn+' heart',l:44,c:'#ff8fa8'});}
+  parts.push({x:e.x,y:e.y-e.h/2,vx:0,vy:-1.1,l:70,max:70,col:'#b090ff',r:3.4,grav:-0.012});S.gold+=ETYPES[e.kind].gold;S.xp+=ETYPES[e.kind].xp;S.kills=(S.kills||0)+1;if(Math.random()<.35){const hn=1+(Math.random()<.5?1:0);S.hearts=Math.min(99,(S.hearts==null?10:S.hearts)+hn);fx.push({t:'num',x:e.x+14,y:e.y-e.h-34,v:'+'+hn+' heart',l:44,c:'#ff8fa8'});}
   fx.push({t:'num',x:e.x,y:e.y-e.h-18,v:'+'+ETYPES[e.kind].gold+'g',l:50,c:'#ffd54f'});
   if(S.xp>=S.level*60){S.xp=0;S.level++;hero.maxhp+=8;hero.hp=Math.min(hero.maxhp,hero.hp+20);hero.maxmp=levelMp();hero.mp=hero.maxmp;msg='LEVEL '+S.level+'!';msgT=140;shake(4);sfx('level');}
   save();}
@@ -1377,6 +1377,9 @@ function update(){
  const _tap=anyTap;anyTap=false;
  if(introI>=0){updateParts();const adv=_tap||keys['z']||keys['j']||keys[' ']||keys['arrowup']||touchA||touchU||touchPT;
   if(adv&&!advPrev)introI++;advPrev=!!adv;if(introI>=INTRO.length)introI=-1;return;}
+
+ updateVillage();
+ if(npcDlg){updateParts();updateNpcDlg();return;}
  if(dlgI>=0){updateParts();const adv=_tap||keys['z']||keys['j']||keys[' ']||keys['arrowup']||touchA||touchU;
   if(adv&&!advPrev){if(dlgChar<GH[dlgI].length)dlgChar=GH[dlgI].length;else{dlgI++;dlgChar=0;}}
   advPrev=!!adv;if(dlgI<GH.length)dlgChar=Math.min(GH[dlgI].length,dlgChar+.8);
@@ -1430,7 +1433,9 @@ function update(){
     fx.push({t:'num',x:hero.x,y:hero.y-100,v:'+45',l:44,c:'#7cff6b'});}}
   // interact (Up / arrow-up) near Ghurab or a chest
   if(UP&&!A&&!panel){
-   if(zone===0&&!inSub&&Math.abs(hero.x-ghurab.x)<70){if(!S.ghMet){dlgI=0;dlgChar=0;}else panel='shop';}
+   const _np=npcCd>0?null:npcNear();
+   if(_np){talkNpc(_np);}
+   else if(zone===0&&!inSub&&Math.abs(hero.x-ghurab.x)<70){if(!S.ghMet){dlgI=0;dlgChar=0;}else panel='shop';}
    else{let dn=null;for(const d of (STAGE.doors||[]))if(Math.abs(hero.x-d.x)<55){dn=d;break;}
    if(dn){if(inSub){if(dn.exitX!=null&&returnPoint)returnPoint.x=dn.exitX;exitSub();}else enterSub(dn.to);}
    else if(!inSub&&(STAGE.ways||[]).some(w=>Math.abs(hero.x-w.x)<55)){const w=STAGE.ways.find(w=>Math.abs(hero.x-w.x)<55);S.ways=S.ways||{};
@@ -1620,6 +1625,12 @@ function update(){
   if(e.stunCd>0)e.stunCd--;
   if(e.kv){const nx=e.x+e.kv;if(groundY(nx)!==Infinity&&!d.boss)e.x=nx;e.kv*=.78;if(Math.abs(e.kv)<.4)e.kv=0;}
   if(e.stunT>0){e.stunT--;const ha=HURTA[e.kind];setAnim(e,ha||d.idle);if(ha){e.frame=Math.min(SHEETS[ha].n-1,e.stunT>8?0:1);e.hold=true;}continue;}
+  if(e.raid&&RAID.on&&!hero.dead){const tv=villagerNear(e.x);
+   if(tv&&Math.abs(hero.x-e.x)>230){const dv=tv.x-e.x;e.face=dv>0?1:-1;
+    if(Math.abs(dv)>46){const nx=e.x+e.face*d.spd*1.1;if(groundY(nx)!==Infinity)e.x=nx;setAnim(e,d.run);}
+    else{setAnim(e,d.attack||d.idle);if(e.t%50===0){tv.hp-=7;sfx('whack');fx.push({t:'num',x:tv.x,y:tv.y-100,v:'7',l:30,c:'#ff7a7a'});
+     if(tv.hp<=0){tv.alive=0;msg=tv.name+' HAS FALLEN';msgT=100;}}}
+    e.y=npcGround(e.x);continue;}}
   if(e.kind==='bat'&&!d.boss){ // bat pattern (idea from a reference game's bat: hang, drop when near, level out, sweep with a vertical wobble)
    if(e.bs===undefined){e.bs=0;e.hy=FLOOR-250;e.y=e.hy;e.bt=0;}
    const bdx=hero.x-e.x,bdy=(hero.y-60)-e.y;
@@ -1867,6 +1878,96 @@ function drawIntro(){
  ui.fillText('- tap to continue -',W/2,H-70);
  const vg=ui.createRadialGradient(W/2,H/2,H*.4,W/2,H/2,H*.95);
  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(4,2,12,.6)');ui.fillStyle=vg;ui.fillRect(0,0,W,H);}
+
+// ===== NPCs, side quests and the village raid (original names and dialogue) =====
+let npcDlg=null,npcCd=0;
+const NPCS=[
+ {id:'marna',zone:0,x:760,name:'MARNA THE FERRYWOMAN',anim:'vgirl_idle',sc:1.2,need:5,rew:60,
+  hi:['The mist is thick tonight. I used to ferry travellers across. Now nobody crosses.','Thin out the creatures on the road and I will pay you. Put down five of them.'],
+  rem:'Five, remember. The road is still full of teeth.',ok:['Five down! You swing like someone who means it.','Take this. Coin is useless to me out here.'],after:'The road feels quieter. Keep going east.'},
+ {id:'teodor',zone:1,x:620,name:'OLD TEODOR',anim:'war_idle',sc:1.1,need:10,rew:150,hearts:4,
+  hi:['I kept the bell here for forty years. Then the red rain came and the dead began to walk.','Ten of them, hunter. Cut down ten and I will share what I hid under the floor.'],
+  rem:'Not yet ten. I can still hear them scratching.',ok:['Ten! My old bones sing.','Here, the coin and some hearts I saved. May they keep you standing.'],after:'The bell is quiet now. Thank you.'},
+ {id:'ilse',zone:2,x:640,name:'SISTER ILSE',anim:'countess_idle',sc:1.1,need:0,rew:0,
+  hi:['Few come this deep alive.','At the far end of the castle waits Malchor, the Crimson Echo. Every guardian you break weakens the seal on him.','Follow the gold arrow. Do not trust the quiet rooms.'],
+  rem:'',ok:[],after:'The echo grows louder. Go on.'},
+];
+const VPOS=[1160,1230,1300];
+let VILL=VPOS.map((x,i)=>({x,hp:30,max:30,alive:1,name:['PIP','HESTA','DORAN'][i],anim:['vgirl_idle','war_idle','countess_idle'][i],frame:0,ft:0}));
+let RAID={on:false,wait:0};
+const ELDER={x:1400,name:'ELDER BRANNOC',anim:'war_idle',sc:1.15,frame:0,ft:0};
+function npcGround(x){let g=groundY(x);return g===Infinity?FLOOR:g;}
+function npcNear(){if(inSub||npcDlg||dlgI>=0||introI>=0)return null;
+ for(const n of NPCS)if(n.zone===zone&&Math.abs(hero.x-n.x)<70)return n;
+ if(zone===0&&Math.abs(hero.x-ELDER.x)<70)return ELDER;return null;}
+function qs(id){S.q=S.q||{};return S.q[id]||0;}
+function qset(id,v){S.q=S.q||{};S.q[id]=v;save();}
+function villAlive(){return VILL.filter(v=>v.alive).length;}
+function raidLeft(){return enemies.filter(e=>e.raid&&e.hp>0&&!e.dying).length;}
+function startRaid(){
+ for(const v of VILL){v.hp=v.max;v.alive=1;}
+ RAID.on=true;
+ for(let i=0;i<4;i++){const k=i%2?'hound':'skull',dd=ETYPES[k],x=1750+i*70;
+  enemies.push({kind:k,x,y:npcGround(x),w:dd.w,h:dd.h,hp:dd.hp,maxhp:dd.hp,face:-1,hurtT:0,t:i*20,anim:dd.idle,frame:0,ft:0,dead:0,dying:0,state:'chase',home:x,cd:60,phase:1,pdir:1,pt:80,raid:true});}
+ msg='RAID! PROTECT THE VILLAGERS';msgT=140;shake(5);sfx('roar');}
+function talkNpc(n){
+ let lines,onEnd=null;
+ if(n===ELDER){const st=qs('elder');
+  if(st===0||st===4){lines=st===4?['They are gone. Dark times... But if you will try again, I will gather the others.','Stand between them and the raiders.']:['Hunter! Thank the stars. Monsters come at dusk from the east and my people cannot fight.','Stay near them. Cut down every raider before they reach the villagers.'];onEnd=()=>{qset('elder',1);startRaid();};}
+  else if(st===1){if(!RAID.on&&villAlive()>0){qset('elder',3);lines=['It is over?'];}else lines=['Hurry! '+raidLeft()+' raiders left, '+villAlive()+' of mine still stand.'];}
+  else if(st===3){const a=villAlive(),g=40*a;lines=['You saved '+a+' of them. I cannot thank you enough.','Take '+g+' gold from the village purse.'];onEnd=()=>{S.gold+=g;qset('elder',2);msg='VILLAGE SAVED +'+g+'g';msgT=140;};}
+  else lines=['The village sleeps safely because of you.'];}
+ else{const st=qs(n.id);
+  if(n.need===0)lines=st===0?n.hi:[n.after];
+  else if(st===0){lines=n.hi;onEnd=()=>{qset(n.id,1);S.qb=S.qb||{};S.qb[n.id]=S.kills||0;save();msg='QUEST: defeat '+n.need+' foes';msgT=140;};}
+  else if(st===1){const got=(S.kills||0)-((S.qb||{})[n.id]||0);
+   if(got>=n.need){lines=n.ok;onEnd=()=>{S.gold+=n.rew;if(n.hearts)S.hearts=Math.min(99,(S.hearts==null?10:S.hearts)+n.hearts);qset(n.id,2);msg='QUEST DONE +'+n.rew+'g';msgT=140;};}
+   else lines=[n.rem+' ('+got+'/'+n.need+')'];}
+  else lines=[n.after];}
+ npcDlg={n:n.name,lines,i:0,ch:0,end:onEnd};}
+function updateNpcDlg(){
+ const adv=_tap||keys['z']||keys['j']||keys[' ']||keys['arrowup']||touchA||touchU;
+ const L=npcDlg.lines[npcDlg.i]||'';
+ if(adv&&!advPrev){if(npcDlg.ch<L.length)npcDlg.ch=L.length;else{npcDlg.i++;npcDlg.ch=0;}}
+ advPrev=!!adv;if(npcDlg.i<npcDlg.lines.length)npcDlg.ch=Math.min((npcDlg.lines[npcDlg.i]||'').length,npcDlg.ch+.8);
+ if(npcDlg.i>=npcDlg.lines.length){const f=npcDlg.end;npcDlg=null;npcCd=25;if(f)f();}}
+function updateVillage(){
+ if(npcCd>0)npcCd--;
+ if(!(zone===0&&!inSub))return;
+ if(!STAGE._vflat&&STAGE.terra){STAGE._vflat=1;STAGE.terra.segs.unshift({x0:1050,x1:1500,y:FLOOR});}
+ for(const v of VILL){if(v.alive)stepAnim(v);}stepAnim(ELDER);
+ if(RAID.on){
+  if(raidLeft()===0||villAlive()===0){RAID.on=false;
+   if(villAlive()===0){qset('elder',4);msg='THE VILLAGE HAS FALLEN';msgT=140;}
+   else{qset('elder',3);msg='RAIDERS DEFEATED - TALK TO THE ELDER';msgT=160;}}}}
+function villagerNear(x){let b=null,bd=1e9;for(const v of VILL)if(v.alive){const d=Math.abs(v.x-x);if(d<bd){bd=d;b=v;}}return b;}
+function drawNpcDlg(){
+ const bx=40,by=H-170,bw=W-80,bh=130;
+ ui.fillStyle='rgba(8,6,16,.92)';ui.fillRect(bx,by,bw,bh);
+ ui.strokeStyle=GOLD;ui.lineWidth=3;ui.strokeRect(bx,by,bw,bh);
+ ui.strokeStyle='#5a4a20';ui.lineWidth=1;ui.strokeRect(bx+5,by+5,bw-10,bh-10);
+ ui.textAlign='left';ui.fillStyle=GOLD;ui.font='22px "Pirata One",serif';ui.fillText(npcDlg.n,bx+20,by+32);
+ ui.fillStyle='#e8ddc8';ui.font='19px "Grenze Gotisch",serif';ui.textAlign='center';
+ const t=(npcDlg.lines[npcDlg.i]||'').slice(0,Math.floor(npcDlg.ch));wrapText(t,bx+bw/2,by+62,bw-44,26);
+ if(tick%70<44){ui.fillStyle='#ffd54f';ui.textAlign='right';ui.font='15px monospace';ui.fillText('\u25BC',bx+bw-16,by+bh-12);}}
+function drawNpcs(){
+ if(inSub)return;
+ ui.font='11px monospace';ui.textAlign='center';
+ for(const n of NPCS){if(n.zone!==zone)continue;n.y=npcGround(n.x);n.frame=n.frame||0;n.ft=n.ft||0;stepAnim(n);
+  const sx=n.x-cam;if(sx<-100||sx>W+100)continue;
+  draw(n,n.sc,hero.x<n.x);ui.fillStyle='#bfe6a8';ui.fillText(n.name.split(' ')[0]+(n.name.split(' ')[1]&&n.name.split(' ')[0]!=='SISTER'&&n.name.split(' ')[0]!=='OLD'?'':' '+n.name.split(' ')[1]),sx,n.y-126);
+  const st=qs(n.id),mark=n.need===0?(st===0?'!':''):st===0?'!':(((S.kills||0)-((S.qb||{})[n.id]||0))>=n.need&&st===1?'?':'');
+  if(mark){ui.fillStyle='#ffd54f';ui.font='bold 20px monospace';ui.fillText(mark,sx,n.y-146-Math.sin(tick*.1)*3);ui.font='11px monospace';}
+  if(Math.abs(hero.x-n.x)<70&&!panel&&!npcDlg){ui.fillStyle='#ffd54f';ui.fillText('\u25B2 UP: TALK',sx,n.y-164);}}
+ if(zone===0){
+  ui.font='11px monospace';
+  for(const v of VILL){if(!v.alive)continue;v.y=npcGround(v.x);const sx=v.x-cam;if(sx<-100||sx>W+100)continue;
+   draw(v,1.0,hero.x<v.x);ui.fillStyle='#bfe6a8';ui.fillText(v.name,sx,v.y-118);
+   ui.fillStyle='#300';ui.fillRect(sx-18,v.y-112,36,4);ui.fillStyle='#6fe06f';ui.fillRect(sx-18,v.y-112,36*Math.max(0,v.hp/v.max),4);}
+  ELDER.y=npcGround(ELDER.x);{const sx=ELDER.x-cam;if(sx>-100&&sx<W+100){draw(ELDER,ELDER.sc,hero.x<ELDER.x);ui.fillStyle='#ffd9a0';ui.fillText('ELDER BRANNOC',sx,ELDER.y-130);
+   const st=qs('elder');const mk=st===0||st===4?'!':st===3?'?':'';if(mk){ui.fillStyle='#ffd54f';ui.font='bold 20px monospace';ui.fillText(mk,sx,ELDER.y-150-Math.sin(tick*.1)*3);ui.font='11px monospace';}
+   if(Math.abs(hero.x-ELDER.x)<70&&!panel&&!npcDlg){ui.fillStyle='#ffd54f';ui.fillText('\u25B2 UP: TALK',sx,ELDER.y-168);}}}
+  if(RAID.on){ui.fillStyle='rgba(8,4,16,.7)';ui.fillRect(W/2-120,34,240,20);ui.fillStyle='#ff9a8a';ui.font='13px monospace';ui.fillText('RAIDERS '+raidLeft()+'   VILLAGERS '+villAlive()+'/3',W/2,48);}}}
 function drawDlg(){
  const bx=40,by=H-170,bw=W-80,bh=130;
  ui.fillStyle='rgba(8,6,16,.92)';ui.fillRect(bx,by,bw,bh);
@@ -2019,6 +2120,7 @@ function render(){
  ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#9adfff';
  ui.fillText('GHURAB',ghurab.x-cam,ghurab.y-134);
  if(Math.abs(hero.x-ghurab.x)<70&&!panel&&dlgI<0){ui.fillStyle='#ffd54f';ui.fillText(S.ghMet?'▲ UP: SHOP & CRAFT':'▲ UP: TALK',ghurab.x-cam,ghurab.y-150);}}
+ drawNpcs();
  for(const r of (STAGE.relics||[])){const rx=r.x-cam;if(rx<-60||rx>W+60||S.relics[r.k])continue;const rg=groundY(r.x)===Infinity?FLOOR:groundY(r.x);const col=r.k==='dj'?'120,255,200':r.k==='ad'?'255,170,80':'190,140,255';
   ui.fillStyle='#2a2438';ui.fillRect(rx-16,rg-14,32,14);ui.fillStyle='#3a3250';ui.fillRect(rx-10,rg-24,20,10);
   ui.save();ui.globalCompositeOperation='lighter';const pu=.5+.5*Math.sin(tick*.08+r.x);ui.fillStyle='rgba('+col+','+(0.3+0.3*pu).toFixed(3)+')';ui.beginPath();ui.arc(rx,rg-48-pu*4,22,0,6.3);ui.fill();ui.fillStyle='rgba(255,255,255,.9)';ui.beginPath();ui.moveTo(rx,rg-64-pu*4);ui.lineTo(rx+9,rg-48-pu*4);ui.lineTo(rx,rg-34-pu*4);ui.lineTo(rx-9,rg-48-pu*4);ui.fill();ui.restore();
@@ -2443,6 +2545,7 @@ function render(){
  }
  if(introI>=0)drawIntro();
  if(dlgI>=0)drawDlg();
+ if(npcDlg)drawNpcDlg();
  if(H>W){ui.fillStyle='rgba(6,4,12,.93)';ui.fillRect(0,0,W,H);
   ui.textAlign='center';ui.fillStyle=GOLDL;ui.font='30px "Pirata One",monospace';ui.fillText('ROTATE YOUR DEVICE',W/2,H/2-16);
   ui.font='14px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText('the castle only opens in landscape',W/2,H/2+16);}

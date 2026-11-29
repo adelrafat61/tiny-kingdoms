@@ -40,3 +40,7 @@ Licence position: AGPL code is not included; only observed behaviour and numeric
 - Konami: no official open-source release of any game found. The only Konami code in public is accidental leaks (Wikipedia list: Beatmania 5th Mix, Lethal Enforcers, Pachinko Dream, found in dummy files). Not usable, not touched.
 - Fully open-source Metroidvanias: mdsteele/azimuth (GPL-3.0), mdsteele/annalog (GPL-3.0). GPL means ideas re-implemented only. Bauxitedev/meteorite and TheSeekerGame/the-seeker (licence "Other") not checked further. Nothing from them is in the build.
 - Big-studio open releases found (Wolfire Lugaru/Overgrowth, Frictional Penumbra/Amnesia, Running With Scissors Postal, Microsoft Zork): not Metroidvania/2D relevant, not used.
+
+## NPCs / side quests / village raid
+Original names, dialogue and quest text written for this game (Marna, Old Teodor, Sister Ilse, Elder Brannoc, villagers Pip/Hesta/Doran).
+Art for them is reused from our existing enemy/hero sprite sheets as placeholders (no new third-party assets). No reference code used.
