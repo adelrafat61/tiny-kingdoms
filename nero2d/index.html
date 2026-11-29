@@ -2260,10 +2260,11 @@ function render(){
    ui.font='9px "Grenze Gotisch",monospace';ui.fillStyle=ok?'#b0a6c0':'#5a5470';
    ui.fillText(sp.cost+'st',b.x,b.y+b.r+10);
    continue;}
-  ui.globalAlpha=.6;ui.fillStyle=b.id==='A'?'#3d1220':'#181428';
+  ui.globalAlpha=.72;ui.fillStyle=b.id==='A'?'#4a0e22':'#221030';
   ui.beginPath();ui.arc(b.x,b.y,b.r,0,7);ui.fill();
-  ui.globalAlpha=.9;ui.strokeStyle=GOLD;ui.lineWidth=2;ui.stroke();
-  ui.globalAlpha=.3;ui.strokeStyle='#000';ui.lineWidth=3;ui.beginPath();ui.arc(b.x,b.y,b.r-5,0,7);ui.stroke();
+  {const bg=ui.createRadialGradient(b.x,b.y-b.r*.4,2,b.x,b.y,b.r);bg.addColorStop(0,'rgba(255,215,120,.14)');bg.addColorStop(1,'rgba(0,0,0,0)');ui.fillStyle=bg;ui.beginPath();ui.arc(b.x,b.y,b.r,0,7);ui.fill();}
+  ui.globalAlpha=.95;ui.strokeStyle=GOLD;ui.lineWidth=2.5;ui.stroke();
+  ui.globalAlpha=.35;ui.strokeStyle='#000';ui.lineWidth=3;ui.beginPath();ui.arc(b.x,b.y,b.r-6,0,7);ui.stroke();
   ui.globalAlpha=.95;drawIcon(b.id,b.x,b.y,b.r);
   ui.globalAlpha=1;
  }
@@ -2305,7 +2306,9 @@ function selectLoop(){
   ui.fillStyle=sel?BONE:'#6a6284';ui.fillText('HP x'+CHARS[k].hp+'  ·  SPD x'+CHARS[k].spd+(CHARS[k].bats?'  ·  bats':''),cx,521);
  });
  ui.font='13px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.textAlign='center';
- ui.fillText(selTapT>0?'tap again to begin':'choose your hunter - tap a card twice, or arrows + Z',W/2,H-8);
+ ui.fillText(selTapT>0?'tap again to begin':'choose your hunter - tap a card twice, or arrows + Z',W/2,H-22);
+ ui.font='10px "Grenze Gotisch",monospace';ui.fillStyle='#5a5470';
+ ui.fillText('GUI art: "Cryos Mini GUI" by paperhatlizard (CC BY 4.0), recolored · banner/UI studies: DogoUI (CC0)',W/2,H-8);
 
  const L=keys['arrowleft']||keys['a']||touchL,R=keys['arrowright']||keys['d']||touchR,Ok=keys['z']||keys[' ']||touchA;
  if(selCd>0)selCd--;if(selTapT>0)selTapT--;
