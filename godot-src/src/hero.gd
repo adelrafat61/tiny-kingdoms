@@ -13,12 +13,12 @@ class_name Hero
 
 const RUN_SPEED := 300.0
 const ACCEL_GROUND := 2600.0
-const ACCEL_AIR := 1500.0
+const ACCEL_AIR := 2200.0
 const FRICTION_GROUND := 2400.0
 const GRAV_RISE := 1750.0
 const GRAV_FALL := 2500.0
 const JUMP_VEL := -660.0
-const JUMP_CUT := 0.45
+const JUMP_CUT_SPEED := -240.0
 const MAX_FALL := 920.0
 const COYOTE_TIME := 0.12
 const JUMP_BUFFER := 0.12
@@ -157,9 +157,9 @@ func _physics_process(dt: float) -> void:
 		coyote = 0.0
 		jump_buf = 0.0
 		get_parent().play_sfx("jump")
-	# variable jump height
-	if not Input.is_action_pressed("jump") and vy < 0 and state not in ["roll"]:
-		vy += -vy * (1.0 - JUMP_CUT) * min(dt * 18.0, 1.0)
+	# variable jump height (SotN-style cut: clamp to a fixed residual rise speed)
+	if not Input.is_action_pressed("jump") and vy < JUMP_CUT_SPEED and state not in ["roll"]:
+		vy = JUMP_CUT_SPEED
 
 	# integrate
 	position.x += vx * dt
