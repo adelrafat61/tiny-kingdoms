@@ -1063,7 +1063,7 @@ ZONES[6].layout.push(['crow',3700],['crow',14900]);ZONES[6].layout.sort((p,q)=>p
 ZONES[11].layout.push(['crow',1900],['crow',8000]);ZONES[11].layout.sort((p,q)=>p[1]-q[1]);
 ZONES[13].layout.push(['crow',5900]);ZONES[13].layout.sort((p,q)=>p[1]-q[1]);
 const ALLWAYS=[];ZONES.forEach((Z,zi)=>Z.ways.forEach(w=>ALLWAYS.push({zi,x:w.x,id:w.id})));
-function spawn(){
+function spawn(){window._zoneT=tick;
  flattenTerra();
  if(S.introSeen!==2){S.introSeen=2;save();introI=0;}
  if(!S.spSeen&&!S.hinted){S.hinted=1;save();msg='SPECIAL MOVES: tap the 3 fang buttons (top right)';msgT=220;}
@@ -1607,7 +1607,7 @@ function update(){
    if(e.rt<=0)e.state=(!hero.dead&&adx<aggroR)?'chase':'return';
   }
   else if(hero.dead||adx>deaggroR){if(e.state!=='return'&&e.state!=='patrol')e.state='return';}
-  else if(adx<aggroR&&(e.state==='patrol'||e.state==='return')){
+  else if(adx<aggroR&&tick-(window._zoneT||0)>240&&(e.state==='patrol'||e.state==='return')){
    e.state='chase';
    if(!d.boss){fx.push({t:'num',v:'!',c:'#ffd54f',x:e.x,y:e.y-(d.h*d.sc)-16,l:24,max:24});if(tick-(window._agrT||-999)>100){window._agrT=tick;sfx('aggro');}}
    else if(tick-(window._agrT||-999)>140){window._agrT=tick;sfx('roar');}
