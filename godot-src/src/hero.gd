@@ -35,6 +35,16 @@ const ATK_COST := 18.0
 const BLOCK_DRAIN := 26.0
 const BLOCK_MULT := 0.25
 
+# specials: fang bolt spends MP (regenerates), power slash spends hearts (scavenged ammo)
+const MP_REGEN := 5.0
+const BOLT_COST := 25.0
+const BOLT_TIME := 0.34
+const BOLT_FIRE_AT := 0.14
+const HEAVY_COST := 3
+const HEAVY_TIME := 0.52
+const HEAVY_HIT_AT := 0.22
+const HEAVY_MULT := 2.0
+
 var maxhp := 100.0
 var hp := 100.0
 var maxstam := 100.0
@@ -45,6 +55,12 @@ var atk := 25.0
 var face := 1
 var dead := false
 var xp := 0
+var level := 1
+var maxmp := 50.0
+var mp := 50.0
+var hearts := 10
+var maxhearts := 99
+var def := 0.0
 
 var on_ground := false
 var vy := 0.0
@@ -83,9 +99,10 @@ func _physics_process(dt: float) -> void:
 	var blocking := state == "block"
 	if not blocking:
 		stam = min(maxstam, stam + 14.0 * dt)
+	mp = minf(maxmp, mp + MP_REGEN * dt)
 
 	var dir := Input.get_axis("move_left", "move_right")
-	if state in ["attack", "hit", "drink", "block"]: dir = 0.0
+	if state in ["attack", "hit", "drink", "block", "bolt", "heavy"]: dir = 0.0
 	if state == "roll": dir = 0.0
 
 	# facing follows input only, and never mid-swing/roll
@@ -106,6 +123,20 @@ func _physics_process(dt: float) -> void:
 			if not atk_did_hit and atk_t <= ATK_TIME - ATK_HIT_AT:
 				atk_did_hit = true
 				get_parent().hero_strike(global_position, face, atk)
+			if atk_t <= 0: state = "idle"
+		"bolt":
+			atk_t -= dt
+			vx = move_toward(vx, 0.0, FRICTION_GROUND * dt)
+			if not atk_did_hit and atk_t <= BOLT_TIME - BOLT_FIRE_AT:
+				atk_did_hit = true
+				get_parent().spawn_hero_bolt(global_position + Vector2(0, -52), face, atk * 1.2)
+			if atk_t <= 0: state = "idle"
+		"heavy":
+			atk_t -= dt
+			vx = move_toward(vx, 0.0, FRICTION_GROUND * dt)
+			if not atk_did_hit and atk_t <= HEAVY_TIME - HEAVY_HIT_AT:
+				atk_did_hit = true
+				get_parent().hero_strike(global_position, face, atk * HEAVY_MULT)
 			if atk_t <= 0: state = "idle"
 		"drink":
 			drink_t -= dt
@@ -142,6 +173,16 @@ func _physics_process(dt: float) -> void:
 			elif Input.is_action_just_pressed("roll") and stam >= ROLL_COST and on_ground and roll_cd <= 0:
 				state = "roll"; roll_t = ROLL_TIME; stam -= ROLL_COST
 				get_parent().play_sfx("dash")
+			elif Input.is_action_just_pressed("special") and mp >= BOLT_COST:
+				state = "bolt"; atk_t = BOLT_TIME; atk_did_hit = false
+				mp -= BOLT_COST
+				get_parent().play_sfx("swing")
+				emit_signal("changed")
+			elif Input.is_action_just_pressed("heavy") and hearts >= HEAVY_COST:
+				state = "heavy"; atk_t = HEAVY_TIME; atk_did_hit = false
+				hearts -= HEAVY_COST
+				get_parent().play_sfx("swing")
+				emit_signal("changed")
 			elif Input.is_action_just_pressed("drink") and potions > 0 and hp < maxhp:
 				potions -= 1; state = "drink"; drink_t = 0.7
 				get_parent().play_sfx("drink")
@@ -192,6 +233,8 @@ func _physics_process(dt: float) -> void:
 	var anim := "Idle"
 	match state:
 		"attack": anim = "Attack"
+		"bolt": anim = "Attack"
+		"heavy": anim = "Attack2" if spr.sprite_frames.has_animation("Attack2") else "Attack"
 		"roll": anim = "Roll"
 		"hit": anim = "Hit"
 		"drink": anim = "Drink"
@@ -204,6 +247,7 @@ func _physics_process(dt: float) -> void:
 
 func take_hit(dmg: float) -> void:
 	if dead or iframes > 0 or state == "roll": return
+	dmg = maxf(1.0, dmg - def)
 	if state == "block":
 		hp -= dmg * BLOCK_MULT
 		stam -= 12
@@ -222,7 +266,26 @@ func take_hit(dmg: float) -> void:
 	emit_signal("changed")
 
 func respawn(pos: Vector2) -> void:
-	dead = false; hp = maxhp; stam = maxstam; potions = 3
+	dead = false; hp = maxhp; stam = maxstam; mp = maxmp; potions = 3; hearts = maxi(hearts, 10)
 	position = pos; vy = 0; vx = 0; state = "idle"
 	spr.play("Idle")
+	emit_signal("changed")
+
+static func xp_need(lv: int) -> int:
+	return 40 + 60 * lv
+
+func add_xp(n: int) -> void:
+	if dead: return
+	xp += n
+	while xp >= xp_need(level):
+		xp -= xp_need(level)
+		level += 1
+		maxhp += 8
+		maxmp += 6
+		maxstam += 4
+		atk += 2
+		def += 1
+		hp = minf(maxhp, hp + 20)
+		mp = maxmp
+		get_parent().on_level_up(level)
 	emit_signal("changed")

@@ -49,7 +49,7 @@ func open_overlay(kind: String) -> void:
 		lines.append("M / ESC - close     * waystone attuned")
 		hud.show_overlay("map", "\n".join(lines))
 	elif kind == "gear":
-		hud.show_overlay("gear", "GEAR\n\nlevel %d   xp %d\nHP %d/%d    stamina %d/%d\nfang atk %d    gold %d\npotions %d\nchests opened %d\n\nG / ESC - close" % [1 + int(hero.xp / 100), hero.xp, int(hero.hp), int(hero.maxhp), int(hero.stam), int(hero.maxstam), int(hero.atk), hero.gold, hero.potions, opened_chests.size()])
+		hud.show_overlay("gear", "GEAR\n\nlevel %d   xp %d / %d\nHP %d/%d    MP %d/%d    stamina %d/%d\nfang atk %d    def %d    hearts %d\ngold %d    potions %d\nchests opened %d\n\nG / ESC - close" % [hero.level, hero.xp, Hero.xp_need(hero.level), int(hero.hp), int(hero.maxhp), int(hero.mp), int(hero.maxmp), int(hero.stam), int(hero.maxstam), int(hero.atk), int(hero.def), hero.hearts, hero.gold, hero.potions, opened_chests.size()])
 	elif kind == "shop":
 		var items := []
 		for i2 in SHOP_ITEMS.size(): items.append("%d. %s" % [i2 + 1, SHOP_ITEMS[i2][0]])
@@ -100,7 +100,8 @@ const SAVE_PATH := "user://crimson_save.json"
 func save_game() -> void:
 	var data := {
 		"hp": hero.hp, "maxhp": hero.maxhp, "gold": hero.gold, "potions": hero.potions,
-		"xp": hero.xp, "atk": hero.atk, "fps": Engine.max_fps, "zone": zone_id if zone_id is int else return_zone,
+		"xp": hero.xp, "atk": hero.atk, "fps": Engine.max_fps, "level": hero.level,
+		"mp": hero.mp, "maxmp": hero.maxmp, "hearts": hero.hearts, "def": hero.def, "maxstam": hero.maxstam, "zone": zone_id if zone_id is int else return_zone,
 		"x": hero.position.x, "surv": surv, "chests": opened_chests, "attuned": attuned,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -122,6 +123,13 @@ func load_game() -> bool:
 	hero.gold = int(data.get("gold", 0))
 	hero.potions = int(data.get("potions", 3))
 	hero.xp = int(data.get("xp", 0))
+	hero.level = int(data.get("level", 1))
+	hero.mp = float(data.get("mp", 50))
+	hero.maxmp = float(data.get("maxmp", 50))
+	hero.hearts = int(data.get("hearts", 10))
+	hero.def = float(data.get("def", 0))
+	hero.maxstam = float(data.get("maxstam", 100))
+	hero.stam = hero.maxstam
 	var sv_fps := int(data.get("fps", 60))
 	Engine.max_fps = sv_fps if sv_fps in [60, 90] else 60
 	return true
@@ -546,12 +554,43 @@ func hero_strike(pos: Vector2, face: int, dmg: float) -> void:
 			b.node.rotation = 0.45 * face
 			spawn_blood(b.node.global_position)
 			play_sfx("hit")
-			if randf() < 0.6:
+			var loot_roll := randf()
+			if loot_roll < 0.45:
 				add_gold(5 + randi() % 12, b.node.global_position)
+			elif loot_roll < 0.75:
+				add_hearts(2, b.node.global_position)
 			else:
 				hero.hp = min(hero.maxhp, hero.hp + 12)
 				hud.show_msg("a relic of the old household - +12 hp", 1.6)
 				play_sfx("heart")
+
+func add_hearts(n: int, at: Vector2) -> void:
+	hero.hearts = mini(hero.maxhearts, hero.hearts + n)
+	play_sfx("heart")
+	hud.show_msg("+%d heart%s" % [n, "s" if n > 1 else ""], 1.2)
+
+func on_level_up(lv: int) -> void:
+	play_sfx("heart")
+	hud.show_msg("LEVEL %d - the echo deepens" % lv, 2.2)
+	save_game()
+
+func spawn_hero_bolt(pos: Vector2, dir: int, dmg: float) -> void:
+	var p := Projectile.new()
+	world.add_child(p)
+	p.setup(self, pos, dir, 620.0, dmg, "arrow", false)
+	p.friendly = true
+	p.modulate = Color(1.0, 0.45, 0.5)
+
+func hero_bolt_check(pos: Vector2, dmg: float) -> bool:
+	for n in world.get_children():
+		if n is Enemy and not n.dead:
+			var dx: float = n.global_position.x - pos.x
+			var dy: float = pos.y - n.global_position.y
+			if absf(dx) < 46 and dy < 150 and dy > -42:
+				n.take_hit(dmg)
+				spawn_blood(pos)
+				return true
+	return false
 
 func add_gold(n: int, at: Vector2) -> void:
 	hero.gold += n

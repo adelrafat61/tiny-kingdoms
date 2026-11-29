@@ -14,12 +14,12 @@ code, no Konami assets or names, no third-party IP. Notes: /tmp/packs/SOTN_NOTES
 | Damage: hit state + knockback + separate i-frames timer | yes | Godot take_hit (iframes, hit state); knockback pending; JS pending |
 | Roll/dash with i-frames + cooldown | yes | Godot hero.gd; JS pending |
 | Block with stamina trade | partial (SotN shield) | Godot hero.gd block state; JS pending |
-| Stats/leveling (XP -> level -> stat growth) | yes (structure) | partial: JS has XP/level; growth formula pass pending |
-| HP/MP/hearts economies (separate pools, hearts as ammo) | yes | adapted: our blood/stamina/potions; no direct copy |
-| Damage formulas & defence (ATK vs DEF, elemental resists) | partial | pending |
+| Stats/leveling (XP -> level -> stat growth) | yes (structure) | Godot: add_xp -> level-up growth (+8 HP, +6 MP, +4 stam, +2 atk, +1 def), xp_need = 40+60*lv, gear screen shows level/xp-next; JS port pending |
+| HP/MP/hearts economies (separate pools, hearts as ammo) | yes | Godot: 3 pools live - HP life, MP regen resource for fang bolt (25 MP), hearts as scavenged ammo for power slash (3 hearts, 2x dmg), drops from enemies (35%) and breakables (30%); JS port pending |
+| Damage formulas & defence (ATK vs DEF, elemental resists) | partial | Godot: flat DEF subtracts, min 1 dmg; resists pending |
 | Equipment slots & stat effects | yes | partial: JS gear/forge exists; Godot gear screen exists; effects pass pending |
-| Subweapons on a resource | yes | mapped to our 3 fang specials on stamina; tuning pending |
-| HUD layout (top-left vitals, minimal chrome) | yes | applied both builds |
+| Subweapons on a resource | yes | Godot: fang bolt (MP) + power slash (hearts) implemented as the two-resource special pair; JS pending |
+| HUD layout (top-left vitals, minimal chrome) | yes | both builds; Godot vitals panel redesigned: HP/MP/stam bars + LV/hearts/potions/gold lines |
 | Map screen (castle map, explored vs unexplored) | yes | JS full map; Godot zone list (upgrade to visual map pending) |
 | Menus (pause/equip/config style) | yes | partial: overlays in both builds |
 | Boss structure (telegraphs, phases, arena seal) | yes | phases + telegraphs in both; arena seal JS-only, open-world pass this round |

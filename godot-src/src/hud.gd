@@ -12,8 +12,10 @@ var zone_label: Label
 var msg_label: Label
 var msg_t := 0.0
 var hp_bar: ColorRect
+var mp_bar: ColorRect
 var st_bar: ColorRect
 var info: Label
+var info2: Label
 var gold_lbl: Label
 var prompt: Label
 
@@ -22,7 +24,7 @@ func _ready() -> void:
 	var font := ThemeDB.fallback_font
 	var panel := Panel.new()
 	panel.position = Vector2(10, 8)
-	panel.size = Vector2(300, 74)
+	panel.size = Vector2(320, 98)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.03, 0.02, 0.05, 0.82)
 	sb.border_color = Color(0.85, 0.62, 0.25)
@@ -31,11 +33,12 @@ func _ready() -> void:
 	panel.add_theme_stylebox_override("panel", sb)
 	add_child(panel)
 
-	_add_bar(panel, Vector2(12, 12), Color(0.62, 0.1, 0.12), "hp")
-	_add_bar(panel, Vector2(12, 32), Color(0.15, 0.5, 0.2), "st")
+	_add_bar(panel, Vector2(12, 10), Color(0.62, 0.1, 0.12), "hp")
+	_add_bar(panel, Vector2(12, 28), Color(0.2, 0.35, 0.85), "mp")
+	_add_bar(panel, Vector2(12, 46), Color(0.15, 0.5, 0.2), "st")
 
 	var panel2 := Panel.new()
-	panel2.position = Vector2(10, 88)
+	panel2.position = Vector2(10, 112)
 	panel2.size = Vector2(300, 30)
 	panel2.add_theme_stylebox_override("panel", sb)
 	add_child(panel2)
@@ -44,10 +47,16 @@ func _ready() -> void:
 	bl_bar = _mini_bar(panel2, 196, Color(0.55, 0.08, 0.35))
 
 	info = Label.new()
-	info.position = Vector2(12, 48)
-	info.add_theme_font_size_override("font_size", 14)
+	info.position = Vector2(12, 62)
+	info.add_theme_font_size_override("font_size", 13)
 	info.add_theme_color_override("font_color", Color(0.9, 0.8, 0.6))
 	panel.add_child(info)
+
+	info2 = Label.new()
+	info2.position = Vector2(12, 78)
+	info2.add_theme_font_size_override("font_size", 13)
+	info2.add_theme_color_override("font_color", Color(0.9, 0.8, 0.6))
+	panel.add_child(info2)
 
 	zone_label = Label.new()
 	zone_label.position = Vector2(470, 10)
@@ -109,13 +118,16 @@ func _add_bar(parent: Control, pos: Vector2, col: Color, kind: String) -> void:
 	bar.color = col
 	parent.add_child(bar)
 	if kind == "hp": hp_bar = bar
+	elif kind == "mp": mp_bar = bar
 	else: st_bar = bar
 
 func _process(dt: float) -> void:
 	if hero == null: return
 	hp_bar.size.x = 196 * clamp(hero.hp / hero.maxhp, 0, 1)
+	mp_bar.size.x = 196 * clamp(hero.mp / hero.maxmp, 0, 1)
 	st_bar.size.x = 196 * clamp(hero.stam / hero.maxstam, 0, 1)
-	info.text = "HP %d/%d   POTIONS %d   GOLD %d" % [int(hero.hp), int(hero.maxhp), hero.potions, hero.gold]
+	info.text = "LV %d   HP %d/%d   MP %d/%d" % [hero.level, int(hero.hp), int(hero.maxhp), int(hero.mp), int(hero.maxmp)]
+	info2.text = "HEARTS %d   POTIONS %d   GOLD %d" % [hero.hearts, hero.potions, hero.gold]
 	if game and game.get("surv"):
 		fd_bar.size.x = 84 * clamp(game.surv.hunger / 100.0, 0, 1)
 		wt_bar.size.x = 84 * clamp(game.surv.thirst / 100.0, 0, 1)
@@ -193,3 +205,5 @@ func _make_touch() -> void:
 	_touch_btn("O", Vector2(1030, 580), "roll")
 	_touch_btn("E", Vector2(1140, 470), "interact")
 	_touch_btn("Q", Vector2(1030, 470), "drink")
+	_touch_btn("S", Vector2(920, 580), "special")
+	_touch_btn("H", Vector2(920, 470), "heavy")

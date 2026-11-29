@@ -464,7 +464,9 @@ func die() -> void:
 	dead = true
 	var d: Dictionary = stats()
 	game.add_gold(d.gold, global_position)
-	game.hero.xp += d.get("xp", 0)
+	game.hero.add_xp(int(d.get("xp", 0)))
+	if randf() < 0.35:
+		game.add_hearts(1 + randi() % 2, global_position)
 	if spr.sprite_frames.has_animation("death"):
 		spr.play("death")
 		await spr.animation_finished
