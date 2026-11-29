@@ -1239,8 +1239,8 @@ function castSpecial(spn){const sp=SPECIALS[S.char||'nero'][spn-1];
   if(!S.spSeen){S.spSeen=1;save();}}
  else{msg='NOT ENOUGH STAMINA';msgT=50;}
 }
-function levelHp(){return (S.level-1)*8;}
-function levelMp(){return 50+(S.level-1)*6;}
+function levelHp(){return (S.level-1)*8+(S.vessels||0)*15;}
+function levelMp(){return 50+(S.level-1)*6+(S.vessels||0)*10;}
 function heroAtk(){return 10+S.level*2+itemAtk();}
 function dropLoot(x,kind){
  if(kind==='gold')for(let i=0;i<3;i++)pickups.push({kind:'gold',x,y:(groundY(x)===Infinity?FLOOR:groundY(x))-26,vx:Math.random()*4-2,vy:-4-Math.random()*3,l:600});
@@ -1272,7 +1272,7 @@ function updatePickups(){
   pk.l--;}
  pickups=pickups.filter(pk=>pk.l>0);}
 function killCheck(e){
- if(e.hp<=0&&!e.dying){e.dying=1;if(!ETYPES[e.kind].boss)sfx('edie');if(ETYPES[e.kind].boss){sfx('slain');msg='GUARDIAN SLAIN - '+(ETYPES[e.kind].name||'');msgT=170;shake(14);wflash={t:22,max:22};hero.hp=Math.min(hero.maxhp,hero.hp+Math.round(hero.maxhp*.3));for(let q=0;q<26;q++)fx.push({t:'num',x:e.x+(q-13)*10,y:e.y-30-q*9,v:'*',l:44,c:'#ffd54f'});}burst(e.x,e.y-e.h/2,16,'#a01830',3.6,2,.14,3);burst(e.x,e.y-e.h/2,7,'#ffd54f',2.4,2.6,.02,2);
+ if(e.hp<=0&&!e.dying){e.dying=1;if(!ETYPES[e.kind].boss)sfx('edie');if(ETYPES[e.kind].boss){S.vessels=(S.vessels||0)+1;hero.maxhp+=15;hero.hp=hero.maxhp;hero.maxmp=levelMp();hero.mp=hero.maxmp;save();sfx('slain');msg='GUARDIAN SLAIN - '+(ETYPES[e.kind].name||'');msgT=170;shake(14);wflash={t:22,max:22};hero.hp=Math.min(hero.maxhp,hero.hp+Math.round(hero.maxhp*.3));for(let q=0;q<26;q++)fx.push({t:'num',x:e.x+(q-13)*10,y:e.y-30-q*9,v:'*',l:44,c:'#ffd54f'});}burst(e.x,e.y-e.h/2,16,'#a01830',3.6,2,.14,3);burst(e.x,e.y-e.h/2,7,'#ffd54f',2.4,2.6,.02,2);
   parts.push({x:e.x,y:e.y-e.h/2,vx:0,vy:-1.1,l:70,max:70,col:'#b090ff',r:3.4,grav:-0.012});S.gold+=ETYPES[e.kind].gold;S.xp+=ETYPES[e.kind].xp;if(Math.random()<.35){const hn=1+(Math.random()<.5?1:0);S.hearts=Math.min(99,(S.hearts==null?10:S.hearts)+hn);fx.push({t:'num',x:e.x+14,y:e.y-e.h-34,v:'+'+hn+' heart',l:44,c:'#ff8fa8'});}
   fx.push({t:'num',x:e.x,y:e.y-e.h-18,v:'+'+ETYPES[e.kind].gold+'g',l:50,c:'#ffd54f'});
   if(S.xp>=S.level*60){S.xp=0;S.level++;hero.maxhp+=8;hero.hp=Math.min(hero.maxhp,hero.hp+20);hero.maxmp=levelMp();hero.mp=hero.maxmp;msg='LEVEL '+S.level+'!';msgT=140;shake(4);sfx('level');}
