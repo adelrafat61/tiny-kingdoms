@@ -942,6 +942,7 @@ addStructures(ZONES[5],[{type:'hall',x:1900,rw:620,guard:'countess'},{type:'zig'
 function addElevation(){
  for(let zi=0;zi<ZONES.length;zi++){
   const Z=ZONES[zi];if(!Z.terra)continue;
+  Z.urns=Z.urns||[];Z.ores=Z.ores||[];Z.chests=Z.chests||[];Z.plats=Z.plats||[];Z.ladders=Z.ladders||[];
   const prot=[[0,240],[Z.w-280,Z.w]];
   const add=(x,r)=>prot.push([x-r,x+r]);
   (Z.doors||[]).forEach(d=>add(d.x,170));
@@ -964,25 +965,31 @@ function addElevation(){
   Z.terra.segs=Z.terra.segs.filter(s=>s.dflt);
   let fi=0;
   for(const fr of free){
-   const a=fr[0],b=fr[1],wdt=b-a;if(wdt<340)continue;
+   let a=fr[0];const b=fr[1];if(b-a<340)continue;
+   const nF=b-a>=950?2:1;
+   for(let nf=0;nf<nF;nf++){
+   const a2=nF===2&&nf===1?Math.round((a+b)/2)+40:a;
+   const b2=nF===2&&nf===0?Math.round((a+b)/2)-40:b;
+   if(b2-a2<340){a=b2;continue;}
    const kind=(zi*2+fi)%3;fi++;
-   const cx=(a+b)/2;
+   const cx=(a2+b2)/2;
    if(kind===0){ // raised plateau, loot urn on top
      const rise=70+((zi*37+fi*53)%50);
-     Z.terra.segs.push({x0:a+30,x1:b-30,y:FLOOR-rise});
+     Z.terra.segs.push({x0:a2+30,x1:b2-30,y:FLOOR-rise});
      Z.urns.push([Math.round(cx),fi%2?'gold':'potion']);
    }else if(kind===1){ // sunken basin, ladder out, chest below
      const depth=80+((zi*29+fi*41)%30);
      const y=FLOOR+depth;
-     Z.terra.segs.push({x0:a+30,x1:b-30,y});
-     Z.ladders.push({x:b-70,y0:y,y1:FLOOR-4});
-     Z.chests.push({x:Math.round(a+110),open:0,loot:['p_heal','a_leather','gold_big'][fi%3]});
+     Z.terra.segs.push({x0:a2+30,x1:b2-30,y});
+     Z.ladders.push({x:b2-70,y0:y,y1:FLOOR-4});
+     Z.chests.push({x:Math.round(a2+110),open:0,loot:['p_heal','a_leather','gold_big'][fi%3]});
    }else{ // high ledge, plat chain up, chest on top (soft double-jump gate)
      const hgt=185+((zi*31+fi*47)%45);
      Z.plats.push({x:cx-140,y:FLOOR-95,w:90});
      Z.plats.push({x:cx,y:FLOOR-hgt,w:200});
      Z.chests.push({x:Math.round(cx),y:FLOOR-hgt,open:0,loot:['gold_big','a_oath','w_fang'][fi%3]});
    }
+   a=b2;}
   }
   Z.terra.segs.sort((p,q)=>p.x0-q.x0);
  }
