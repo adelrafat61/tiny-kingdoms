@@ -29,6 +29,7 @@ var game: Node2D
 # AI state
 var state := "patrol"
 var state_t := 0.0
+var grace := 4.0  # spawn protection: no aggro right after zone load
 var home_x := 0.0
 var patrol_dir := 1
 var atk_cd := 0.0
@@ -77,6 +78,7 @@ func spd_mult() -> float:
 	return m
 
 func _physics_process(dt: float) -> void:
+	if grace > 0: grace -= dt
 	if dead: return
 	t += dt
 	if hit_flash > 0:
@@ -110,7 +112,7 @@ func _physics_process(dt: float) -> void:
 
 	if hero.dead:
 		if state != "patrol": set_state("patrol")
-	elif state == "patrol" and adx < (620.0 if not d.boss else 900.0) and ady < 200:
+	elif state == "patrol" and grace <= 0 and adx < (620.0 if not d.boss else 900.0) and ady < 200:
 		set_state("chase")
 
 	match family:
