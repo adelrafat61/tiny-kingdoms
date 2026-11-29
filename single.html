@@ -515,7 +515,7 @@ SHEETS.pr_statue={src:'assets/pr_statue.png',cw:96,ch:128,n:1,fps:1};SHEETS.pr_b
 for(const _k in SHEETS){if(SHEETS[_k].src&&IMGDATA[SHEETS[_k].src])SHEETS[_k].src=IMGDATA[SHEETS[_k].src];}
 let loaded=0,started=false;const total=Object.keys(SHEETS).length;
 setTimeout(()=>{if(!started){loaded=total;start();}},4000);
-for(const k in SHEETS){const im=new Image();im.onload=()=>{const sh=SHEETS[k];if(sh.tint){const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const cx=cv.getContext('2d');cx.filter=sh.tint;cx.drawImage(im,0,0);cv.complete=true;IMG[k]=cv;}loaded++;if(loaded>=total)start();};im.onerror=()=>{loaded++;if(loaded>=total)start();};im.src=SHEETS[k].src;IMG[k]=im;}
+for(const k in SHEETS){const im=new Image();im.onload=()=>{const sh=SHEETS[k];const rn=Math.floor(im.naturalWidth/sh.cw);if(rn>=1&&rn<sh.n)sh.n=rn;if(sh.tint){const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const cx=cv.getContext('2d');cx.filter=sh.tint;cx.drawImage(im,0,0);cv.complete=true;IMG[k]=cv;}loaded++;if(loaded>=total)start();};im.onerror=()=>{loaded++;if(loaded>=total)start();};im.src=SHEETS[k].src;IMG[k]=im;}
 // ---------- state ----------
 const SAVE_KEY='nero2d_save';
 let S={char:null,gold:0,level:1,xp:0,potions:1,inv:[],equip:{weapon:'w_worn',armor:null,relic:null},x:120,zone:0,mat:{stone:0,ore:0},placed:{}};
