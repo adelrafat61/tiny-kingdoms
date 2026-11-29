@@ -109,13 +109,14 @@ func load_zone(id, hero_pos: Vector2) -> void:
 		var pl := ParallaxLayer.new()
 		var m := 0.12 + parallax_i * 0.18
 		pl.motion_scale = Vector2(m, m)
-		pl.motion_mirroring = Vector2(1024, 0)
+		pl.motion_mirroring = Vector2(576 * 2.3, 0)
 		var tex: Texture2D = load(p)
-		for i in 24:
+		for i in 16:
 			var tr := TextureRect.new()
 			tr.texture = tex
-			tr.position = Vector2(i * 1024, -140)
-			tr.modulate = Color(0.6, 0.55, 0.65, 1)
+			tr.scale = Vector2(2.3, 2.3)
+			tr.position = Vector2(i * 576 * 2.3, -90)
+			tr.modulate = Color(0.75, 0.7, 0.8, 1)
 			pl.add_child(tr)
 		par.add_child(pl)
 		world.add_child(par)
