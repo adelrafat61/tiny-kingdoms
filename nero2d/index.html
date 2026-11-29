@@ -598,6 +598,7 @@ let S={char:null,gold:0,level:1,xp:0,potions:1,inv:[],equip:{weapon:'w_worn',arm
 try{const d=JSON.parse(localStorage.getItem(SAVE_KEY));if(d)S=Object.assign(S,d);}catch(e){}
 if(!S.mat)S.mat={stone:0,ore:0};if(!S.placed)S.placed={};
 if(!S.relics){S.relics={dj:S.level>=5,ad:S.level>=10,gl:S.level>=15};S.relicMig=1;}if(!S.seen)S.seen={};if(!S.ways)S.ways={};
+if(!S.surv)S.surv={hunger:100,thirst:100,blood:20};
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
 // ---------- items (ported from the loot design) ----------
 const ITEMS={
@@ -1234,7 +1235,7 @@ function hitEnemy(e,dmg,dir){
  const d0=ETYPES[e.kind],hv=hero.combo===1;e.hp-=dmg;e.hurtT=10;e.sq=7;e.flashT=6;
  {const kb=(8+(pk.kb||0))*(hv?1.6:1);if(d0.boss)e.x+=dir*2;else{e.kv=dir*kb*.35;
   if(!(e.stunCd>0)){e.stunT=hv?18:12;e.stunCd=46;if(e.state==='windup'||e.state==='strike'){e.state='recover';e.rt=10;e.struck=true;}}}}
- stopT=Math.max(stopT,crit?9:hv?7:3);shake(hv?5:3);sfx('hit');
+ stopT=Math.max(stopT,crit?9:hv?7:3);shake(hv?5:3);sfx('hit');S.surv.blood=Math.min(100,S.surv.blood+2);
  fx.push({t:'hit',x:e.x,y:e.y-e.h/2,l:8,max:8});burst(e.x,e.y-e.h/2,4,'#c03040',2.6,1.4,.16,2);
  fx.push({t:'num',x:e.x,y:e.y-e.h-6,v:dmg,l:40,c:crit?'#ffd54f':'#fff'});
  if(crit)fx.push({t:'num',x:e.x,y:e.y-e.h-26,v:'CRIT',l:34,c:'#ffd54f'});
@@ -1350,11 +1351,14 @@ function update(){
   if(hero.potionCd>0)hero.potionCd--;
   // stamina (Souls): regen when idle, drains on block-hold
   if(hero.block)hero.stam=Math.max(0,hero.stam-.32);
-  else if(hero.atkT<=0&&hero.rollT<=0&&hero.drinkT<=0&&hero.spT<=0)hero.stam=Math.min(hero.maxstam,hero.stam+.85);
+  else if(hero.atkT<=0&&hero.rollT<=0&&hero.drinkT<=0&&hero.spT<=0)hero.stam=Math.min(hero.maxstam,hero.stam+.85*(S.surv.hunger<25?.5:1));
+  S.surv.hunger=Math.max(0,S.surv.hunger-.0046);S.surv.thirst=Math.max(0,S.surv.thirst-.006);
+  if(S.surv.thirst<25&&tick%240===0)hero.hp=Math.max(1,hero.hp-1);
+  if(S.surv.hunger<=0&&tick%180===0)hero.hp=Math.max(1,hero.hp-1);
   if(hero.brT>0){hero.brT--;hero.vx=0;setAnim(hero,'Hit');}
   const exhausted=hero.brT>0;
   if(hero.drinkT>0){hero.drinkT--;hero.vx=0;
-   if(hero.drinkT===12){hero.hp=Math.min(hero.maxhp,hero.hp+45);
+   if(hero.drinkT===12){hero.hp=Math.min(hero.maxhp,hero.hp+45);S.surv.thirst=Math.min(100,S.surv.thirst+15);S.surv.hunger=Math.min(100,S.surv.hunger+5);
     fx.push({t:'num',x:hero.x,y:hero.y-100,v:'+45',l:44,c:'#7cff6b'});}}
   // interact (Up / arrow-up) near Ghurab or a chest
   if(UP&&!A&&!panel){
@@ -2172,6 +2176,12 @@ function render(){
  ui.fillStyle=DIM;ui.font='10px "Grenze Gotisch",monospace';ui.fillText('XP '+S.xp+'/'+(S.level*60),16,38);
  ui.fillStyle=GOLDL;ui.font='11px "Grenze Gotisch",monospace';ui.fillText('GOLD '+S.gold,16,53);
  ui.fillStyle='#8fd48a';ui.fillText('POTIONS '+S.potions,110,53);
+ gPanel(8,66,238,22);
+ gBar(42,73,56,6,S.surv.hunger/100,'#e8a85a','#8a5a1a');
+ gBar(130,73,56,6,S.surv.thirst/100,'#5ac8e8','#1a6a8a');
+ gBar(196,73,42,6,S.surv.blood/100,'#e85a7a','#8a1a30');
+ ui.fillStyle=DIM;ui.font='9px "Grenze Gotisch",monospace';ui.textAlign='left';
+ ui.fillText('FD',24,79);ui.fillText('WT',114,79);ui.fillText('BL',182,79);
  drawMini();
  {const rl=S.relics||{};[['dj','120,255,200'],['ad','255,170,80'],['gl','190,140,255']].forEach((q,i)=>{const gx=22+i*18,gy=82,on=rl[q[0]];ui.save();ui.translate(gx,gy);ui.beginPath();ui.moveTo(0,-6);ui.lineTo(5,0);ui.lineTo(0,6);ui.lineTo(-5,0);ui.closePath();ui.fillStyle=on?'rgb('+q[1]+')':'rgba(70,64,90,.7)';ui.fill();ui.strokeStyle=on?'#fff':'#2a2438';ui.lineWidth=1;ui.stroke();ui.restore();});}
  const wname=(ITEMS[S.equip.weapon]||{}).name||'';
