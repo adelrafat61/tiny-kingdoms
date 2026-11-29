@@ -22,6 +22,7 @@ var waystones := []
 var attuned := {}
 var breakables := []
 var title_open := true
+var _c_held := false
 var title_layer: CanvasLayer
 var credits_panel: Panel
 var surv_t := 0.0
@@ -330,7 +331,19 @@ func load_zone(id, hero_pos: Vector2) -> void:
 			music.play()
 
 func _process(dt: float) -> void:
-	if title_open: return
+	if title_open:
+		if Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			title_open = false
+			get_tree().paused = false
+			title_layer.queue_free()
+			hud.show_msg(z.get("name", ""), 2.5)
+		elif Input.is_key_pressed(KEY_C):
+			if not _c_held:
+				_c_held = true
+				credits_panel.visible = not credits_panel.visible
+		else:
+			_c_held = false
+		return
 	if dead_t > 0:
 		dead_t -= dt
 		if dead_t <= 0:
@@ -546,17 +559,6 @@ func _build_title() -> void:
 	credits_panel.add_child(cl)
 	credits_panel.visible = false
 	title_layer.add_child(credits_panel)
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not title_open: return
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
-			title_open = false
-			get_tree().paused = false
-			title_layer.queue_free()
-			hud.show_msg(z.get("name", ""), 2.5)
-		elif event.keycode == KEY_C:
-			credits_panel.visible = not credits_panel.visible
 
 func _on_hero_changed() -> void:
 	pass
