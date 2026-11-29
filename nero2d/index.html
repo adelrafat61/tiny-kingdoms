@@ -717,17 +717,17 @@ const ZONES=[
  Object.assign(mkZoneAuto('SALT CISTERN',10000,['sp2','ewiz','spider','ty2','gh2','wolf','archer','ewiz2'],'boss14','#0e2228','#16363e',['p_heal','a_night','p_heal'],2),{branch:true,parent:8,need:'gl',prize:['w_moon','a_oath']}),
 ];
 const SUBS={
- z0_crypt:{name:'FORGOTTEN CRYPT',w:2800,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#08060f',tint:'rgba(10,10,30,.55)',floor:'#191526',floorEdge:'#241f38',
+ z0_crypt:{name:'FORGOTTEN CRYPT',w:2800,_x:0,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#08060f',tint:'rgba(10,10,30,.55)',floor:'#191526',floorEdge:'#241f38',
   layout:[['skull',500],['warrior',900],['ghost',1400],['archer',1900],['warrior',2300]],
-  chests:[{x:1300,open:0,loot:'w_moon'},{x:2400,open:0,loot:'p_heal'}],doors:[{x:140}],
+  chests:[{x:1300,open:0,loot:'w_moon'},{x:2400,open:0,loot:'p_heal'}],doors:[{x:140},{x:2640,exitX:5600}],
   ores:[[700,'stone'],[1600,'ore']]},
  z1_chapel:{name:'DROWNED CHAPEL',w:2600,zbg:1,sublayers:['z1_4','z1_3'],subpar:[0.12,0.3],sky:'#0a1216',tint:'rgba(20,60,70,.40)',floor:'#152028',floorEdge:'#1f2c38',
   layout:[['ghost',600],['archer',1000],['ghost',1500],['archer',2000]],
-  chests:[{x:900,open:0,loot:'p_heal'},{x:2200,open:0,loot:'a_oath'}],doors:[{x:140}],
+  chests:[{x:900,open:0,loot:'p_heal'},{x:2200,open:0,loot:'a_oath'}],doors:[{x:140},{x:2440,exitX:7400}],
   ores:[[800,'ore'],[1800,'stone']]},
  z2_vault:{name:'GLASS VAULT',w:2400,zbg:2,sky:'#0e1a12',tint:'rgba(40,90,60,.35)',floor:'#1c2418',floorEdge:'#28321f',
   layout:[['spear',700],['countess',1200],['archer',1700]],
-  chests:[{x:800,open:0,loot:'p_heal'},{x:2000,open:0,loot:'w_fang'}],doors:[{x:140}],
+  chests:[{x:800,open:0,loot:'p_heal'},{x:2000,open:0,loot:'w_fang'}],doors:[{x:140},{x:2240,exitX:8600}],
   ores:[[600,'stone'],[1500,'ore']]},
 };
 
@@ -766,11 +766,11 @@ function addStructures(Z,specs){Z.plats=Z.plats||[];Z.rooms=Z.rooms||[];Z.chests
   Z.layout.sort((p,q)=>p[1]-q[1]);}}
 let inSub=null,returnPoint=null;
 for(const _z of ZONES.concat(Object.values(SUBS))){}
-function enterSub(id){returnPoint={zone,x:hero.x};inSub=id;STAGE=SUBS[id];hero.x=180;spawn();hero.y=groundY(180)===Infinity?FLOOR:groundY(180);hero.vy=0;cam=0;fade=20;msg=STAGE.name;msgT=120;}
+function enterSub(id,rx){returnPoint={zone,x:(rx!=null?rx:hero.x)};inSub=id;STAGE=SUBS[id];hero.x=180;spawn();hero.y=groundY(180)===Infinity?FLOOR:groundY(180);hero.vy=0;cam=0;fade=20;msg=STAGE.name;msgT=120;}
 function exitSub(){inSub=null;zone=returnPoint.zone;STAGE=ZONES[zone];hero.x=returnPoint.x;hero.y=groundY(returnPoint.x)===Infinity?FLOOR:groundY(returnPoint.x);hero.vy=0;cam=Math.max(0,Math.min(STAGE.w-W,hero.x-W*0.42));spawn();fade=20;msg=STAGE.name;msgT=100;}
 let zone=S.zone||0;let STAGE=ZONES[zone];let fade=0;
 const hero={x:S.x||120,y:groundY(S.x||120)===Infinity?FLOOR:groundY(S.x||120),vx:0,vy:0,face:1,hp:100,maxhp:100,hero:true,anim:'nero_Idle',frame:0,ft:0,onGround:true,atkT:0,atkCd:0,combo:0,hurtT:0,dead:0,block:false,rollT:0,potionCd:0,drinkT:0,stam:100,maxstam:100,brT:0,pdDone:0,sp:0,spT:0,spHit:false,djUsed:false,adUsed:false};
-let enemies=[],fx=[],projs=[],hprojs=[],cam=0,camT=0,parts=[],msg=null,msgT=0,shakeT=0,stopT=0,tick=0,panel=null;
+let enemies=[],fx=[],projs=[],hprojs=[],cam=0,camY=0,camT=0,parts=[],msg=null,msgT=0,shakeT=0,stopT=0,tick=0,panel=null;
 let introI=-1,dlgI=-1,dlgChar=0,advPrev=false;
 const INTRO=['The castle fell in a single night of red rain.',
 'Its lord was betrayed, and its halls were seeded with things that do not die.',
@@ -940,7 +940,62 @@ addStructures(ZONES[5],[{type:'hall',x:1900,rw:620,guard:'countess'},{type:'zig'
    while(x<Z.w-2800){const t=kinds[(zi+j)%3][j%2==0?0:1]||'hall';sp.push(t==='hall'?{type:'hall',x,rw:560+((j*60)%200),guard:['warrior','countess','spear','tyra','night','duel','wolf','vgirl','sent','hal','sflit'][(zi*2+j)%11],guard2:['archer','ewiz','eye'][(zi+j)%3]}:{type:'zig',x,top:240+((j*20)%60),guard:['archer','ewiz','eye','sp2'][(zi+j)%4]});x+=2300;j++;}
    addStructures(Z,sp);}}
 }
+function addElevation(){
+ for(let zi=0;zi<ZONES.length;zi++){
+  const Z=ZONES[zi];if(!Z.terra)continue;
+  const prot=[[0,240],[Z.w-280,Z.w]];
+  const add=(x,r)=>prot.push([x-r,x+r]);
+  (Z.doors||[]).forEach(d=>add(d.x,170));
+  (Z.chests||[]).forEach(c=>{if(!c.y)add(c.x,150);});
+  (Z.ladders||[]).forEach(l=>add(l.x,180));
+  (Z.walls||[]).forEach(w=>add(w.x,170));
+  (Z.ways||[]).forEach(w=>add(w.x,170));
+  (Z.shrines||[]).forEach(s=>add(s.x,140));
+  (Z.altars||[]).forEach(a=>add(a.x,140));
+  (Z.relics||[]).forEach(r=>add(r.x,160));
+  (Z.links||[]).forEach(l=>add(l.x,160));
+  (Z.bdoors||[]).forEach(b=>add(b.x,170));
+  (Z.urns||[]).forEach(u=>add(u[0],80));
+  (Z.ores||[]).forEach(o=>add(o[0],80));
+  (Z.layout||[]).forEach(([k,x])=>{if(ETYPES[k]&&ETYPES[k].boss)add(x,340);});
+  (Z.plats||[]).forEach(p=>add(p.x,(p.w||64)/2+70));
+  (Z.terra.pits||[]).forEach(p=>prot.push([p.x0-130,p.x1+130]));
+  if(zi===0&&typeof ghurab!=='undefined'&&ghurab)add(ghurab.x,170);
+  prot.sort((a,b)=>a[0]-b[0]);
+  const free=[];let cur=300;
+  for(const pr of prot){if(pr[0]>cur+10)free.push([cur,pr[0]]);cur=Math.max(cur,pr[1]);}
+  if(cur<Z.w-320)free.push([cur,Z.w-320]);
+  Z.terra.segs=Z.terra.segs.filter(s=>s.dflt);
+  let fi=0;
+  for(const fr of free){
+   const a=fr[0],b=fr[1],wdt=b-a;if(wdt<430)continue;
+   const kind=(zi*2+fi)%3;fi++;
+   const cx=(a+b)/2;
+   if(kind===0){ // raised plateau with a loot urn on top
+     const rise=70+((zi*37+fi*53)%50);
+     Z.terra.segs.push({x0:a+50,x1:b-50,y:FLOOR-rise});
+     Z.urns.push([Math.round(cx),fi%2?'gold':'potion']);
+   }else if(kind===1){ // sunken basin, ladder out, chest below
+     const depth=80+((zi*29+fi*41)%30);
+     const y=FLOOR+depth;
+     Z.terra.segs.push({x0:a+50,x1:b-50,y});
+     Z.ladders.push({x:b-70,y0:y,y1:FLOOR-4});
+     Z.chests.push({x:Math.round(a+120),open:0,loot:['p_heal','a_leather','gold_big'][fi%3]});
+   }else{ // high ledge, plat chain up, chest on top (soft double-jump gate)
+     const hgt=185+((zi*31+fi*47)%45);
+     Z.plats.push({x:cx-140,y:FLOOR-95,w:90});
+     Z.plats.push({x:cx,y:FLOOR-hgt,w:200});
+     Z.chests.push({x:Math.round(cx),y:FLOOR-hgt,open:0,loot:['gold_big','a_oath','w_fang'][fi%3]});
+   }
+  }
+  Z.terra.segs.sort((p,q)=>p.x0-q.x0);
+ }
+}
 initStructures();placeExtras();
+addElevation();
+ZONES[0].terra.pits.forEach(p=>{if(Math.abs(p.x0-2500)<80)p.drop='z0_crypt';});
+ZONES[1].terra.pits.forEach(p=>{if(Math.abs(p.x0-6100)<80)p.drop='z1_chapel';});
+ZONES[2].terra.pits.forEach(p=>{if(Math.abs(p.x0-6100)<80)p.drop='z2_vault';});
 ZONES[10].layout.push(['wolf',1100],['wolf',6300]);ZONES[10].layout.sort((p,q)=>p[1]-q[1]);
 ZONES[14].layout.push(['wolf',1100]);ZONES[14].layout.sort((p,q)=>p[1]-q[1]);
 ZONES[13].layout.push(['night',6300]);ZONES[13].layout.sort((p,q)=>p[1]-q[1]);
@@ -1278,7 +1333,7 @@ function update(){
   if(UP&&!A&&!panel){
    if(zone===0&&!inSub&&Math.abs(hero.x-ghurab.x)<70){if(!S.ghMet){dlgI=0;dlgChar=0;}else panel='shop';}
    else{let dn=null;for(const d of (STAGE.doors||[]))if(Math.abs(hero.x-d.x)<55){dn=d;break;}
-   if(dn){if(inSub)exitSub();else enterSub(dn.to);}
+   if(dn){if(inSub){if(dn.exitX!=null&&returnPoint)returnPoint.x=dn.exitX;exitSub();}else enterSub(dn.to);}
    else if(!inSub&&(STAGE.ways||[]).some(w=>Math.abs(hero.x-w.x)<55)){const w=STAGE.ways.find(w=>Math.abs(hero.x-w.x)<55);S.ways=S.ways||{};
     if(!S.ways[w.id]){S.ways[w.id]=1;save();msg='WAYSTONE ATTUNED - '+Object.keys(S.ways).length+' OF '+ALLWAYS.length+' - UP AGAIN TO TRAVEL';msgT=160;shake(4);}
     else{mapOpen=true;mapTravel=true;}}
@@ -1367,10 +1422,13 @@ function update(){
    else if(hero.y<gy-3)hero.onGround=false;
   }
   if(hero.onGround&&groundY(hero.x)===Infinity)hero.onGround=false; // walked over a pit
-  if(hero.y>H+90&&!hero.dead){ // fell into a pit: mist throws you back
+  if(hero.y>H+90&&!hero.dead){ // fell into a pit: drop-shafts lead below, else mist throws you back
+   const _dp=(STAGE.terra?STAGE.terra.pits:[]).find(p=>p.drop&&hero.x>p.x0-40&&hero.x<p.x1+40);
+   if(_dp&&SUBS[_dp.drop]){enterSub(_dp.drop,Math.round(_dp.x1+150));}
+   else{
    hero.hp=Math.max(1,hero.hp-10);hero.x=hero.lastSafe?hero.lastSafe.x:120;hero.y=hero.lastSafe?hero.lastSafe.y:FLOOR;
    hero.vy=0;hero.onGround=true;hero.hurtT=Math.max(hero.hurtT,50);shake(6);sfx('hurt');burst(hero.x,hero.y-50,16,'#b08aff',3,2,.02,3);
-   fx.push({t:'num',x:hero.x,y:hero.y-100,v:'THE MIST REJECTS YOU',l:50,c:'#9a90b0'});}
+   fx.push({t:'num',x:hero.x,y:hero.y-100,v:'THE MIST REJECTS YOU',l:50,c:'#9a90b0'});}}
   if(hero.y>H-40&&!hero.spiked&&!hero.dead&&groundY(hero.x)===Infinity){hero.spiked=1;burst(hero.x,H-30,10,'#ff3a5a',3,3,.05,2.5);sfx('hurt');}
   if(hero.onGround)hero.spiked=0;
   if(hero.onGround&&!hero.dead&&groundY(hero.x-56)!==Infinity&&groundY(hero.x+56)!==Infinity)hero.lastSafe={x:hero.x,y:hero.y};
@@ -1579,7 +1637,7 @@ function update(){
  projs=projs.filter(pr=>pr.l>0&&pr.x>cam-100&&pr.x<cam+W+100);
  enemies=enemies.filter(e=>!e.dying||e.dead<26);
  for(const f of fx)f.l--;fx=fx.filter(f=>f.l>0);
- hero.look=(hero.look||0)+((Math.abs(hero.vx)>1?hero.face*70:0)-(hero.look||0))*.04;camT=Math.max(0,Math.min(STAGE.w-W,hero.x-W*0.42+hero.look));cam+=(camT-cam)*0.11;if(Math.abs(camT-cam)<.4)cam=camT;
+ hero.look=(hero.look||0)+((Math.abs(hero.vx)>1?hero.face*70:0)-(hero.look||0))*.04;camT=Math.max(0,Math.min(STAGE.w-W,hero.x-W*0.42+hero.look));cam+=(camT-cam)*0.11;{const _gY=groundY(hero.x),_tY=_gY===Infinity?camY:Math.max(0,Math.min(120,_gY-FLOOR));camY+=(_tY-camY)*.12;}if(Math.abs(camT-cam)<.4)cam=camT;
  // open-world zone chaining: walk through the edges
  updatePickups();updateParts();
  {const ZK=(ZBG[zone]||ZBG[0]).kind;
@@ -1727,6 +1785,7 @@ function render(){
  // background: CraftPix castle layers, per-zone parallax + lighting
  const ZB=inSub?{layers:STAGE.sublayers||ZBG[STAGE.zbg].layers,par:STAGE.subpar||ZBG[STAGE.zbg].par,sky:STAGE.sky,tint:STAGE.tint,kind:'sub'}:(ZBG[zone]||ZBG[0]);const bw2=1152,bh2=648,by=-100;
  ui.fillStyle=ZB.sky;ui.fillRect(-8,-8,W+16,H+16);
+ ui.save();ui.translate(0,-camY);
  {const _cf=IMG.cv_far;if(_cf&&_cf.complete&&_cf.naturalWidth){const _fw=1296,_off=-(cam*0.03)%_fw;for(let _x=_off-_fw;_x<W+_fw;_x+=_fw)ui.drawImage(_cf,Math.round(_x),by,_fw,bh2);}}
  for(let li=0;li<ZB.layers.length;li++){const pz=ZB.par[li];const off=-(cam*pz)%bw2;
   for(let x=off-bw2;x<W+bw2;x+=bw2)ui.drawImage(IMG[ZB.layers[li]],Math.round(x),by,bw2,bh2);}
@@ -2047,6 +2106,7 @@ function render(){
    ui.globalAlpha=1;
   }
  }
+ ui.restore();
  ui.restore();
  // foreground occluders: dark cave silhouettes drifting past (parallax >1)
  {const _fgs=[['fg_r1',144,144,2.6],['fg_r2',144,144,2.4],['fg_wide',160,61,3.4],['fg_tree',261,254,1.9]];
