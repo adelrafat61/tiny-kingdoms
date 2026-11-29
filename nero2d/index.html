@@ -822,7 +822,9 @@ let introI=-1,dlgI=-1,dlgChar=0,advPrev=false;
 const INTRO=['The castle fell in a single night of red rain.',
 'Its lord was betrayed, and its halls were seeded with things that do not die.',
 'You come to the gate with nothing but a blade and an old oath.',
-'The echo of that night still walks these halls. Silence it.'];
+'GOAL: fight east through the ten regions. Each one ends in a guardian. The first is the Petrified Bishop.',
+'At the end waits MALCHOR, THE CRIMSON ECHO. Kill him and silence the echo.',
+'Follow the gold arrow and the OBJECTIVE line at the top. Ghurab at the gate sells gear.'];
 const GH=['Another soul crawls back to the gate. You bleed. Good. It means you still can.',
 'I keep a forge and a few mercies. Gold for steel, stone for walls, ore for sharper cruelties.',
 'The Bishop waits in the sanctum below. Kill him, and perhaps the echo sleeps. Perhaps.',
@@ -1065,7 +1067,7 @@ ZONES[13].layout.push(['crow',5900]);ZONES[13].layout.sort((p,q)=>p[1]-q[1]);
 const ALLWAYS=[];ZONES.forEach((Z,zi)=>Z.ways.forEach(w=>ALLWAYS.push({zi,x:w.x,id:w.id})));
 function spawn(){window._zoneT=tick;
  flattenTerra();
- if(S.introSeen!==2){S.introSeen=2;save();introI=0;}
+ if(S.introSeen!==3){S.introSeen=3;save();introI=0;}
  if(!S.spSeen&&!S.hinted){S.hinted=1;save();msg='SPECIAL MOVES: tap the 3 fang buttons (top right)';msgT=220;}
  enemies=[];projs=[];chests.length=0;urns=[];walls=[];pickups=[];arena=null;ores=[];placedCur=[];
  for(const c of (STAGE.chests||[]))chests.push(Object.assign({},c));
@@ -1518,7 +1520,9 @@ function update(){
    let gy=groundY(hero.x);const prevY=hero.y-hero.vy;
    if(!DOWN)for(const p2 of (STAGE.plats||[]).concat(placedCur)){if(hero.x>p2.x-p2.w/2-8&&hero.x<p2.x+p2.w/2+8&&prevY<=p2.y+(p2.st?44:0.5)&&p2.y<gy)gy=p2.y;}
    if(hero.y>=gy&&hero.vy>=0){if(!hero.onGround&&hero.vy>6){hero.lsq=8;burst(hero.x,hero.y-2,7,'#8a7f70',2.2,1.2,.06,2.2);}
-    hero.y=gy;hero.vy=0;hero.onGround=true;}
+    if(hero.onGround&&gy!==Infinity&&hero.y-gy>.5&&hero.y-gy<=18){hero.y-=Math.min(3.2,hero.y-gy);hero.vy=0;} // climb a step smoothly
+    else{hero.y=gy;hero.vy=0;hero.onGround=true;}}
+   else if(hero.onGround&&gy!==Infinity&&gy-hero.y>.5&&gy-hero.y<=18&&hero.vy>=0&&hero.vy<3){hero.y+=Math.min(3.2,gy-hero.y);hero.vy=0;} // walk down a step smoothly
    else if(hero.onGround&&gy!==Infinity&&hero.y-gy>0&&hero.y-gy<=18){hero.y=gy;hero.vy=0;} // step up small rises
    else if(hero.y<gy-3)hero.onGround=false;
   }
