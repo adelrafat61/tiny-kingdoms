@@ -80,7 +80,7 @@ func _ready() -> void:
 	if DisplayServer.is_touchscreen_available():
 		_make_touch()
 
-	var sp := [["BOLT (U)", "special"], ["SLASH (I)", "heavy"], ["DASH (Z)", "backdash"]]
+	var sp := [["BOLT (U)", "special"], ["SLASH (I)", "heavy"], ["DASH (Z)", "backdash"], ["AXE (O)", "sub"]]
 	for i in sp.size():
 		var sb2 := Button.new()
 		sb2.text = sp[i][0]
@@ -95,7 +95,7 @@ func _ready() -> void:
 	if OS.has_feature("web") and JavaScriptBridge.eval("new URLSearchParams(location.search).has('debug')", true):
 		var dbg := Button.new()
 		dbg.text = "DEBUG +XP"
-		dbg.position = Vector2(1050, 100)
+		dbg.position = Vector2(1050, 130)
 		dbg.size = Vector2(108, 26)
 		dbg.pressed.connect(func(): hero.add_xp(60))
 		add_child(dbg)

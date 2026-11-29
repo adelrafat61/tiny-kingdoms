@@ -630,6 +630,28 @@ func spawn_hero_bolt(pos: Vector2, dir: int, dmg: float) -> void:
 	p.friendly = true
 	p.modulate = Color(1.0, 0.45, 0.5)
 
+func spawn_hero_axe(pos: Vector2, dir: int, dmg: float) -> void:
+	var p := Projectile.new()
+	world.add_child(p)
+	p.setup(self, pos, dir, 330.0, dmg, "arrow", false)
+	p.vel.y = -520.0
+	p.grav = 1100.0
+	p.life = 2.2
+	p.friendly = true
+	p.pierce = true
+	p.modulate = Color(0.8, 0.9, 1.0)
+	p.scale = Vector2(1.6, 1.6)
+
+func hero_axe_check(p: Projectile) -> void:
+	for n in world.get_children():
+		if n is Enemy and not n.dead and not p.hitset.has(n.get_instance_id()):
+			var dx: float = n.global_position.x - p.global_position.x
+			var dy: float = p.global_position.y - n.global_position.y
+			if absf(dx) < 50 and dy < 160 and dy > -50:
+				p.hitset[n.get_instance_id()] = true
+				n.take_hit(p.dmg)
+				spawn_blood(p.global_position)
+
 func hero_bolt_check(pos: Vector2, dmg: float) -> bool:
 	for n in world.get_children():
 		if n is Enemy and not n.dead:

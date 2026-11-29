@@ -43,6 +43,7 @@ const BLOCK_MULT := 0.25
 # specials: fang bolt spends MP (regenerates), power slash spends hearts (scavenged ammo)
 const MP_REGEN := 5.0
 const BOLT_COST := 25.0
+const AXE_COST := 2
 const BOLT_TIME := 0.34
 const BOLT_FIRE_AT := 0.14
 const HEAVY_COST := 3
@@ -200,6 +201,12 @@ func _physics_process(dt: float) -> void:
 			elif Input.is_action_just_pressed("special") and mp >= BOLT_COST:
 				state = "bolt"; atk_t = BOLT_TIME; atk_did_hit = false
 				mp -= BOLT_COST
+				get_parent().play_sfx("swing")
+				emit_signal("changed")
+			elif Input.is_action_just_pressed("sub") and hearts >= AXE_COST:
+				state = "bolt"; atk_t = BOLT_TIME; atk_did_hit = true
+				hearts -= AXE_COST
+				get_parent().spawn_hero_axe(global_position + Vector2(0, -60), face, atk * 1.5)
 				get_parent().play_sfx("swing")
 				emit_signal("changed")
 			elif Input.is_action_just_pressed("heavy") and hearts >= HEAVY_COST:
