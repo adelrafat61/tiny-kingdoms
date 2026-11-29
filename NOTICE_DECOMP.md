@@ -22,3 +22,9 @@ Behaviours adopted as our own numbers (scaled x2.4 to our 960x540 canvas):
 Ideas noted, not yet implemented: occasional hop with random
 direction flip, bats stay dormant until the player is within a proximity box then swoop.
 Licence position: AGPL code is not included; only observed behaviour and numeric feel are reused. Repo stays private.
+
+## Permissive-licence projects reviewed
+- Ev01/PlatformerController2D (MIT, github.com/Ev01/PlatformerController2D) and marianokpo/coyote_jump (MIT): licences confirmed on the repo pages.
+  Both are Godot/GDScript controllers built on coyote time and jump buffering, which our JS player already had before this review
+  (coyote 7 frames, jump buffer 7 frames). No code was copied from either. If code is adapted later, add the MIT copyright line here.
+- Listed but NOT licence-checked, nothing taken: JSLegendDev/JavaScript-Metroidvania, laamp/TinyVania, Viet281101/CastlevaniaJS, kwarc87/lost-days-of-spring.
