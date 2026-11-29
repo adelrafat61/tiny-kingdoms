@@ -1966,7 +1966,7 @@ function render(){
  ui.font='10px monospace';ui.fillStyle='#6a6088';ui.textAlign='right';ui.fillText('v'+VER,W-8,H-8);ui.textAlign='center';
  (function(){const tabs=[['MAP',W-176,52],['GEAR',W-120,52],['SHOP',W-64,56]];
   for(const[t,x,w]of tabs){gPanel(x,4,w,24);ui.font='12px "Grenze Gotisch",monospace';ui.fillStyle=GOLDL;ui.textAlign='center';ui.fillText(t,x+w/2,20);}})();
- const b=enemies.find(e=>e.boss&&e.hp>0);
+ const b=enemies.find(e=>e.boss&&e.hp>0&&Math.abs(e.x-hero.x)<720);
  if(b){gPanel(W/2-170,58,340,32);gBar(W/2-154,74,308,9,b.hp/b.maxhp,'#ff6a5e','#7e1010');
   ui.font='14px "Pirata One",monospace';ui.textAlign='center';ui.fillStyle='#ffb3ab';
   ui.fillText(ETYPES[b.kind].name,W/2,72);}
