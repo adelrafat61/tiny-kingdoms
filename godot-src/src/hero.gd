@@ -14,6 +14,7 @@ var gold := 0
 var potions := 3
 var face := 1
 var dead := false
+var xp := 0
 var on_ground := false
 var vy := 0.0
 var state := "idle"
@@ -79,7 +80,7 @@ func _physics_process(dt: float) -> void:
 
 	vy += GRAV * dt
 	position.y += vy * dt
-	var fy: float = Zone.floor_y(get_parent().zone_id, position.x)
+	var fy: float = get_parent().floor_y(position.x)
 	if position.y >= fy:
 		position.y = fy; vy = 0; on_ground = true
 	else:

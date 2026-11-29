@@ -1,6 +1,7 @@
 extends Node2D
 
-var zone_id := "mist_gate"
+var zone_id = 0           # int (main zone) or String (sub id)
+var z: Dictionary = {}    # current zone record
 var zone_w := 9600.0
 var hero: Hero
 var cam: Camera2D
@@ -10,9 +11,11 @@ var music: AudioStreamPlayer
 var sfx_players: Array[AudioStreamPlayer] = []
 var sfx_i := 0
 var return_point := Vector2.ZERO
+var return_zone = 0
 var dead_t := 0.0
 var chests := []
 var doors := []
+var blood_parts: Array[Polygon2D] = []
 
 const SFX := {
 	"swing": "res://assets/audio/sfx_knifeSlice.ogg",
@@ -27,6 +30,9 @@ const SFX := {
 }
 var sfx_cache := {}
 
+func floor_y(x: float) -> float:
+	return Zone.floor_y(z, x)
+
 func _ready() -> void:
 	for k in SFX: sfx_cache[k] = load(SFX[k])
 	music = AudioStreamPlayer.new()
@@ -40,10 +46,10 @@ func _ready() -> void:
 
 	hero = Hero.new()
 	hero.position = Vector2(200, 400)
+	hero.xp = 0
 	var hs := AnimatedSprite2D.new()
 	hs.name = "AnimatedSprite2D"
 	hero.add_child(hs)
-	hero.changed.connect(_on_hero_changed)
 	add_child(hero)
 
 	cam = Camera2D.new()
@@ -56,38 +62,46 @@ func _ready() -> void:
 	hud.hero = hero
 	add_child(hud)
 
-	load_zone("mist_gate", Vector2(200, 400))
+	load_zone(0, Vector2(200, 400))
 
-func load_zone(zid: String, hero_pos: Vector2) -> void:
+func load_zone(id, hero_pos: Vector2) -> void:
 	if world: world.queue_free()
 	world = Node2D.new()
 	add_child(world)
 	move_child(world, 0)
-	zone_id = zid
-	var z: Dictionary = Zone.DATA[zid]
+	zone_id = id
+	z = Zone.get_zone(id)
 	zone_w = z.w
 	chests.clear()
 	doors.clear()
 
 	# sky
+	var sky_layer := CanvasLayer.new()
+	sky_layer.layer = -20
 	var sky := ColorRect.new()
 	sky.size = Vector2(2560, 1440)
 	sky.position = Vector2(-640, -360)
-	sky.color = Color(z.sky_bot)
-	var sky_layer := CanvasLayer.new()
-	sky_layer.layer = -20
+	sky.color = Color(z.sky) if z.get("sky", "") != "" else Color("#0c0814")
 	sky_layer.add_child(sky)
 	world.add_child(sky_layer)
 
-	# bg texture layers (parallax)
-	for layer_def in z.get("bg", []):
-		if not ResourceLoader.exists(layer_def[0]): continue
+	# bg parallax layers from the zone's zbg set (z<bg>_<n>.png), far to near
+	var zbg: int = z.get("zbg", -1)
+	var layers: Array = z.get("sublayers", [])
+	if layers.is_empty() and zbg >= 0:
+		for n in [4, 3, 2]:
+			layers.append("z%d_%d" % [zbg, n])
+	var parallax_i := 0
+	for lname in layers:
+		var p := "res://assets/%s.png" % lname
+		if not ResourceLoader.exists(p): continue
 		var par := ParallaxBackground.new()
 		var pl := ParallaxLayer.new()
-		pl.motion_scale = Vector2(layer_def[1], layer_def[1])
+		var m := 0.12 + parallax_i * 0.18
+		pl.motion_scale = Vector2(m, m)
 		pl.motion_mirroring = Vector2(1024, 0)
-		var tex: Texture2D = load(layer_def[0])
-		for i in 14:
+		var tex: Texture2D = load(p)
+		for i in 24:
 			var tr := TextureRect.new()
 			tr.texture = tex
 			tr.position = Vector2(i * 1024, -140)
@@ -95,107 +109,114 @@ func load_zone(zid: String, hero_pos: Vector2) -> void:
 			pl.add_child(tr)
 		par.add_child(pl)
 		world.add_child(par)
+		parallax_i += 1
 
-	# floor polygon
+	# floor: base slab + raised segments, pit gaps cut visually via segments
+	var base := Polygon2D.new()
 	var pts := PackedVector2Array()
 	var step := 40.0
 	var x := 0.0
 	while x <= zone_w:
-		pts.append(Vector2(x, Zone.floor_y(zid, x)))
+		if Zone.is_pit(z, x):
+			pts.append(Vector2(x, 1400))
+		else:
+			pts.append(Vector2(x, floor_y(x)))
 		x += step
-	pts.append(Vector2(zone_w, Zone.floor_y(zid, zone_w)))
 	pts.append(Vector2(zone_w, 1400))
 	pts.append(Vector2(0, 1400))
-	var poly := Polygon2D.new()
-	poly.polygon = pts
-	poly.color = Color(z.floor)
-	world.add_child(poly)
-	var edge := Line2D.new()
-	var epts := pts.slice(0, pts.size() - 2)
-	edge.points = epts
-	edge.width = 6
-	edge.default_color = Color(z.floor_edge)
-	world.add_child(edge)
+	base.polygon = pts
+	base.color = Color(z.floor)
+	world.add_child(base)
 
-	# decor: seeded scatter of flowers/mushrooms/vines from the decor packs
-	if z.get("decor", false):
-		var rng := RandomNumberGenerator.new()
-		rng.seed = hash(zid)
-		var dkeys := ["dc_fl1","dc_fl2","dc_fl3","dc_fl4","dc_fl5","dc_fl6","dc_shr1","dc_shr2"]
-		var dx := 300.0
-		while dx < zone_w - 200:
-			if rng.randf() < 0.72:
-				var blocked := false
-				for d in z.get("doors", []):
-					if absf(dx - d.x) < 170: blocked = true
-				for c in z.get("chests", []):
-					if absf(dx - c) < 170: blocked = true
-				if not blocked:
-					var sp := Sprite2D.new()
-					var key: String = dkeys[rng.randi_range(0, dkeys.size()-1)]
-					var p := "res://assets/%s.png" % key
-					if ResourceLoader.exists(p):
-						sp.texture = load(p)
-						sp.scale = Vector2(2.2, 2.2)
-						sp.position = Vector2(dx, Zone.floor_y(zid, dx) - 6)
-						world.add_child(sp)
-			dx += 92.0
+	# platforms (from plats) as floating slabs
+	for p in z.get("plats", []):
+		var slab := Polygon2D.new()
+		slab.polygon = PackedVector2Array([Vector2(p[0], p[1]), Vector2(p[0] + p[2], p[1]), Vector2(p[0] + p[2], p[1] + 14), Vector2(p[0], p[1] + 14)])
+		slab.color = Color(z.edge)
+		world.add_child(slab)
+
+	# decor: seeded scatter from the decor packs
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(zone_id))
+	var dkeys := ["dc_fl1","dc_fl2","dc_fl3","dc_fl4","dc_fl5","dc_fl6","dc_shr1","dc_shr2"]
+	var dx := 300.0
+	while dx < zone_w - 200:
+		if rng.randf() < 0.72 and not Zone.is_pit(z, dx):
+			var blocked := false
+			for d in z.get("doors", []):
+				if absf(dx - d[0]) < 170: blocked = true
+			for c in z.get("chests", []):
+				if absf(dx - c[0]) < 170: blocked = true
+			if not blocked:
+				var sp := Sprite2D.new()
+				var key: String = dkeys[rng.randi_range(0, dkeys.size() - 1)]
+				var dp := "res://assets/%s.png" % key
+				if ResourceLoader.exists(dp):
+					sp.texture = load(dp)
+					sp.scale = Vector2(2.2, 2.2)
+					sp.position = Vector2(dx, floor_y(dx) - 6)
+					world.add_child(sp)
+		dx += 92.0
 
 	# enemies
-	for e in z.get("enemies", []):
+	for e in z.get("layout", []):
+		if not ZoneData.ETYPES.has(e[0]): continue
 		var en := Enemy.new()
 		en.game = self
-		en.setup(e[0], Vector2(e[1], Zone.floor_y(zid, e[1]) - (50 if Enemy.TYPES[e[0]].fly else 0)))
+		var fy := floor_y(e[1])
+		if fy > 9000: continue
+		var d: Dictionary = ZoneData.ETYPES[e[0]]
+		en.setup(e[0], Vector2(e[1], fy - (50 if d.fly else 0)))
 		world.add_child(en)
 
 	# chests
-	for cx in z.get("chests", []):
+	for c in z.get("chests", []):
 		var ch := Node2D.new()
-		ch.position = Vector2(cx, Zone.floor_y(zid, cx))
+		ch.position = Vector2(c[0], floor_y(c[0]))
 		var body := Polygon2D.new()
-		body.polygon = PackedVector2Array([Vector2(-18,0),Vector2(18,0),Vector2(18,-26),Vector2(-18,-26)])
+		body.polygon = PackedVector2Array([Vector2(-18, 0), Vector2(18, 0), Vector2(18, -26), Vector2(-18, -26)])
 		body.color = Color(0.35, 0.22, 0.1)
 		ch.add_child(body)
 		var lid := Polygon2D.new()
-		lid.polygon = PackedVector2Array([Vector2(-20,-26),Vector2(20,-26),Vector2(14,-36),Vector2(-14,-36)])
+		lid.polygon = PackedVector2Array([Vector2(-20, -26), Vector2(20, -26), Vector2(14, -36), Vector2(-14, -36)])
 		lid.color = Color(0.5, 0.33, 0.14)
 		ch.add_child(lid)
 		var lock := Polygon2D.new()
-		lock.polygon = PackedVector2Array([Vector2(-4,-26),Vector2(4,-26),Vector2(4,-16),Vector2(-4,-16)])
+		lock.polygon = PackedVector2Array([Vector2(-4, -26), Vector2(4, -26), Vector2(4, -16), Vector2(-4, -16)])
 		lock.color = Color(0.85, 0.62, 0.25)
 		ch.add_child(lock)
 		world.add_child(ch)
-		chests.append({"node": ch, "x": cx, "open": false})
+		chests.append({"node": ch, "x": c[0], "loot": c[1], "open": false})
 
-	# doors (building facade + interact zone)
+	# doors with facades
 	for d in z.get("doors", []):
 		var dn := Node2D.new()
-		var fy := Zone.floor_y(zid, d.x)
-		dn.position = Vector2(d.x, fy)
-		# facade
+		var fy: float = floor_y(d[0])
+		if fy > 9000: continue
+		dn.position = Vector2(d[0], fy)
 		var fbody := Polygon2D.new()
-		fbody.polygon = PackedVector2Array([Vector2(-70,0),Vector2(70,0),Vector2(70,-170),Vector2(-70,-170)])
+		fbody.polygon = PackedVector2Array([Vector2(-70, 0), Vector2(70, 0), Vector2(70, -170), Vector2(-70, -170)])
 		fbody.color = Color(0.13, 0.1, 0.2)
 		dn.add_child(fbody)
 		var roof := Polygon2D.new()
-		roof.polygon = PackedVector2Array([Vector2(-84,-170),Vector2(84,-170),Vector2(0,-225)])
+		roof.polygon = PackedVector2Array([Vector2(-84, -170), Vector2(84, -170), Vector2(0, -225)])
 		roof.color = Color(0.07, 0.05, 0.12)
 		dn.add_child(roof)
 		for wx in [-38, 38]:
 			var win := Polygon2D.new()
-			win.polygon = PackedVector2Array([Vector2(wx-9,-120),Vector2(wx+9,-120),Vector2(wx+9,-88),Vector2(wx-9,-88)])
+			win.polygon = PackedVector2Array([Vector2(wx - 9, -120), Vector2(wx + 9, -120), Vector2(wx + 9, -88), Vector2(wx - 9, -88)])
 			win.color = Color(0.85, 0.62, 0.25, 0.55)
 			dn.add_child(win)
 		var arch := Polygon2D.new()
-		arch.polygon = PackedVector2Array([Vector2(-22,0),Vector2(22,0),Vector2(22,-52),Vector2(0,-66),Vector2(-22,-52)])
+		arch.polygon = PackedVector2Array([Vector2(-22, 0), Vector2(22, 0), Vector2(22, -52), Vector2(0, -66), Vector2(-22, -52)])
 		arch.color = Color(0.5, 0.38, 0.15)
 		dn.add_child(arch)
 		var dark := Polygon2D.new()
-		dark.polygon = PackedVector2Array([Vector2(-17,0),Vector2(17,0),Vector2(17,-48),Vector2(0,-58),Vector2(-17,-48)])
+		dark.polygon = PackedVector2Array([Vector2(-17, 0), Vector2(17, 0), Vector2(17, -48), Vector2(0, -58), Vector2(-17, -48)])
 		dark.color = Color(0.02, 0.01, 0.04)
 		dn.add_child(dark)
 		world.add_child(dn)
-		doors.append({"node": dn, "x": d.x, "to": d.to})
+		doors.append({"node": dn, "x": d[0], "to": d[1]})
 
 	hero.position = hero_pos
 	hero.vy = 0
@@ -205,9 +226,15 @@ func load_zone(zid: String, hero_pos: Vector2) -> void:
 	cam.limit_bottom = 720
 	hud.set_zone(z.name)
 	hud.set_prompt("")
-	var mus: String = z.get("music", "")
-	if mus != "" and ResourceLoader.exists(mus):
-		var stream := load(mus)
+
+	# music per zone
+	var track: String
+	if zone_id is int:
+		track = Zone.MUSIC[zone_id % Zone.MUSIC.size()]
+	else:
+		track = "res://assets/audio/bgm_shrine.ogg"
+	if ResourceLoader.exists(track):
+		var stream := load(track)
 		if music.stream != stream:
 			music.stream = stream
 			music.play()
@@ -216,38 +243,46 @@ func _process(dt: float) -> void:
 	if dead_t > 0:
 		dead_t -= dt
 		if dead_t <= 0:
-			load_zone("mist_gate", Vector2(200, 400))
+			load_zone(return_zone if zone_id is String else zone_id, Vector2(max(200, hero.position.x - 400), 200))
 			hero.respawn(hero.position)
-	# interactions
-	if hero and not hero.dead:
-		if Input.is_action_just_pressed("interact"):
-			for d in doors:
-				if absf(hero.position.x - d.x) < 90:
-					_on_door(d)
-					return
-			for c in chests:
-				if not c.open and absf(hero.position.x - c.x) < 90:
-					c.open = true
-					c.node.modulate = Color(0.5, 0.5, 0.5)
-					add_gold(25, c.node.global_position)
-					hud.show_msg("the chest yields its gold")
-					play_sfx("coin")
-		# door prompt
-		var near := false
+	if hero == null or hero.dead: return
+
+	# fell into a pit
+	if hero.position.y > 1200:
+		hero.take_hit(9999)
+		return
+
+	if Input.is_action_just_pressed("interact"):
 		for d in doors:
-			if absf(hero.position.x - d.x) < 90: near = true
-		hud.set_prompt("E / UP: ENTER" if near else "")
+			if absf(hero.position.x - d.x) < 90:
+				_on_door(d)
+				return
+		for c in chests:
+			if not c.open and absf(hero.position.x - c.x) < 90:
+				c.open = true
+				c.node.modulate = Color(0.5, 0.5, 0.5)
+				add_gold(25, c.node.global_position)
+				hud.show_msg("the chest yields its gold")
+				play_sfx("coin")
+	# zone exit: walk past the right edge of a main zone
+	if zone_id is int and hero.position.x > zone_w - 120 and zone_id < ZoneData.ZONES.size() - 1:
+		load_zone(zone_id + 1, Vector2(120, 200))
+		hud.show_msg(z.name, 2.5)
+
+	var near := false
+	for d in doors:
+		if absf(hero.position.x - d.x) < 90: near = true
+	hud.set_prompt("E / UP: ENTER" if near else "")
 
 func _on_door(d: Dictionary) -> void:
 	play_sfx("door")
-	if d.to == "":
-		# exit back
-		load_zone("mist_gate", return_point)
-	elif d.to == "exit_far":
-		load_zone("mist_gate", Vector2(5450, Zone.floor_y("mist_gate", 5450)))
+	if d.to == "" or not ZoneData.SUBS.has(d.to):
+		# exit back to main zone
+		load_zone(return_zone, return_point)
 	else:
-		return_point = hero.position
-		load_zone(d.to, Vector2(240, Zone.floor_y(d.to, 240)))
+		return_zone = zone_id if zone_id is int else return_zone
+		return_point = Vector2(d.x + 220, hero.position.y)
+		load_zone(d.to, Vector2(240, 200))
 
 func hero_strike(pos: Vector2, face: int, dmg: float) -> void:
 	for n in world.get_children():
@@ -260,6 +295,19 @@ func add_gold(n: int, at: Vector2) -> void:
 	hero.gold += n
 	play_sfx("coin")
 	hud.show_msg("+%d gold" % n, 1.2)
+
+func spawn_blood(at: Vector2) -> void:
+	for i in 5:
+		var bp := Polygon2D.new()
+		bp.polygon = PackedVector2Array([Vector2(-2, -2), Vector2(2, -2), Vector2(2, 2), Vector2(-2, 2)])
+		bp.color = Color(0.55, 0.05, 0.1)
+		bp.position = at + Vector2(randf_range(-8, 8), randf_range(-8, 8))
+		world.add_child(bp)
+		var tw := bp.create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(bp, "position", at + Vector2(randf_range(-50, 50), randf_range(10, 46)), 0.5)
+		tw.tween_property(bp, "modulate:a", 0.0, 0.55)
+		tw.chain().tween_callback(bp.queue_free)
 
 func play_sfx(k: String) -> void:
 	if not sfx_cache.has(k): return
