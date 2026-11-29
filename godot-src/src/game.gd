@@ -20,6 +20,10 @@ var surv := {"hunger": 100.0, "thirst": 100.0, "blood": 100.0}
 var opened_chests := {}
 var waystones := []
 var attuned := {}
+var breakables := []
+var title_open := true
+var title_layer: CanvasLayer
+var credits_panel: Panel
 var surv_t := 0.0
 const SAVE_PATH := "user://crimson_save.json"
 
@@ -94,6 +98,10 @@ func _ready() -> void:
 	hud.hero = hero
 	hud.game = self
 	add_child(hud)
+
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = true
+	_build_title()
 
 	if not load_game():
 		load_zone(0, Vector2(200, 400))
@@ -284,6 +292,22 @@ func load_zone(id, hero_pos: Vector2) -> void:
 		world.add_child(wn)
 		waystones.append({"node": wn, "x": wx})
 
+	# breakables: urns, ore veins and crates left by the old household; the mist restores them each visit
+	breakables.clear()
+	var bkinds := ["res://assets/pr_urn.png", "res://assets/pr_ore.png", "res://assets/pr_crate.png"]
+	var bseed: int = abs(hash(str(zone_id)))
+	for i in 4:
+		var bx: float = 900.0 + (zone_w - 1800.0) * (i + 0.5) / 4.0 + float(bseed % 240) - 120.0
+		if Zone.is_pit(z, bx): continue
+		var btex: Texture2D = load(bkinds[(i + bseed) % bkinds.size()])
+		var bsp := Sprite2D.new()
+		bsp.texture = btex
+		var bsc: float = 34.0 / btex.get_height()
+		bsp.scale = Vector2(bsc, bsc)
+		bsp.position = Vector2(bx, floor_y(bx) - 15.0)
+		world.add_child(bsp)
+		breakables.append({"node": bsp, "x": bx, "broken": false})
+
 	hero.position = hero_pos
 	hero.vy = 0
 	cam.limit_left = 0
@@ -306,6 +330,7 @@ func load_zone(id, hero_pos: Vector2) -> void:
 			music.play()
 
 func _process(dt: float) -> void:
+	if title_open: return
 	if dead_t > 0:
 		dead_t -= dt
 		if dead_t <= 0:
@@ -411,6 +436,21 @@ func hero_strike(pos: Vector2, face: int, dmg: float) -> void:
 			var dx: float = n.global_position.x - pos.x
 			if sign(dx) == face and absf(dx) < 110 and absf(n.global_position.y - pos.y) < 90:
 				n.take_hit(dmg)
+	for b in breakables:
+		if b.broken: continue
+		var bdx: float = b.x - pos.x
+		if sign(bdx) == face and absf(bdx) < 110:
+			b.broken = true
+			b.node.modulate = Color(0.45, 0.4, 0.42)
+			b.node.rotation = 0.45 * face
+			spawn_blood(b.node.global_position)
+			play_sfx("hit")
+			if randf() < 0.6:
+				add_gold(5 + randi() % 12, b.node.global_position)
+			else:
+				hero.hp = min(hero.maxhp, hero.hp + 12)
+				hud.show_msg("a relic of the old household - +12 hp", 1.6)
+				play_sfx("heart")
 
 func add_gold(n: int, at: Vector2) -> void:
 	hero.gold += n
@@ -442,6 +482,81 @@ func on_hero_dead() -> void:
 	play_sfx("dead")
 	hud.show_msg("YOU DIED - the mist takes you back", 3.0)
 	dead_t = 2.6
+
+const CREDITS_TEXT := """CRIMSON ECHO - credits
+
+ART
+CraftPix free asset packs (craftpix.net, free licences)
+sventhole - hero knight (OGA) / aamatniekss - fantasy knight (OGA)
+OpenGameArt: gothicvania church + town (CC0), spooky castle + castle platformer 32x tiles (CC0), The Sathan (CC0), wraith 48x48 (CC0), magic pack 9 (CC0), bloodsplatter (CC0), RPG icons - OwlishMedia (CC0), merchants + portraits (CC0)
+golem animations (CC-BY 3.0) / ars notoria (CC-BY 3.0) / bosses pixel art (OGA-BY 3.0)
+
+AUDIO (OpenGameArt)
+victory fanfare, game over dark, rain loop, fireplace, dungeon ambience (CC0)
+Colossal boss battle theme + Patriarch boss theme (CC-BY 3.0)
+
+ICONS + UI
+shikashi fantasy icons (CC-BY 4.0) / nockzoo status effects
+DENZI UI (CC-BY-SA 4.0)
+
+Everything retouched, recoloured and reanimated for the Eternal Castle.
+Built with Godot 4. C - close"""
+
+func _build_title() -> void:
+	title_layer = CanvasLayer.new()
+	title_layer.layer = 50
+	add_child(title_layer)
+	var bg := ColorRect.new()
+	bg.color = Color(0.02, 0.01, 0.03)
+	bg.size = Vector2(1280, 720)
+	title_layer.add_child(bg)
+	var t := Label.new()
+	t.text = "CRIMSON ECHO"
+	t.position = Vector2(360, 170)
+	t.add_theme_font_size_override("font_size", 64)
+	t.add_theme_color_override("font_color", Color(0.85, 0.62, 0.25))
+	title_layer.add_child(t)
+	var sub := Label.new()
+	sub.text = "the vampire's return to the Eternal Castle"
+	sub.position = Vector2(430, 268)
+	sub.add_theme_font_size_override("font_size", 20)
+	sub.add_theme_color_override("font_color", Color(0.7, 0.6, 0.5))
+	title_layer.add_child(sub)
+	var hint := Label.new()
+	hint.text = "ENTER - begin the hunt        C - credits"
+	hint.position = Vector2(420, 560)
+	hint.add_theme_font_size_override("font_size", 18)
+	hint.add_theme_color_override("font_color", Color(0.8, 0.7, 0.45))
+	title_layer.add_child(hint)
+	credits_panel = Panel.new()
+	credits_panel.position = Vector2(240, 110)
+	credits_panel.size = Vector2(800, 500)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.02, 0.05, 0.96)
+	sb.border_color = Color(0.85, 0.62, 0.25)
+	sb.set_border_width_all(2)
+	credits_panel.add_theme_stylebox_override("panel", sb)
+	var cl := Label.new()
+	cl.text = CREDITS_TEXT
+	cl.position = Vector2(24, 16)
+	cl.size = Vector2(752, 470)
+	cl.autowrap_mode = TextServer.AUTOWRAP_WORD
+	cl.add_theme_font_size_override("font_size", 15)
+	cl.add_theme_color_override("font_color", Color(0.85, 0.8, 0.7))
+	credits_panel.add_child(cl)
+	credits_panel.visible = false
+	title_layer.add_child(credits_panel)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not title_open: return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
+			title_open = false
+			get_tree().paused = false
+			title_layer.queue_free()
+			hud.show_msg(z.get("name", ""), 2.5)
+		elif event.keycode == KEY_C:
+			credits_panel.visible = not credits_panel.visible
 
 func _on_hero_changed() -> void:
 	pass
