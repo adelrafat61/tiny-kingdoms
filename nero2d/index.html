@@ -1280,7 +1280,8 @@ function killCheck(e){
 }
 function hitEnemy(e,dmg,dir){
  const pk=itemPerk();let crit=false;
- if(pk.crit&&Math.random()<pk.crit){dmg*=2;crit=true;}
+ if(Math.random()<(pk.crit||0)+.08){dmg*=(pk.crit?2:1.75);crit=true;}
+ if(e.face===hero.face&&e.hp>0&&!ETYPES[e.kind].boss)dmg*=1.25; // back-attack bonus
  const d0=ETYPES[e.kind],hv=hero.combo===1;e.hp-=dmg;e.hurtT=10;e.sq=7;e.flashT=6;
  {const kb=(8+(pk.kb||0))*(hv?1.6:1);if(d0.boss)e.x+=dir*2;else{e.kv=dir*kb*.35;
   if(!(e.stunCd>0)){e.stunT=hv?18:12;e.stunCd=46;if(e.state==='windup'||e.state==='strike'){e.state='recover';e.rt=10;e.struck=true;}}}}
