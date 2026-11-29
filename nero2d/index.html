@@ -582,7 +582,7 @@ function mkZoneAuto(name,w,pat,boss,floor,edge,loots,wallN){
  return {name,w,floor,floorEdge:edge,layout:lay,chests,urns,ores,walls,terra:mkTerra(w,segs)};}
 const ZONES=[
  {name:'MIST GATE',w:9600,floor:'#1f2a2e',floorEdge:'#2a3a40',
-  layout:mkLayout(9600,['bat','eye','hound','skull','bat','ghost','spear','hound','archer'],650,9300,430),
+  layout:mkLayout(9600,['bat','eye','hound','skull','bat','hound','skull','eye','archer'],650,9300,430),
   chests:[{x:1100,open:0,loot:'a_leather'},{x:3300,open:0,loot:'w_fang'},{x:5900,open:0,loot:'p_heal'},{x:9100,open:0,loot:'p_heal'},{x:7950,y:300,open:0,loot:'a_oath'}],
   ladders:[{x:6550,y0:470,y1:300}],
   plats:[{x:6670,y:300,w:190},{x:6970,y:262,w:170},{x:7270,y:226,w:170},{x:7600,y:262,w:170},{x:7950,y:300,w:180}],
