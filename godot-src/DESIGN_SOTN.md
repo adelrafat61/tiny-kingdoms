@@ -56,15 +56,15 @@ Status: D = coded in Godot (NOT all live-verified), P = partial, T = not started
 - [T] Combo chain (2-3 hit)
 - [D] Chest-relative vertical-aware hitbox
 - [D] Block / guard with stamina
-- [T] Hit-stop (brief freeze on impact)
-- [T] Screen shake on heavy hits
+- [D] Hit-stop (brief freeze on impact)
+- [D] Screen shake on heavy hits
 - [D] Invulnerability frames after damage
 - [P] Damage = ATK vs DEF formula
 - [T] Elemental damage types + resists/weaks
 - [T] Status effects (poison, curse, stone, slow)
 - [T] Critical / back-attack bonus
 - [P] Enemy knockback/stagger
-- [T] Damage numbers popup
+- [D] Damage numbers popup
 - [T] Parry / counter window
 
 ### C. Stats and leveling

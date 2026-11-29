@@ -454,6 +454,7 @@ func take_hit(dmg: float) -> void:
 		if from_dir == -face or from_dir == 0:
 			dmg *= 0.35
 	hp -= dmg
+	game.hit_feel(global_position, dmg, dmg >= 45.0)
 	game.play_sfx("hit")
 	game.spawn_blood(global_position + Vector2(0, -30))
 	if state == "patrol": set_state("chase")

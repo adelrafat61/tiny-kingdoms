@@ -410,7 +410,42 @@ func load_zone(id, hero_pos: Vector2) -> void:
 			music.stream = stream
 			music.play()
 
+var shake_t := 0.0
+var shake_amp := 0.0
+var _hitstop := false
+
+func hit_feel(at: Vector2, dmg: float, heavy: bool = false) -> void:
+	# damage number
+	var l := Label.new()
+	l.text = str(int(dmg))
+	l.position = at + Vector2(-8, -70)
+	l.add_theme_font_size_override("font_size", 22 if not heavy else 30)
+	l.add_theme_color_override("font_color", Color(1, 0.85, 0.4) if not heavy else Color(1, 0.4, 0.3))
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	l.add_theme_constant_override("outline_size", 5)
+	l.z_index = 100
+	world.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "position:y", l.position.y - 40, 0.6)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(l.queue_free)
+	# screenshake
+	shake_t = 0.12 if not heavy else 0.2
+	shake_amp = 3.0 if not heavy else 7.0
+	# hit-stop: brief time dilation
+	if not _hitstop:
+		_hitstop = true
+		Engine.time_scale = 0.08
+		await get_tree().create_timer(0.045 if not heavy else 0.08, true, false, true).timeout
+		Engine.time_scale = 1.0
+		_hitstop = false
+
 func _process(dt: float) -> void:
+	if shake_t > 0 and cam:
+		shake_t -= dt
+		cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake_amp
+	elif cam:
+		cam.offset = Vector2.ZERO
 	if title_open:
 		if Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 			title_open = false
