@@ -82,6 +82,8 @@ var coyote := 0.0
 var jump_buf := 0.0
 var block_broken := 0.0
 var has_double := false
+var combo := 0
+var combo_t := 0.0
 var air_jumps := 0
 var bd_t := 0.0
 var bd_cd := 0.0
@@ -106,6 +108,7 @@ func _physics_process(dt: float) -> void:
 	if jump_buf > 0: jump_buf -= dt
 	if block_broken > 0: block_broken -= dt
 	if bd_cd > 0: bd_cd -= dt
+	if combo_t > 0: combo_t -= dt
 
 	var blocking := state == "block"
 	if not blocking:
@@ -133,8 +136,9 @@ func _physics_process(dt: float) -> void:
 			vx = move_toward(vx, 0.0, FRICTION_GROUND * dt)
 			if not atk_did_hit and atk_t <= ATK_TIME - ATK_HIT_AT:
 				atk_did_hit = true
-				get_parent().hero_strike(global_position, face, atk)
-			if atk_t <= 0: state = "idle"
+				get_parent().hero_strike(global_position, face, atk * [1.0, 1.15, 1.4][combo])
+			if atk_t <= 0:
+				state = "idle"; combo_t = 0.4
 		"backdash":
 			bd_t -= dt
 			vx = -face * BACKDASH_SPEED
@@ -188,6 +192,7 @@ func _physics_process(dt: float) -> void:
 			# actions
 			if Input.is_action_just_pressed("attack") and stam >= ATK_COST:
 				state = "attack"; atk_t = ATK_TIME; atk_did_hit = false
+				combo = (combo + 1) % 3 if combo_t > 0.0 else 0
 				stam -= ATK_COST
 				get_parent().play_sfx("swing")
 			elif Input.is_action_just_pressed("roll") and stam >= ROLL_COST and on_ground and roll_cd <= 0:
@@ -269,7 +274,7 @@ func _physics_process(dt: float) -> void:
 	spr.flip_h = face < 0
 	var anim := "Idle"
 	match state:
-		"attack": anim = "Attack"
+		"attack": anim = "Attack2" if combo == 1 and spr.sprite_frames.has_animation("Attack2") else "Attack"
 		"bolt": anim = "Attack"
 		"crouch": anim = "Crouch"
 		"backdash": anim = "Roll"

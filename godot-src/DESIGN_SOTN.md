@@ -53,7 +53,7 @@ Status: D = coded in Godot (NOT all live-verified), P = partial, T = not started
 
 ### B. Combat
 - [D] Basic melee swing with live window
-- [T] Combo chain (2-3 hit)
+- [D] Combo chain (2-3 hit) (Godot x1.0/1.15/1.4, 0.4s window; JS already had combos)
 - [D] Chest-relative vertical-aware hitbox
 - [D] Block / guard with stamina
 - [D] Hit-stop (brief freeze on impact)
