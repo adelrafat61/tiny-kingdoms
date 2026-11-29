@@ -1,6 +1,10 @@
 extends CanvasLayer
 
 var hero: Hero
+var game: Node2D
+var fd_bar: ColorRect
+var wt_bar: ColorRect
+var bl_bar: ColorRect
 var zone_label: Label
 var msg_label: Label
 var msg_t := 0.0
@@ -26,6 +30,15 @@ func _ready() -> void:
 
 	_add_bar(panel, Vector2(12, 12), Color(0.62, 0.1, 0.12), "hp")
 	_add_bar(panel, Vector2(12, 32), Color(0.15, 0.5, 0.2), "st")
+
+	var panel2 := Panel.new()
+	panel2.position = Vector2(10, 88)
+	panel2.size = Vector2(300, 30)
+	panel2.add_theme_stylebox_override("panel", sb)
+	add_child(panel2)
+	fd_bar = _mini_bar(panel2, 12, Color(0.7, 0.45, 0.15))
+	wt_bar = _mini_bar(panel2, 104, Color(0.2, 0.45, 0.75))
+	bl_bar = _mini_bar(panel2, 196, Color(0.55, 0.08, 0.35))
 
 	info = Label.new()
 	info.position = Vector2(12, 48)
@@ -53,6 +66,19 @@ func _ready() -> void:
 	prompt.add_theme_color_override("font_color", Color(1, 0.95, 0.8))
 	add_child(prompt)
 
+func _mini_bar(parent: Control, x: float, col: Color) -> ColorRect:
+	var bg := ColorRect.new()
+	bg.position = Vector2(x, 8)
+	bg.size = Vector2(88, 12)
+	bg.color = Color(0.05, 0.04, 0.07)
+	parent.add_child(bg)
+	var bar := ColorRect.new()
+	bar.position = Vector2(x + 2, 10)
+	bar.size = Vector2(84, 8)
+	bar.color = col
+	parent.add_child(bar)
+	return bar
+
 func _add_bar(parent: Control, pos: Vector2, col: Color, kind: String) -> void:
 	var bg := ColorRect.new()
 	bg.position = pos
@@ -72,6 +98,10 @@ func _process(dt: float) -> void:
 	hp_bar.size.x = 196 * clamp(hero.hp / hero.maxhp, 0, 1)
 	st_bar.size.x = 196 * clamp(hero.stam / hero.maxstam, 0, 1)
 	info.text = "HP %d/%d   POTIONS %d   GOLD %d" % [int(hero.hp), int(hero.maxhp), hero.potions, hero.gold]
+	if game and game.get("surv"):
+		fd_bar.size.x = 84 * clamp(game.surv.hunger / 100.0, 0, 1)
+		wt_bar.size.x = 84 * clamp(game.surv.thirst / 100.0, 0, 1)
+		bl_bar.size.x = 84 * clamp(game.surv.blood / 100.0, 0, 1)
 	if msg_t > 0:
 		msg_t -= dt
 		msg_label.visible = true

@@ -16,6 +16,38 @@ var dead_t := 0.0
 var chests := []
 var doors := []
 var blood_parts: Array[Polygon2D] = []
+var surv := {"hunger": 100.0, "thirst": 100.0, "blood": 100.0}
+var opened_chests := {}
+var waystones := []
+var attuned := {}
+var surv_t := 0.0
+const SAVE_PATH := "user://crimson_save.json"
+
+func save_game() -> void:
+	var data := {
+		"hp": hero.hp, "maxhp": hero.maxhp, "gold": hero.gold, "potions": hero.potions,
+		"xp": hero.xp, "zone": zone_id if zone_id is int else return_zone,
+		"x": hero.position.x, "surv": surv, "chests": opened_chests, "attuned": attuned,
+	}
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify(data))
+
+func load_game() -> bool:
+	if not FileAccess.file_exists(SAVE_PATH): return false
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var data = JSON.parse_string(f.get_as_text())
+	if not (data is Dictionary): return false
+	opened_chests = data.get("chests", {})
+	attuned = data.get("attuned", {})
+	surv = data.get("surv", surv)
+	var zi: int = int(data.get("zone", 0))
+	load_zone(zi, Vector2(float(data.get("x", 200)), 200))
+	hero.hp = float(data.get("hp", 100))
+	hero.maxhp = float(data.get("maxhp", 100))
+	hero.gold = int(data.get("gold", 0))
+	hero.potions = int(data.get("potions", 3))
+	hero.xp = int(data.get("xp", 0))
+	return true
 
 const SFX := {
 	"swing": "res://assets/audio/sfx_knifeSlice.ogg",
@@ -60,9 +92,11 @@ func _ready() -> void:
 
 	hud = preload("res://src/hud.gd").new()
 	hud.hero = hero
+	hud.game = self
 	add_child(hud)
 
-	load_zone(0, Vector2(200, 400))
+	if not load_game():
+		load_zone(0, Vector2(200, 400))
 
 func load_zone(id, hero_pos: Vector2) -> void:
 	if world: world.queue_free()
@@ -197,7 +231,10 @@ func load_zone(id, hero_pos: Vector2) -> void:
 		lock.color = Color(0.85, 0.62, 0.25)
 		ch.add_child(lock)
 		world.add_child(ch)
-		chests.append({"node": ch, "x": c[0], "loot": c[1], "open": false})
+		var cid := str(zone_id) + ":" + str(c[0])
+		var was_open: bool = opened_chests.get(cid, false)
+		if was_open: ch.modulate = Color(0.5, 0.5, 0.5)
+		chests.append({"node": ch, "x": c[0], "loot": c[1], "open": was_open, "id": cid})
 
 	# doors with facades
 	for d in z.get("doors", []):
@@ -228,6 +265,24 @@ func load_zone(id, hero_pos: Vector2) -> void:
 		dn.add_child(dark)
 		world.add_child(dn)
 		doors.append({"node": dn, "x": d[0], "to": d[1]})
+
+	# waystones: one near start, one mid-zone
+	waystones.clear()
+	for wx in [280.0, zone_w * 0.5]:
+		if Zone.is_pit(z, wx): continue
+		var wn := Node2D.new()
+		wn.position = Vector2(wx, floor_y(wx))
+		var stone := Polygon2D.new()
+		stone.polygon = PackedVector2Array([Vector2(-10, 0), Vector2(10, 0), Vector2(7, -46), Vector2(-7, -46)])
+		stone.color = Color(0.3, 0.32, 0.42)
+		wn.add_child(stone)
+		var gem := Polygon2D.new()
+		gem.polygon = PackedVector2Array([Vector2(-4, -50), Vector2(4, -50), Vector2(0, -60)])
+		gem.color = Color(0.5, 0.7, 1.0, 0.9) if attuned.get(str(zone_id) + ":" + str(wx), false) else Color(0.25, 0.3, 0.4)
+		gem.name = "Gem"
+		wn.add_child(gem)
+		world.add_child(wn)
+		waystones.append({"node": wn, "x": wx})
 
 	hero.position = hero_pos
 	hero.vy = 0
@@ -271,10 +326,12 @@ func _process(dt: float) -> void:
 		for c in chests:
 			if not c.open and absf(hero.position.x - c.x) < 90:
 				c.open = true
+				opened_chests[c.id] = true
 				c.node.modulate = Color(0.5, 0.5, 0.5)
 				add_gold(25, c.node.global_position)
 				hud.show_msg("the chest yields its gold")
 				play_sfx("coin")
+				save_game()
 	# zone exit: walk past the right edge of a main zone
 	if zone_id is int and hero.position.x > zone_w - 120 and zone_id < ZoneData.ZONES.size() - 1:
 		load_zone(zone_id + 1, Vector2(120, 200))
@@ -283,7 +340,41 @@ func _process(dt: float) -> void:
 	var near := false
 	for d in doors:
 		if absf(hero.position.x - d.x) < 90: near = true
-	hud.set_prompt("E / UP: ENTER" if near else "")
+	var near_way := false
+	for w in waystones:
+		if absf(hero.position.x - w.x) < 80: near_way = true
+	if near_way and Input.is_action_just_pressed("interact"):
+		var key := str(zone_id) + ":" + str(waystones[0].x)
+		for w in waystones:
+			if absf(hero.position.x - w.x) < 80:
+				key = str(zone_id) + ":" + str(w.x)
+				attuned[key] = true
+				w.node.get_node("Gem").color = Color(0.5, 0.7, 1.0, 0.9)
+		hud.show_msg("waystone attuned - DOWN to rest")
+		play_sfx("heart")
+		save_game()
+	if near_way and Input.is_action_just_pressed("ui_down"):
+		hero.hp = hero.maxhp
+		hero.stam = hero.maxstam
+		hero.potions = 3
+		surv.hunger = maxf(surv.hunger, 60.0)
+		surv.thirst = maxf(surv.thirst, 60.0)
+		hud.show_msg("you rest at the waystone - the mist stirs")
+		play_sfx("heart")
+		load_zone(zone_id, hero.position)  # world resets, enemies respawn
+		save_game()
+		return
+	hud.set_prompt("E / UP: ENTER" if near else ("E: ATTUNE  DOWN: REST" if near_way else ""))
+
+	# survival drain (hunger/thirst/blood)
+	surv_t += dt
+	if surv_t >= 1.0:
+		surv_t = 0.0
+		surv.hunger = maxf(0.0, surv.hunger - 0.35)
+		surv.thirst = maxf(0.0, surv.thirst - 0.5)
+		surv.blood = minf(100.0, surv.blood + 0.4)
+		if surv.hunger <= 0 or surv.thirst <= 0:
+			hero.hp = maxf(1.0, hero.hp - 0.6)
 
 func _on_door(d: Dictionary) -> void:
 	play_sfx("door")
