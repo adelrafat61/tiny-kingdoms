@@ -2117,8 +2117,8 @@ function render(){
     if(im&&im.naturalWidth)ui.drawImage(im,Math.round(dx-18*sc),Math.round(gy-55*sc),Math.round(36*sc),Math.round(55*sc));}
    else if(r<.53){const im=IMG[_dk==='v'?'dc_shr2':'dc_shr2'];if(im&&im.naturalWidth)ui.drawImage(im,Math.round(dx-13),Math.round(gy-36),26,36);}
    else if(r<.66){const im=IMG[_dk==='v'?'dc_vine1v':'dc_vine1'];const sc=.9+(r*7%1)*.5;
-    if(im&&im.naturalWidth){ui.globalAlpha=.85;ui.drawImage(im,Math.round(dx-30*sc),Math.round(gy-150*sc),Math.round(100*sc),Math.round(146*sc));ui.globalAlpha=1;}}
-   else if(r<.74){const im=IMG.dc_vine2;if(im&&im.naturalWidth){ui.globalAlpha=.8;ui.drawImage(im,Math.round(dx-32),Math.round(gy-128),100,118);ui.globalAlpha=1;}}}}
+    if(im&&im.naturalWidth){ui.globalAlpha=.22;ui.drawImage(im,Math.round(dx-30*sc),Math.round(gy-150*sc),Math.round(100*sc),Math.round(146*sc));ui.globalAlpha=1;}}
+   else if(r<.74){const im=IMG.dc_vine2;if(im&&im.naturalWidth){ui.globalAlpha=.22;ui.drawImage(im,Math.round(dx-32),Math.round(gy-128),100,118);ui.globalAlpha=1;}}}}
  for(const d of (STAGE.doors||[])){const F5=groundY(d.x)===Infinity?FLOOR:groundY(d.x),dx=d.x-cam;
   if(!inSub){ // building facade around enterable doors
    const fb='#161022',fe='#241a38',fw=132,fh=172;
@@ -2274,7 +2274,7 @@ function render(){
   let _txt;
   if(arena||_boss)_txt='DEFEAT THE BOSS TO BREAK THE SEAL';
   else if(_back)_txt='SIDE PASSAGE - explore, then TURN BACK (left)';
-  else{const d=Math.max(0,Math.round(Math.abs(_ex-hero.x)/10));_txt='OBJECTIVE: reach the exit  >>  '+d+' m  (clear foes, find chests)';}
+  else{const d=Math.max(0,Math.round(Math.abs(_ex-hero.x)/10));_txt='GOAL: reach the EXIT >> '+d+' m';}
   ui.save();ui.textAlign='center';ui.font='13px monospace';
   const _tw=ui.measureText(_txt).width+24;ui.fillStyle='rgba(8,4,16,.62)';ui.fillRect(W/2-_tw/2,8,_tw,22);
   ui.fillStyle='#ffe29a';ui.fillText(_txt,W/2,23);
