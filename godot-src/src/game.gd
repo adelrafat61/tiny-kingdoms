@@ -5,6 +5,7 @@ var z: Dictionary = {}    # current zone record
 var zone_w := 9600.0
 var hero: Hero
 var cam: Camera2D
+var fps_button: Button
 var hud: CanvasLayer
 var world: Node2D
 var music: AudioStreamPlayer
@@ -61,12 +62,21 @@ func close_overlay() -> void:
 
 func ui_button(kind: String) -> void:
 	if title_open: return
+	if kind == "fps":
+		Engine.max_fps = 90 if Engine.max_fps == 60 else 60
+		_refresh_fps_button()
+		save_game()
+		hud.show_msg("frame cap: %d fps (physics stays a fixed 60 Hz)" % Engine.max_fps, 2.0)
+		return
 	if overlay == kind:
 		close_overlay()
 	elif kind == "shop" and not near_waystone:
 		hud.show_msg("the shopkeeper waits at a waystone")
 	else:
 		open_overlay(kind)
+
+func _refresh_fps_button() -> void:
+	if fps_button: fps_button.text = "%d FPS" % (Engine.max_fps if Engine.max_fps in [60, 90] else 60)
 
 func buy(i: int) -> void:
 	var price: int = SHOP_ITEMS[i][1]
@@ -90,7 +100,7 @@ const SAVE_PATH := "user://crimson_save.json"
 func save_game() -> void:
 	var data := {
 		"hp": hero.hp, "maxhp": hero.maxhp, "gold": hero.gold, "potions": hero.potions,
-		"xp": hero.xp, "atk": hero.atk, "zone": zone_id if zone_id is int else return_zone,
+		"xp": hero.xp, "atk": hero.atk, "fps": Engine.max_fps, "zone": zone_id if zone_id is int else return_zone,
 		"x": hero.position.x, "surv": surv, "chests": opened_chests, "attuned": attuned,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -112,6 +122,8 @@ func load_game() -> bool:
 	hero.gold = int(data.get("gold", 0))
 	hero.potions = int(data.get("potions", 3))
 	hero.xp = int(data.get("xp", 0))
+	var sv_fps := int(data.get("fps", 60))
+	Engine.max_fps = sv_fps if sv_fps in [60, 90] else 60
 	return true
 
 const SFX := {
@@ -515,10 +527,15 @@ func spawn_minions(x: float) -> void:
 		world.add_child(en)
 
 func hero_strike(pos: Vector2, face: int, dmg: float) -> void:
+	# blade arc: reaches ATK_REACH ahead, from ATK_UP above the feet to ATK_DOWN below
+	const REACH := 120.0
+	const UP := 150.0
+	const DOWN := 42.0
 	for n in world.get_children():
 		if n is Enemy and not n.dead:
 			var dx: float = n.global_position.x - pos.x
-			if sign(dx) == face and absf(dx) < 110 and absf(n.global_position.y - pos.y) < 90:
+			var dy: float = pos.y - n.global_position.y  # >0 when enemy is above the hero's feet
+			if sign(dx) == face and absf(dx) < REACH and dy < UP and dy > -DOWN:
 				n.take_hit(dmg)
 	for b in breakables:
 		if b.broken: continue

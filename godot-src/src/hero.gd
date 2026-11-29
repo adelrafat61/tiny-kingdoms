@@ -1,10 +1,39 @@
 extends CharacterBody2D
 class_name Hero
 
-const SPEED := 300.0
-const JUMP := -640.0
-const GRAV := 1750.0
+# ------------------------------------------------------------------
+# Player controller (rewritten). Design targets:
+#  - fixed 60 Hz physics step; all units per-second, dt-driven
+#  - ground accel/friction, lower air control
+#  - coyote time + jump buffer + variable jump height
+#  - facing follows input only; attack/roll use facing
+#  - attack has a live window, one hit application per swing
+#  - roll has i-frames + cooldown; block trades stamina for damage
+# ------------------------------------------------------------------
+
+const RUN_SPEED := 300.0
+const ACCEL_GROUND := 2600.0
+const ACCEL_AIR := 1500.0
+const FRICTION_GROUND := 2400.0
+const GRAV_RISE := 1750.0
+const GRAV_FALL := 2500.0
+const JUMP_VEL := -660.0
+const JUMP_CUT := 0.45
+const MAX_FALL := 920.0
+const COYOTE_TIME := 0.12
+const JUMP_BUFFER := 0.12
+
 const ROLL_SPEED := 560.0
+const ROLL_TIME := 0.36
+const ROLL_CD := 0.55
+const ROLL_COST := 22.0
+
+const ATK_TIME := 0.40
+const ATK_HIT_AT := 0.16
+const ATK_COST := 18.0
+
+const BLOCK_DRAIN := 26.0
+const BLOCK_MULT := 0.25
 
 var maxhp := 100.0
 var hp := 100.0
@@ -16,18 +45,25 @@ var atk := 25.0
 var face := 1
 var dead := false
 var xp := 0
+
 var on_ground := false
 var vy := 0.0
+var vx := 0.0
 var state := "idle"
 var atk_t := 0.0
 var atk_did_hit := false
 var roll_t := 0.0
+var roll_cd := 0.0
 var iframes := 0.0
 var drink_t := 0.0
+var coyote := 0.0
+var jump_buf := 0.0
+var block_broken := 0.0
 
 signal changed
 
 @onready var spr: AnimatedSprite2D = $AnimatedSprite2D
+var cam: Camera2D
 
 func _ready() -> void:
 	spr.sprite_frames = load("res://src/sprites/nero.tres")
@@ -37,59 +73,119 @@ func _ready() -> void:
 func _physics_process(dt: float) -> void:
 	if dead:
 		return
+	# timers
 	if iframes > 0: iframes -= dt
-	stam = min(maxstam, stam + 14.0 * dt)
+	if roll_cd > 0: roll_cd -= dt
+	if coyote > 0: coyote -= dt
+	if jump_buf > 0: jump_buf -= dt
+	if block_broken > 0: block_broken -= dt
+
+	var blocking := state == "block"
+	if not blocking:
+		stam = min(maxstam, stam + 14.0 * dt)
+
 	var dir := Input.get_axis("move_left", "move_right")
-	if state in ["attack", "hit", "drink"]: dir = 0.0
-	if state == "roll": dir = float(face)
+	if state in ["attack", "hit", "drink", "block"]: dir = 0.0
+	if state == "roll": dir = 0.0
 
-	if state == "roll":
-		roll_t -= dt
-		if roll_t <= 0: state = "idle"
-	elif state == "attack":
-		atk_t -= dt
-		if not atk_did_hit and atk_t < 0.28:
-			atk_did_hit = true
-			get_parent().hero_strike(global_position, face, atk)
-		if atk_t <= 0: state = "idle"
-	elif state == "drink":
-		drink_t -= dt
-		if drink_t <= 0:
-			state = "idle"
-			hp = min(maxhp, hp + 50)
-			emit_signal("changed")
-	elif state == "hit":
-		atk_t -= dt
-		if atk_t <= 0: state = "idle"
-	else:
-		if dir != 0: face = int(sign(dir))
-		if Input.is_action_just_pressed("attack") and stam >= 20:
-			state = "attack"; atk_t = 0.42; atk_did_hit = false
-			stam -= 20
-			get_parent().play_sfx("swing")
-		elif Input.is_action_just_pressed("roll") and stam >= 25 and on_ground:
-			state = "roll"; roll_t = 0.38; stam -= 25
-		elif Input.is_action_just_pressed("drink") and potions > 0 and hp < maxhp:
-			potions -= 1; state = "drink"; drink_t = 0.7
-			get_parent().play_sfx("drink")
-			emit_signal("changed")
+	# facing follows input only, and never mid-swing/roll
+	if dir != 0 and state in ["idle", "run", "jump", "fall"]:
+		face = int(sign(dir))
 
-	var spd := SPEED
-	if state == "roll": spd = ROLL_SPEED
-	position.x += dir * spd * dt
+	# ---- state machines ----
+	match state:
+		"roll":
+			roll_t -= dt
+			vx = face * ROLL_SPEED
+			if roll_t <= 0:
+				state = "idle"
+				roll_cd = ROLL_CD
+		"attack":
+			atk_t -= dt
+			vx = move_toward(vx, 0.0, FRICTION_GROUND * dt)
+			if not atk_did_hit and atk_t <= ATK_TIME - ATK_HIT_AT:
+				atk_did_hit = true
+				get_parent().hero_strike(global_position, face, atk)
+			if atk_t <= 0: state = "idle"
+		"drink":
+			drink_t -= dt
+			vx = move_toward(vx, 0.0, FRICTION_GROUND * dt)
+			if drink_t <= 0:
+				state = "idle"
+				hp = min(maxhp, hp + 50)
+				emit_signal("changed")
+		"hit":
+			atk_t -= dt
+			vx = move_toward(vx, 0.0, FRICTION_GROUND * dt)
+			if atk_t <= 0: state = "idle"
+		"block":
+			vx = 0.0
+			stam -= BLOCK_DRAIN * dt
+			if not Input.is_action_pressed("block") or stam <= 0:
+				stam = maxf(stam, 0.0)
+				state = "idle"
+				if stam <= 0: block_broken = 1.0
+		_:
+			# grounded/air locomotion
+			var accel := ACCEL_GROUND if on_ground else ACCEL_AIR
+			if dir != 0:
+				vx = move_toward(vx, dir * RUN_SPEED, accel * dt)
+			elif on_ground:
+				vx = move_toward(vx, 0.0, FRICTION_GROUND * dt)
+			else:
+				vx = move_toward(vx, 0.0, ACCEL_AIR * 0.15 * dt)
+			# actions
+			if Input.is_action_just_pressed("attack") and stam >= ATK_COST:
+				state = "attack"; atk_t = ATK_TIME; atk_did_hit = false
+				stam -= ATK_COST
+				get_parent().play_sfx("swing")
+			elif Input.is_action_just_pressed("roll") and stam >= ROLL_COST and on_ground and roll_cd <= 0:
+				state = "roll"; roll_t = ROLL_TIME; stam -= ROLL_COST
+				get_parent().play_sfx("dash")
+			elif Input.is_action_just_pressed("drink") and potions > 0 and hp < maxhp:
+				potions -= 1; state = "drink"; drink_t = 0.7
+				get_parent().play_sfx("drink")
+				emit_signal("changed")
+			elif Input.is_action_pressed("block") and on_ground and stam > 5 and block_broken <= 0:
+				state = "block"
+
+	# jump: buffered + coyote
+	if Input.is_action_just_pressed("jump"): jump_buf = JUMP_BUFFER
+	if jump_buf > 0 and (on_ground or coyote > 0) and state in ["idle", "run", "jump", "fall"]:
+		vy = JUMP_VEL
+		on_ground = false
+		coyote = 0.0
+		jump_buf = 0.0
+		get_parent().play_sfx("jump")
+	# variable jump height
+	if not Input.is_action_pressed("jump") and vy < 0 and state not in ["roll"]:
+		vy += -vy * (1.0 - JUMP_CUT) * min(dt * 18.0, 1.0)
+
+	# integrate
+	position.x += vx * dt
 	position.x = clamp(position.x, 40.0, get_parent().zone_w - 40.0)
-
-	vy += GRAV * dt
+	var grav := GRAV_RISE if vy < 0 else GRAV_FALL
+	vy = min(vy + grav * dt, MAX_FALL)
 	position.y += vy * dt
 	var fy: float = get_parent().floor_y(position.x)
+	var was_air := not on_ground
 	if position.y >= fy:
-		position.y = fy; vy = 0; on_ground = true
+		position.y = fy
+		vy = 0
+		on_ground = true
 	else:
 		on_ground = false
+	if on_ground:
+		coyote = COYOTE_TIME
+		if was_air and state in ["jump", "fall"]: state = "idle"
+	elif state == "idle" or state == "run":
+		state = "fall" if vy > 0 else "jump"
 
-	if on_ground and state == "idle" and Input.is_action_just_pressed("jump"):
-		vy = JUMP; on_ground = false
-		get_parent().play_sfx("jump")
+	# camera lookahead toward facing
+	if cam == null: cam = get_node_or_null("Camera2D")
+	if cam:
+		cam.position.x = lerpf(cam.position.x, face * 72.0, min(4.0 * dt, 1.0))
+		cam.position.y = lerpf(cam.position.y, -30.0 if not on_ground else 0.0, min(3.0 * dt, 1.0))
 
 	# animation
 	spr.flip_h = face < 0
@@ -99,27 +195,34 @@ func _physics_process(dt: float) -> void:
 		"roll": anim = "Roll"
 		"hit": anim = "Hit"
 		"drink": anim = "Drink"
+		"block": anim = "Crouch" if spr.sprite_frames.has_animation("Crouch") else "Idle"
 		_:
 			if not on_ground: anim = "Jump" if vy < 0 else "Fall"
-			elif dir != 0: anim = "Run"
-	if spr.animation != anim: spr.play(anim)
+			elif absf(vx) > 20: anim = "Run"
+	if spr.animation != anim and spr.sprite_frames.has_animation(anim): spr.play(anim)
 	modulate.a = 0.55 if (iframes > 0 and int(iframes * 12) % 2 == 0) else 1.0
 
 func take_hit(dmg: float) -> void:
 	if dead or iframes > 0 or state == "roll": return
-	hp -= dmg
-	iframes = 1.0
-	get_parent().play_sfx("hurt")
+	if state == "block":
+		hp -= dmg * BLOCK_MULT
+		stam -= 12
+		get_parent().play_sfx("block")
+		if stam <= 0:
+			stam = 0; state = "hit"; atk_t = 0.4; block_broken = 1.2
+	else:
+		hp -= dmg
+		get_parent().play_sfx("hurt")
+		iframes = 1.0
+		state = "hit"; atk_t = 0.32
 	if hp <= 0:
 		hp = 0; dead = true
 		spr.play("Death")
 		get_parent().on_hero_dead()
-	else:
-		state = "hit"; atk_t = 0.32
 	emit_signal("changed")
 
 func respawn(pos: Vector2) -> void:
 	dead = false; hp = maxhp; stam = maxstam; potions = 3
-	position = pos; vy = 0; state = "idle"
+	position = pos; vy = 0; vx = 0; state = "idle"
 	spr.play("Idle")
 	emit_signal("changed")

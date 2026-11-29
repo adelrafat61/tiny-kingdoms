@@ -71,7 +71,7 @@ func _ready() -> void:
 	if DisplayServer.is_touchscreen_available():
 		_make_touch()
 
-	var names := [["MAP", "map"], ["GEAR", "gear"], ["SHOP", "shop"]]
+	var names := [["MAP", "map"], ["GEAR", "gear"], ["SHOP", "shop"], ["60 FPS", "fps"]]
 	for i in names.size():
 		var b := Button.new()
 		b.text = names[i][0]
@@ -82,6 +82,7 @@ func _ready() -> void:
 		var kind: String = names[i][1]
 		b.pressed.connect(func(): game.ui_button(kind))
 		add_child(b)
+		if kind == "fps": game.fps_button = b
 
 func _mini_bar(parent: Control, x: float, col: Color) -> ColorRect:
 	var bg := ColorRect.new()
