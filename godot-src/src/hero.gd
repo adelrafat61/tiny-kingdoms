@@ -32,6 +32,11 @@ const ATK_TIME := 0.40
 const ATK_HIT_AT := 0.16
 const ATK_COST := 18.0
 
+const BACKDASH_SPEED := 460.0
+const BACKDASH_TIME := 0.18
+const BACKDASH_COST := 12.0
+const BACKDASH_CD := 0.35
+
 const BLOCK_DRAIN := 26.0
 const BLOCK_MULT := 0.25
 
@@ -75,6 +80,10 @@ var drink_t := 0.0
 var coyote := 0.0
 var jump_buf := 0.0
 var block_broken := 0.0
+var has_double := false
+var air_jumps := 0
+var bd_t := 0.0
+var bd_cd := 0.0
 
 signal changed
 
@@ -95,6 +104,7 @@ func _physics_process(dt: float) -> void:
 	if coyote > 0: coyote -= dt
 	if jump_buf > 0: jump_buf -= dt
 	if block_broken > 0: block_broken -= dt
+	if bd_cd > 0: bd_cd -= dt
 
 	var blocking := state == "block"
 	if not blocking:
@@ -102,7 +112,7 @@ func _physics_process(dt: float) -> void:
 	mp = minf(maxmp, mp + MP_REGEN * dt)
 
 	var dir := Input.get_axis("move_left", "move_right")
-	if state in ["attack", "hit", "drink", "block", "bolt", "heavy"]: dir = 0.0
+	if state in ["attack", "hit", "drink", "block", "bolt", "heavy", "crouch", "backdash"]: dir = 0.0
 	if state == "roll": dir = 0.0
 
 	# facing follows input only, and never mid-swing/roll
@@ -124,6 +134,15 @@ func _physics_process(dt: float) -> void:
 				atk_did_hit = true
 				get_parent().hero_strike(global_position, face, atk)
 			if atk_t <= 0: state = "idle"
+		"backdash":
+			bd_t -= dt
+			vx = -face * BACKDASH_SPEED
+			if bd_t <= 0:
+				state = "idle"; bd_cd = BACKDASH_CD; vx = 0.0
+		"crouch":
+			vx = move_toward(vx, 0.0, FRICTION_GROUND * dt)
+			if not Input.is_action_pressed("crouch") or not on_ground:
+				state = "idle"
 		"bolt":
 			atk_t -= dt
 			vx = move_toward(vx, 0.0, FRICTION_GROUND * dt)
@@ -173,6 +192,11 @@ func _physics_process(dt: float) -> void:
 			elif Input.is_action_just_pressed("roll") and stam >= ROLL_COST and on_ground and roll_cd <= 0:
 				state = "roll"; roll_t = ROLL_TIME; stam -= ROLL_COST
 				get_parent().play_sfx("dash")
+			elif Input.is_action_just_pressed("backdash") and on_ground and stam >= BACKDASH_COST and bd_cd <= 0:
+				state = "backdash"; bd_t = BACKDASH_TIME; stam -= BACKDASH_COST; iframes = maxf(iframes, 0.15)
+				get_parent().play_sfx("dash")
+			elif Input.is_action_pressed("crouch") and on_ground:
+				state = "crouch"
 			elif Input.is_action_just_pressed("special") and mp >= BOLT_COST:
 				state = "bolt"; atk_t = BOLT_TIME; atk_did_hit = false
 				mp -= BOLT_COST
@@ -196,6 +220,12 @@ func _physics_process(dt: float) -> void:
 		vy = JUMP_VEL
 		on_ground = false
 		coyote = 0.0
+		jump_buf = 0.0
+		air_jumps = 1 if has_double else 0
+		get_parent().play_sfx("jump")
+	elif jump_buf > 0 and not on_ground and air_jumps > 0 and state in ["jump", "fall"]:
+		vy = JUMP_VEL * 0.9
+		air_jumps -= 1
 		jump_buf = 0.0
 		get_parent().play_sfx("jump")
 	# variable jump height (SotN-style cut: clamp to a fixed residual rise speed)
@@ -234,6 +264,8 @@ func _physics_process(dt: float) -> void:
 	match state:
 		"attack": anim = "Attack"
 		"bolt": anim = "Attack"
+		"crouch": anim = "Crouch"
+		"backdash": anim = "Roll"
 		"heavy": anim = "Attack2" if spr.sprite_frames.has_animation("Attack2") else "Attack"
 		"roll": anim = "Roll"
 		"hit": anim = "Hit"
@@ -287,5 +319,8 @@ func add_xp(n: int) -> void:
 		def += 1
 		hp = minf(maxhp, hp + 20)
 		mp = maxmp
+		if level >= 3 and not has_double:
+			has_double = true
+			get_parent().hud.show_msg("RELIC: Echo Leap - jump again in the air", 3.0)
 		get_parent().on_level_up(level)
 	emit_signal("changed")

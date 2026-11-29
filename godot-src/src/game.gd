@@ -100,7 +100,7 @@ const SAVE_PATH := "user://crimson_save.json"
 func save_game() -> void:
 	var data := {
 		"hp": hero.hp, "maxhp": hero.maxhp, "gold": hero.gold, "potions": hero.potions,
-		"xp": hero.xp, "atk": hero.atk, "fps": Engine.max_fps, "level": hero.level,
+		"xp": hero.xp, "atk": hero.atk, "fps": Engine.max_fps, "level": hero.level, "double": hero.has_double,
 		"mp": hero.mp, "maxmp": hero.maxmp, "hearts": hero.hearts, "def": hero.def, "maxstam": hero.maxstam, "zone": zone_id if zone_id is int else return_zone,
 		"x": hero.position.x, "surv": surv, "chests": opened_chests, "attuned": attuned,
 	}
@@ -124,6 +124,7 @@ func load_game() -> bool:
 	hero.potions = int(data.get("potions", 3))
 	hero.xp = int(data.get("xp", 0))
 	hero.level = int(data.get("level", 1))
+	hero.has_double = bool(data.get("double", false))
 	hero.mp = float(data.get("mp", 50))
 	hero.maxmp = float(data.get("maxmp", 50))
 	hero.hearts = int(data.get("hearts", 10))

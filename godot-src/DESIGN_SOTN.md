@@ -35,10 +35,10 @@ Status: D = coded in Godot (NOT all live-verified), P = partial, T = not started
 - [D] Variable-height jump
 - [D] Coyote time + jump buffer (modern add)
 - [D] Facing follows input, attacks use stored facing
-- [T] Backdash (quick retreat step)
-- [T] Crouch / duck
+- [D] Backdash (quick retreat step)
+- [D] Crouch / duck
 - [T] Crouch attack
-- [T] Jump attack / aerial strike
+- [D] Jump attack / aerial strike
 - [T] Downward stab / plunge
 - [T] Slide / low dash
 - [D] Roll with i-frames + cooldown
@@ -124,7 +124,7 @@ Status: D = coded in Godot (NOT all live-verified), P = partial, T = not started
 - [T] Shop stock progression
 
 ### G. Relics and abilities
-- [T] Double jump ability
+- [D] Double jump ability (Echo Leap, granted at level 3)
 - [T] Dash/speed-dash ability
 - [T] Bat form (flight)
 - [T] Mist form (pass grates)
