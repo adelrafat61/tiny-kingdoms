@@ -637,7 +637,6 @@ function groundY(x){const T=STAGE.terra;if(!T)return FLOOR;
 function flattenTerra(){ // keep interactions on level ground: flatten around doors, chests, ladders, walls, Ghurab, boss homes
  if(!STAGE.terra||STAGE._flat)return;STAGE._flat=true;const pts=[ghurab.x];
  for(const d of (STAGE.doors||[]))pts.push(d.x);
- for(const c of (STAGE.chests||[]))if(!c.y)pts.push(c.x);
  for(const l of (STAGE.ladders||[]))pts.push(l.x);
  for(const wl of (STAGE.walls||[]))pts.push(wl.x);
  for(const [k,x] of STAGE.layout){if(ETYPES[k]&&ETYPES[k].boss)pts.push(x);}
@@ -946,7 +945,6 @@ function addElevation(){
   const prot=[[0,240],[Z.w-280,Z.w]];
   const add=(x,r)=>prot.push([x-r,x+r]);
   (Z.doors||[]).forEach(d=>add(d.x,170));
-  (Z.chests||[]).forEach(c=>{if(!c.y)add(c.x,150);});
   (Z.ladders||[]).forEach(l=>add(l.x,180));
   (Z.walls||[]).forEach(w=>add(w.x,170));
   (Z.ways||[]).forEach(w=>add(w.x,170));
@@ -955,8 +953,6 @@ function addElevation(){
   (Z.relics||[]).forEach(r=>add(r.x,160));
   (Z.links||[]).forEach(l=>add(l.x,160));
   (Z.bdoors||[]).forEach(b=>add(b.x,170));
-  (Z.urns||[]).forEach(u=>add(u[0],80));
-  (Z.ores||[]).forEach(o=>add(o[0],80));
   (Z.layout||[]).forEach(([k,x])=>{if(ETYPES[k]&&ETYPES[k].boss)add(x,340);});
   (Z.plats||[]).forEach(p=>add(p.x,(p.w||64)/2+70));
   (Z.terra.pits||[]).forEach(p=>prot.push([p.x0-130,p.x1+130]));
@@ -968,19 +964,19 @@ function addElevation(){
   Z.terra.segs=Z.terra.segs.filter(s=>s.dflt);
   let fi=0;
   for(const fr of free){
-   const a=fr[0],b=fr[1],wdt=b-a;if(wdt<430)continue;
+   const a=fr[0],b=fr[1],wdt=b-a;if(wdt<340)continue;
    const kind=(zi*2+fi)%3;fi++;
    const cx=(a+b)/2;
-   if(kind===0){ // raised plateau with a loot urn on top
+   if(kind===0){ // raised plateau, loot urn on top
      const rise=70+((zi*37+fi*53)%50);
-     Z.terra.segs.push({x0:a+50,x1:b-50,y:FLOOR-rise});
+     Z.terra.segs.push({x0:a+30,x1:b-30,y:FLOOR-rise});
      Z.urns.push([Math.round(cx),fi%2?'gold':'potion']);
    }else if(kind===1){ // sunken basin, ladder out, chest below
      const depth=80+((zi*29+fi*41)%30);
      const y=FLOOR+depth;
-     Z.terra.segs.push({x0:a+50,x1:b-50,y});
+     Z.terra.segs.push({x0:a+30,x1:b-30,y});
      Z.ladders.push({x:b-70,y0:y,y1:FLOOR-4});
-     Z.chests.push({x:Math.round(a+120),open:0,loot:['p_heal','a_leather','gold_big'][fi%3]});
+     Z.chests.push({x:Math.round(a+110),open:0,loot:['p_heal','a_leather','gold_big'][fi%3]});
    }else{ // high ledge, plat chain up, chest on top (soft double-jump gate)
      const hgt=185+((zi*31+fi*47)%45);
      Z.plats.push({x:cx-140,y:FLOOR-95,w:90});
@@ -993,7 +989,7 @@ function addElevation(){
 }
 initStructures();placeExtras();
 addElevation();
-ZONES[0].terra.pits.forEach(p=>{if(Math.abs(p.x0-2500)<80)p.drop='z0_crypt';});
+ZONES[0].terra.pits.forEach(p=>{if(Math.abs(p.x0-5200)<80)p.drop='z0_crypt';});
 ZONES[1].terra.pits.forEach(p=>{if(Math.abs(p.x0-6100)<80)p.drop='z1_chapel';});
 ZONES[2].terra.pits.forEach(p=>{if(Math.abs(p.x0-6100)<80)p.drop='z2_vault';});
 ZONES[10].layout.push(['wolf',1100],['wolf',6300]);ZONES[10].layout.sort((p,q)=>p[1]-q[1]);
