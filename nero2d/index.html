@@ -2267,6 +2267,7 @@ function render(){
  // HUD
  gPanel(8,6,238,62);
  gBar(64,14,164,12,hero.hp/hero.maxhp,'#ff7a66','#8e1414');
+ if(hero.hp>0&&hero.hp<hero.maxhp*.3){const pu=.5+.5*Math.sin(tick*.2);ui.save();ui.globalAlpha=.10+.12*pu;const vg=ui.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.85);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'#c01020');ui.fillStyle=vg;ui.fillRect(0,0,W,H);ui.restore();}
  ui.fillStyle=BONE;ui.font='11px "Grenze Gotisch",monospace';ui.textAlign='center';
  ui.fillText(Math.max(0,Math.ceil(hero.hp))+' / '+hero.maxhp,146,24);
  gBar(64,31,164,6,hero.stam/hero.maxstam,hero.stam<20?'#e8c85a':'#b8d468',hero.stam<20?'#8a6a1a':'#5e7a1e');
