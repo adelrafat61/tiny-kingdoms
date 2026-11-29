@@ -1184,13 +1184,13 @@ function drawMini(){if(panel||mapOpen||mode!=='game')return;
  for(const n of N){x0=Math.min(x0,n.cx);x1=Math.max(x1,n.cx);y0=Math.min(y0,n.cy);y1=Math.max(y1,n.cy);}
  const sx=(mw-22)/(x1-x0),sy=(mh-22)/(y1-y0),sc=Math.min(sx,sy);
  const px=v=>mx+11+(v-x0)*sc,py=v=>my+11+(v-y0)*sc;
- ui.strokeStyle='rgba(90,74,120,.7)';ui.lineWidth=1;
+ ui.strokeStyle='rgba(170,150,220,.85)';ui.lineWidth=1.5;
  for(let i=1;i<MAIN;i++){ui.beginPath();ui.moveTo(px(N[i-1].cx),py(N[i-1].cy));ui.lineTo(px(N[i].cx),py(N[i].cy));ui.stroke();}
  for(let i=MAIN;i<ZONES.length;i++){ui.beginPath();ui.moveTo(px(N[ZONES[i].parent].cx),py(N[ZONES[i].parent].cy));ui.lineTo(px(N[i].cx),py(N[i].cy));ui.stroke();}
  for(const n of N){const cur=n.zi===zone,seen=S.seen[n.zi]||n.zi<zone;
   if(!seen&&!cur)continue;
-  ui.fillStyle=cur?'#ffd54f':seen?'#3c7a4c':'#241d38';
-  ui.fillRect(px(n.cx)-3,py(n.cy)-2.5,6,5);}
+  ui.fillStyle=cur?'#ffd54f':seen?'#6cc98a':'#241d38';
+  ui.fillRect(px(n.cx)-4,py(n.cy)-3.5,8,7);}
  const cn=N[zone],pu=.5+.5*Math.sin(tick*.1);
  ui.strokeStyle='rgba(255,84,84,'+(.5+.5*pu).toFixed(2)+')';ui.lineWidth=1.5;
  ui.strokeRect(px(cn.cx)-5,py(cn.cy)-4.5,10,9);}
@@ -2069,7 +2069,7 @@ function render(){
   {const _ps=IMG.plat_slab;if(_ps&&_ps.complete&&_ps.naturalWidth){const _pw=Math.max(p2.w+16,80);ui.drawImage(_ps,0,0,389,60,Math.round(px-_pw/2),Math.round(p2.y-6),Math.round(_pw),26);}else{ui.fillStyle='#2c2440';ui.fillRect(px-p2.w/2,p2.y,p2.w,14);ui.fillStyle='#4a3f66';ui.fillRect(px-p2.w/2,p2.y,p2.w,4);}}}
  // ladders
  for(const ld of (STAGE.ladders||[])){const lx=ld.x-cam;
-  ui.fillStyle='#5a4426';ui.fillRect(lx-14,ld.y1,6,ld.y0-ld.y1);ui.fillRect(lx+8,ld.y1,6,ld.y0-ld.y1);
+  ui.fillStyle='#5a4426';ui.fillRect(lx-14,ld.y1-12,6,ld.y0-ld.y1+12);ui.fillRect(lx+8,ld.y1-12,6,ld.y0-ld.y1+12);
   ui.fillStyle='#7a5c34';for(let ry=ld.y1+8;ry<ld.y0-4;ry+=18)ui.fillRect(lx-14,ry,28,4);}
  // standing torches (animated flames, every ~1300px)
  for(let tx0=700+Math.floor((cam-700)/1300)*1300;tx0<cam+W+60;tx0+=1300){if(tx0<0||tx0>STAGE.w-80)continue;const tg=groundY(tx0),tf=tg===Infinity?FLOOR:tg,tsx=tx0-cam;
@@ -2240,7 +2240,7 @@ function render(){
    ui.globalAlpha=0.9;ui.drawImage(_im,Math.round(bx-_wc),H-Math.round(_g[2]*_sc*0.55),Math.round(_g[1]*_sc),Math.round(_g[2]*_sc));ui.globalAlpha=1;}}
  // vignette + mood grade
  {const vg2=ui.createRadialGradient(W/2,H/2,H*.42,W/2,H/2,H*.95);
-  vg2.addColorStop(0,'rgba(0,0,0,0)');vg2.addColorStop(1,'rgba(4,2,12,.52)');
+  vg2.addColorStop(0,'rgba(0,0,0,0)');vg2.addColorStop(1,'rgba(4,2,12,.38)');
   ui.fillStyle=vg2;ui.fillRect(0,0,W,H);}
  // HUD
  gPanel(8,6,238,56);
