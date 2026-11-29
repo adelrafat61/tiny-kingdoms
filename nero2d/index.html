@@ -475,18 +475,18 @@ Object.assign(SHEETS,{
  wicon_lance:{src:'assets/wicon_lance.png'},
 });
 // ---------- audio: CC0 music loop + synthesized sfx ----------
-const BGM_FILES={bgm:'assets/bgm_castle.ogg',bgm2:'assets/bgm_darkplace.ogg',bgmBoss:'assets/bgm_boss.ogg',bgm3:'assets/bgm_shrine.ogg',bgm4:'assets/bgm_waltz.ogg',bgmGrotto:'assets/bgm_grotto.ogg',bgmCath:'assets/bgm_cathedral.ogg',bgmAmb5:'assets/bgm_amb5.ogg',bgmAmb3:'assets/bgm_amb3.ogg',bgmAmb8:'assets/bgm_amb8.ogg',bgmAmb6:'assets/bgm_amb6.ogg',bgmNight1:'assets/bgm_night1.ogg',bgmNight2:'assets/bgm_night2.ogg',bgmNight3:'assets/bgm_night3.ogg'};
+const BGM_FILES={bgmMenu:'assets/bgm_menu.ogg',bgmLight1:'assets/bgm_light1.ogg',bgmAmb2:'assets/bgm_amb2.ogg',bgm:'assets/bgm_castle.ogg',bgm2:'assets/bgm_darkplace.ogg',bgmBoss:'assets/bgm_boss.ogg',bgm3:'assets/bgm_shrine.ogg',bgm4:'assets/bgm_waltz.ogg',bgmGrotto:'assets/bgm_grotto.ogg',bgmCath:'assets/bgm_cathedral.ogg',bgmAmb5:'assets/bgm_amb5.ogg',bgmAmb3:'assets/bgm_amb3.ogg',bgmAmb8:'assets/bgm_amb8.ogg',bgmAmb6:'assets/bgm_amb6.ogg',bgmNight1:'assets/bgm_night1.ogg',bgmNight2:'assets/bgm_night2.ogg',bgmNight3:'assets/bgm_night3.ogg'};
 let MUTED=false;try{MUTED=localStorage.getItem('ce_mute')==='1';}catch(e){}
 let musicG=null,sfxG=null;const KBUF={};
 function setMute(m){MUTED=m;try{localStorage.setItem('ce_mute',m?'1':'0');}catch(e){}if(musicG)musicG.gain.value=m?0:1;if(sfxG)sfxG.gain.value=m?0:1;}
-const KSFX={hit:[['knifeSlice',.45],['knifeSlice2',.45]],coin:[['handleCoins',.5]],buy:[['handleCoins2',.5]],chest:[['metalLatch',.6],['creak1',.35]],whoosh:[['doorOpen_1',.5]],dash:[['cloth3',.5]],smash:[['metalPot2',.5]],place:[['dropLeather',.5]],relic:[['bookOpen',.5]],craft:[['drawKnife1',.45]]};
+const KSFX={hit:[['knifeSlice',.45],['knifeSlice2',.45],['hit1',.5],['hit2',.5],['hit3',.45]],swing:[['swing1',.5],['swing2',.45],['whoosh1',.4],['whoosh2',.4]],whack:[['whack1',.5],['whack2',.45]],coin:[['handleCoins',.5],['coin1',.5],['coin2',.5]],buy:[['handleCoins2',.5],['coin2',.5]],chest:[['metalLatch',.6],['creak1',.35],['gem',.5]],whoosh:[['doorOpen_1',.5],['gate',.55]],dash:[['cloth3',.5],['whoosh2',.35]],smash:[['metalPot2',.5],['hit3',.5]],place:[['dropLeather',.5]],relic:[['bookOpen',.5],['chime',.5]],craft:[['drawKnife1',.45]],steps:[['step1',.28],['step2',.28],['step3',.28],['step4',.28]],hurt:[['hurt1',.5],['hurt2',.5]],jump:[['whoosh1',.3]],level:[['level',.55]],die:[['defeat',.55]],drink:[['drink',.5]],equip:[['equip',.5]],heart:[['heart',.5]],gem:[['gem',.5]],lock:[['lock',.5]]};
 Object.assign(KSFX,{aggro:[['mGrowl1',.30],['mGrowl2',.30]],edie:[['mGrunt',.38],['mThud',.38]],roar:[['mRoar',.5]],fire:[['mFire',.42]]});
-function kplay(n,v){if(!AC||MUTED)return;const go=b=>{const s=AC.createBufferSource();s.buffer=b;const g=AC.createGain();g.gain.value=v;s.connect(g);g.connect(sfxG);s.start();};
+function kplay(n,v){if(!AC||MUTED)return;const go=b=>{const s=AC.createBufferSource();s.buffer=b;s.playbackRate.value=.94+Math.random()*.12;const g=AC.createGain();g.gain.value=v;s.connect(g);g.connect(sfxG);s.start();};
  if(KBUF[n]){if(KBUF[n]!==1)go(KBUF[n]);return;}KBUF[n]=1;
  fetch((typeof AUDIODATA!=='undefined'&&AUDIODATA['sfx_'+n])||('assets/sfx_'+n+'.ogg')).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(b=>{KBUF[n]=b;go(b);}).catch(()=>{KBUF[n]=1;});}
 let AC=null,bgmNode=null,bgmCur=null;
-const ZMUS={0:'bgm',1:'bgm',2:'bgmAmb5',3:'bgm2',4:'bgmCath',5:'bgmAmb3',6:'bgmNight2',7:'bgmAmb8',8:'bgm4',9:'bgmNight3',10:'bgmGrotto',11:'bgmAmb6',12:'bgmNight1',13:'bgmCath',14:'bgmGrotto'};
-function trackFor(){const b=enemies.find(e=>ETYPES[e.kind]&&ETYPES[e.kind].boss&&e.hp>0&&e.state!=='patrol'&&e.state!=='return');
+const ZMUS={0:'bgmLight1',1:'bgmAmb2',2:'bgmAmb5',3:'bgm2',4:'bgmCath',5:'bgmAmb3',6:'bgmNight2',7:'bgmAmb8',8:'bgm4',9:'bgmNight3',10:'bgmGrotto',11:'bgmAmb6',12:'bgmNight1',13:'bgmCath',14:'bgmGrotto'};
+function trackFor(){if(mode==='select'||mode==='title'||mode==='intro')return 'bgmMenu';const b=enemies.find(e=>ETYPES[e.kind]&&ETYPES[e.kind].boss&&e.hp>0&&e.state!=='patrol'&&e.state!=='return');
  if(b)return 'bgmBoss';if(!inSub&&ZMUS[zone])return ZMUS[zone];if(!inSub&&zone>=3)return 'bgm2';return 'bgm';}
 function playBGM(key){if(!AC||bgmCur===key)return;bgmCur=key;
  const src=(typeof AUDIODATA!=='undefined'&&AUDIODATA[key])?AUDIODATA[key]:BGM_FILES[key];
@@ -498,7 +498,7 @@ function playBGM(key){if(!AC||bgmCur===key)return;bgmCur=key;
 function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
  musicG=AC.createGain();musicG.connect(AC.destination);sfxG=AC.createGain();sfxG.connect(AC.destination);musicG.gain.value=sfxG.gain.value=MUTED?0:1;
  playBGM(trackFor());}
-function sfx(k){if(!AC||MUTED)return;const t=AC.currentTime;if(KSFX[k]){const c=KSFX[k][Math.random()*KSFX[k].length|0];kplay(c[0],c[1]);}
+function sfx(k){if(!AC||MUTED)return;const t=AC.currentTime;if(KSFX[k]){const c=KSFX[k][Math.random()*KSFX[k].length|0];kplay(c[0],c[1]);return;}
  function tone(f0,f1,d,ty,v){const o=AC.createOscillator(),g=AC.createGain();o.type=ty||'square';
   o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+d);
   g.gain.setValueAtTime(v||.1,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
@@ -1323,7 +1323,7 @@ function update(){
   if(PT&&!ptPrev){
    if(S.potions<=0){msg='NO BLOOD POTIONS';msgT=70;}
    else if(hero.hp>=hero.maxhp){msg='HP ALREADY FULL';msgT=60;}
-   else if(hero.potionCd<=0&&hero.drinkT<=0){S.potions--;hero.potionCd=60;hero.drinkT=42;setAnim(hero,'Drink');save();}}
+   else if(hero.potionCd<=0&&hero.drinkT<=0){S.potions--;hero.potionCd=60;hero.drinkT=42;sfx('drink');setAnim(hero,'Drink');save();}}
   ptPrev=PT;
   if(hero.potionCd>0)hero.potionCd--;
   // stamina (Souls): regen when idle, drains on block-hold
@@ -1760,7 +1760,7 @@ function drawDlg(){
  ui.fillStyle='#e8ddc8';ui.font='19px "Grenze Gotisch",serif';ui.textAlign='center';
  const t=GH[dlgI].slice(0,Math.floor(dlgChar));wrapText(t,bx+bw/2,by+62,bw-44,26);
  if(tick%70<44){ui.fillStyle='#ffd54f';ui.textAlign='right';ui.font='15px monospace';ui.fillText('\u25BC',bx+bw-16,by+bh-12);}}
-function stepDust(){if(hero&&hero.onGround&&Math.abs(hero.vx)>2&&tick%9===0)burst(hero.x-hero.face*10,hero.y-2,2,'#7a6f66',.9,.4,.03,1.6);}
+function stepDust(){if(hero&&hero.onGround&&Math.abs(hero.vx)>2){if(tick%9===0)burst(hero.x-hero.face*10,hero.y-2,2,'#7a6f66',.9,.4,.03,1.6);if(tick%20===0)sfx('steps');}}
 function drawBranchDecor(){
  if(inSub)return;
  if(!STAGE.branch){ // main line: floor candles and hanging chains
