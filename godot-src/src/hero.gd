@@ -12,6 +12,7 @@ var maxstam := 100.0
 var stam := 100.0
 var gold := 0
 var potions := 3
+var atk := 25.0
 var face := 1
 var dead := false
 var xp := 0
@@ -49,7 +50,7 @@ func _physics_process(dt: float) -> void:
 		atk_t -= dt
 		if not atk_did_hit and atk_t < 0.28:
 			atk_did_hit = true
-			get_parent().hero_strike(global_position, face, 25.0)
+			get_parent().hero_strike(global_position, face, atk)
 		if atk_t <= 0: state = "idle"
 	elif state == "drink":
 		drink_t -= dt

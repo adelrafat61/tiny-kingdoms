@@ -19,10 +19,58 @@ var blood_parts: Array[Polygon2D] = []
 var surv := {"hunger": 100.0, "thirst": 100.0, "blood": 100.0}
 var opened_chests := {}
 var waystones := []
+var near_waystone := false
 var attuned := {}
 var breakables := []
 var title_open := true
 var _c_held := false
+var overlay := ""  # "", "map", "gear", "shop"
+var _key_latch := {}
+const SHOP_ITEMS := [["blood potion - 30g", 30], ["vitality +20 max HP - 120g", 120], ["sharpen fangs +5 atk - 150g", 150]]
+
+func _pressed(kc: int) -> bool:
+	var now := Input.is_key_pressed(kc)
+	var was: bool = _key_latch.get(kc, false)
+	_key_latch[kc] = now
+	return now and not was
+
+func open_overlay(kind: String) -> void:
+	overlay = kind
+	if kind == "map":
+		var lines := ["CASTLE MAP", ""]
+		for i in ZoneData.ZONES.size():
+			var mark: String = ">> " if (zone_id is int and zone_id == i) else "   "
+			var att: String = "  *" if attuned.get(str(i) + ":280.0", false) or attuned.get(str(i) + ":" + str(ZoneData.ZONES[i].w * 0.5), false) else ""
+			lines.append(mark + ZoneData.ZONES[i].name + att)
+		if zone_id is String: lines.append("   >> (the depths below)")
+		lines.append("")
+		lines.append("M / ESC - close     * waystone attuned")
+		hud.show_overlay("map", "\n".join(lines))
+	elif kind == "gear":
+		hud.show_overlay("gear", "GEAR\n\nlevel %d   xp %d\nHP %d/%d    stamina %d/%d\nfang atk %d    gold %d\npotions %d\nchests opened %d\n\nG / ESC - close" % [1 + int(hero.xp / 100), hero.xp, int(hero.hp), int(hero.maxhp), int(hero.stam), int(hero.maxstam), int(hero.atk), hero.gold, hero.potions, opened_chests.size()])
+	elif kind == "shop":
+		var items := []
+		for i2 in SHOP_ITEMS.size(): items.append("%d. %s" % [i2 + 1, SHOP_ITEMS[i2][0]])
+		hud.show_overlay("shop", "WAYSTONE SHOP\n\ngold: %d\n\n%s\n\npress 1-3 to buy, ESC to leave" % [hero.gold, "\n".join(items)])
+
+func close_overlay() -> void:
+	overlay = ""
+	hud.hide_overlay()
+
+func buy(i: int) -> void:
+	var price: int = SHOP_ITEMS[i][1]
+	if hero.gold < price:
+		hud.show_msg("not enough gold")
+		return
+	hero.gold -= price
+	match i:
+		0: hero.potions += 1
+		1: hero.maxhp += 20; hero.hp = min(hero.maxhp, hero.hp + 20)
+		2: hero.atk += 5
+	play_sfx("coin")
+	save_game()
+	hud.show_msg("purchased: " + SHOP_ITEMS[i][0])
+	open_overlay("shop")  # refresh gold display
 var title_layer: CanvasLayer
 var credits_panel: Panel
 var surv_t := 0.0
@@ -31,7 +79,7 @@ const SAVE_PATH := "user://crimson_save.json"
 func save_game() -> void:
 	var data := {
 		"hp": hero.hp, "maxhp": hero.maxhp, "gold": hero.gold, "potions": hero.potions,
-		"xp": hero.xp, "zone": zone_id if zone_id is int else return_zone,
+		"xp": hero.xp, "atk": hero.atk, "zone": zone_id if zone_id is int else return_zone,
 		"x": hero.position.x, "surv": surv, "chests": opened_chests, "attuned": attuned,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -48,6 +96,7 @@ func load_game() -> bool:
 	var zi: int = int(data.get("zone", 0))
 	load_zone(zi, Vector2(float(data.get("x", 200)), 200))
 	hero.hp = float(data.get("hp", 100))
+	hero.atk = float(data.get("atk", 25.0))
 	hero.maxhp = float(data.get("maxhp", 100))
 	hero.gold = int(data.get("gold", 0))
 	hero.potions = int(data.get("potions", 3))
@@ -344,6 +393,17 @@ func _process(dt: float) -> void:
 		else:
 			_c_held = false
 		return
+	if overlay != "":
+		if _pressed(KEY_ESCAPE) or (overlay == "map" and _pressed(KEY_M)) or (overlay == "gear" and _pressed(KEY_G)):
+			close_overlay()
+		elif overlay == "shop":
+			if _pressed(KEY_1): buy(0)
+			elif _pressed(KEY_2): buy(1)
+			elif _pressed(KEY_3): buy(2)
+		return
+	if _pressed(KEY_M): open_overlay("map")
+	elif _pressed(KEY_G): open_overlay("gear")
+	elif near_waystone and _pressed(KEY_S): open_overlay("shop")
 	if dead_t > 0:
 		dead_t -= dt
 		if dead_t <= 0:
@@ -378,10 +438,10 @@ func _process(dt: float) -> void:
 	var near := false
 	for d in doors:
 		if absf(hero.position.x - d.x) < 90: near = true
-	var near_way := false
+	near_waystone = false
 	for w in waystones:
-		if absf(hero.position.x - w.x) < 80: near_way = true
-	if near_way and Input.is_action_just_pressed("interact"):
+		if absf(hero.position.x - w.x) < 80: near_waystone = true
+	if near_waystone and Input.is_action_just_pressed("interact"):
 		var key := str(zone_id) + ":" + str(waystones[0].x)
 		for w in waystones:
 			if absf(hero.position.x - w.x) < 80:
@@ -391,7 +451,7 @@ func _process(dt: float) -> void:
 		hud.show_msg("waystone attuned - DOWN to rest")
 		play_sfx("heart")
 		save_game()
-	if near_way and Input.is_action_just_pressed("ui_down"):
+	if near_waystone and Input.is_action_just_pressed("ui_down"):
 		hero.hp = hero.maxhp
 		hero.stam = hero.maxstam
 		hero.potions = 3
@@ -402,7 +462,7 @@ func _process(dt: float) -> void:
 		load_zone(zone_id, hero.position)  # world resets, enemies respawn
 		save_game()
 		return
-	hud.set_prompt("E / UP: ENTER" if near else ("E: ATTUNE  DOWN: REST" if near_way else ""))
+	hud.set_prompt("E / UP: ENTER" if near else ("E: ATTUNE  DOWN: REST  S: SHOP" if near_waystone else ""))
 
 	# survival drain (hunger/thirst/blood)
 	surv_t += dt

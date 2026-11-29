@@ -65,6 +65,8 @@ func _ready() -> void:
 	prompt.add_theme_font_size_override("font_size", 20)
 	prompt.add_theme_color_override("font_color", Color(1, 0.95, 0.8))
 	add_child(prompt)
+	if DisplayServer.is_touchscreen_available():
+		_make_touch()
 
 func _mini_bar(parent: Control, x: float, col: Color) -> ColorRect:
 	var bg := ColorRect.new()
@@ -115,6 +117,55 @@ func show_msg(t: String, dur := 2.2) -> void:
 	msg_label.text = t
 	msg_t = dur
 
+var overlay_panel: Panel
+var overlay_text: Label
+
+func show_overlay(kind: String, text: String) -> void:
+	if overlay_panel == null:
+		overlay_panel = Panel.new()
+		overlay_panel.position = Vector2(340, 90)
+		overlay_panel.size = Vector2(600, 540)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.03, 0.02, 0.05, 0.95)
+		sb.border_color = Color(0.85, 0.62, 0.25)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(3)
+		overlay_panel.add_theme_stylebox_override("panel", sb)
+		overlay_text = Label.new()
+		overlay_text.position = Vector2(28, 22)
+		overlay_text.size = Vector2(544, 496)
+		overlay_text.autowrap_mode = TextServer.AUTOWRAP_WORD
+		overlay_text.add_theme_font_size_override("font_size", 17)
+		overlay_text.add_theme_color_override("font_color", Color(0.88, 0.82, 0.68))
+		overlay_panel.add_child(overlay_text)
+		add_child(overlay_panel)
+	overlay_text.text = text
+	overlay_panel.visible = true
+
+func hide_overlay() -> void:
+	if overlay_panel: overlay_panel.visible = false
+
 func set_prompt(t: String) -> void:
 	prompt.text = t
 	prompt.visible = t != ""
+
+
+func _touch_btn(txt: String, pos: Vector2, action: String) -> void:
+	var b := Button.new()
+	b.text = txt
+	b.position = pos
+	b.size = Vector2(96, 96)
+	b.modulate = Color(1, 1, 1, 0.45)
+	b.add_theme_font_size_override("font_size", 30)
+	b.button_down.connect(func(): Input.action_press(action))
+	b.button_up.connect(func(): Input.action_release(action))
+	add_child(b)
+
+func _make_touch() -> void:
+	_touch_btn("<", Vector2(40, 580), "move_left")
+	_touch_btn(">", Vector2(160, 580), "move_right")
+	_touch_btn("^", Vector2(100, 470), "jump")
+	_touch_btn("X", Vector2(1140, 580), "attack")
+	_touch_btn("O", Vector2(1030, 580), "roll")
+	_touch_btn("E", Vector2(1140, 470), "interact")
+	_touch_btn("Q", Vector2(1030, 470), "drink")
