@@ -1379,7 +1379,7 @@ function update(){
   if(adv&&!advPrev)introI++;advPrev=!!adv;if(introI>=INTRO.length)introI=-1;return;}
 
  updateVillage();
- if(npcDlg){updateParts();updateNpcDlg();return;}
+ if(npcDlg){updateParts();updateNpcDlg(_tap);return;}
  if(dlgI>=0){updateParts();const adv=_tap||keys['z']||keys['j']||keys[' ']||keys['arrowup']||touchA||touchU;
   if(adv&&!advPrev){if(dlgChar<GH[dlgI].length)dlgChar=GH[dlgI].length;else{dlgI++;dlgChar=0;}}
   advPrev=!!adv;if(dlgI<GH.length)dlgChar=Math.min(GH[dlgI].length,dlgChar+.8);
@@ -1925,7 +1925,7 @@ function talkNpc(n){
    else lines=[n.rem+' ('+got+'/'+n.need+')'];}
   else lines=[n.after];}
  npcDlg={n:n.name,lines,i:0,ch:0,end:onEnd};}
-function updateNpcDlg(){
+function updateNpcDlg(_tap){
  const adv=_tap||keys['z']||keys['j']||keys[' ']||keys['arrowup']||touchA||touchU;
  const L=npcDlg.lines[npcDlg.i]||'';
  if(adv&&!advPrev){if(npcDlg.ch<L.length)npcDlg.ch=L.length;else{npcDlg.i++;npcDlg.ch=0;}}
@@ -2553,7 +2553,7 @@ function render(){
 let _acc=0,_lastT=0;
 function loop(t){if(typeof t!=='number')t=performance.now();if(!_lastT)_lastT=t;let ft=Math.min((t-_lastT)/1000,.1);_lastT=t;_acc+=ft;
  const STEP=1/(S.fps===90?90:60);let _n=0;
- while(_acc>=STEP&&_n<4){_snap();update();_acc-=STEP;_n++;}
+ while(_acc>=STEP&&_n<4){_snap();try{update();}catch(err){window._lastErr=String(err&&err.stack||err);}_acc-=STEP;_n++;}
  if(_n===4)_acc=0;
  const _a=Math.max(0,Math.min(1,_acc/STEP));_lerpIn(_a);try{render();}finally{_lerpOut();}requestAnimationFrame(loop);}
 let _pv=null,_sv=null;
