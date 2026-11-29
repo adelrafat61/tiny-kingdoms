@@ -9,7 +9,7 @@ func _draw() -> void:
 	if game == null: return
 	var font := ThemeDB.fallback_font
 	var zs := ZoneData.ZONES
-	var row_h := minf(40.0, 520.0 / maxf(zs.size(), 1))
+	var row_h := minf(40.0, 400.0 / maxf(zs.size(), 1))
 	draw_string(font, Vector2(0, 14), "CASTLE MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.85, 0.62, 0.25))
 	var total_cells := 0
 	var seen_cells := 0
