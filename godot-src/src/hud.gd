@@ -80,6 +80,18 @@ func _ready() -> void:
 	if DisplayServer.is_touchscreen_available():
 		_make_touch()
 
+	var sp := [["BOLT (U)", "special"], ["SLASH (I)", "heavy"]]
+	for i in sp.size():
+		var sb2 := Button.new()
+		sb2.text = sp[i][0]
+		sb2.position = Vector2(1050 + i * 114, 40)
+		sb2.size = Vector2(108, 26)
+		sb2.modulate = Color(1, 1, 1, 0.75)
+		sb2.add_theme_font_size_override("font_size", 13)
+		var act: String = sp[i][1]
+		sb2.pressed.connect(func(): _tap_action(act))
+		add_child(sb2)
+
 	var names := [["MAP", "map"], ["GEAR", "gear"], ["SHOP", "shop"], ["60 FPS", "fps"]]
 	for i in names.size():
 		var b := Button.new()
@@ -92,6 +104,11 @@ func _ready() -> void:
 		b.pressed.connect(func(): game.ui_button(kind))
 		add_child(b)
 		if kind == "fps": game.fps_button = b
+
+func _tap_action(action: String) -> void:
+	Input.action_press(action)
+	await get_tree().create_timer(0.08).timeout
+	Input.action_release(action)
 
 func _mini_bar(parent: Control, x: float, col: Color) -> ColorRect:
 	var bg := ColorRect.new()
