@@ -179,7 +179,7 @@ Status: D = coded in Godot (NOT all live-verified), P = partial, T = not started
 - [D] Level, hearts, gold readout
 - [T] Subweapon icon + heart count
 - [P] Boss HP bar
-- [T] Damage flash / low-HP warning
+- [D] Damage flash / low-HP warning (Godot pulse; JS pending)
 - [P] Minimap
 - [D] Zone name banner
 - [D] Interact prompts

@@ -149,6 +149,11 @@ func _add_bar(parent: Control, pos: Vector2, col: Color, kind: String) -> void:
 func _process(dt: float) -> void:
 	if hero == null: return
 	hp_bar.size.x = 196 * clamp(hero.hp / hero.maxhp, 0, 1)
+	if hero.hp < hero.maxhp * 0.3 and not hero.dead:
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
+		hp_bar.color = Color(0.85 + 0.15 * pulse, 0.12, 0.12 + 0.1 * pulse)
+	else:
+		hp_bar.color = Color(0.62, 0.1, 0.12)
 	mp_bar.size.x = 196 * clamp(hero.mp / hero.maxmp, 0, 1)
 	st_bar.size.x = 196 * clamp(hero.stam / hero.maxstam, 0, 1)
 	info.text = "LV %d   HP %d/%d   MP %d/%d" % [hero.level, int(hero.hp), int(hero.maxhp), int(hero.mp), int(hero.maxmp)]
