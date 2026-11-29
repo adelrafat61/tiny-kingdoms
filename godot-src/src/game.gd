@@ -593,7 +593,10 @@ func hero_strike(pos: Vector2, face: int, dmg: float) -> void:
 			var dx: float = n.global_position.x - pos.x
 			var dy: float = pos.y - n.global_position.y  # >0 when enemy is above the hero's feet
 			if sign(dx) == face and absf(dx) < REACH and dy < UP and dy > -DOWN:
-				n.take_hit(dmg)
+				var hit_dmg := dmg
+				if randf() < 0.08: hit_dmg *= 1.75
+				if n.face == face and not n.stats().boss: hit_dmg *= 1.25  # back attack
+				n.take_hit(hit_dmg)
 	for b in breakables:
 		if b.broken: continue
 		var bdx: float = b.x - pos.x

@@ -62,7 +62,7 @@ Status: D = coded in Godot (NOT all live-verified), P = partial, T = not started
 - [P] Damage = ATK vs DEF formula
 - [T] Elemental damage types + resists/weaks
 - [T] Status effects (poison, curse, stone, slow)
-- [T] Critical / back-attack bonus
+- [D] Critical / back-attack bonus (8% x1.75, back x1.25; both builds)
 - [P] Enemy knockback/stagger
 - [D] Damage numbers popup
 - [T] Parry / counter window
@@ -97,7 +97,7 @@ Status: D = coded in Godot (NOT all live-verified), P = partial, T = not started
 - [D] Subweapon: thrown blade (arc) (Godot throwing axe, unverified live)
 - [T] Subweapon: holy-water style burning pool
 - [T] Subweapon: boomerang style cross
-- [T] Subweapon: axe lob
+- [D] Subweapon: axe lob
 - [T] Subweapon: time-stop
 - [T] Subweapon pickup + swap
 - [P] Heart cost per subweapon
@@ -155,7 +155,7 @@ Status: D = coded in Godot (NOT all live-verified), P = partial, T = not started
 - [P] Attack telegraphs
 - [P] Arena seal during fight
 - [P] Boss health bar
-- [T] Multiple distinct boss patterns (per boss)
+- [P] Multiple distinct boss patterns (per boss) (Godot slam+volley, JS 7-move table)
 - [T] Boss intro/defeat sequence
 - [T] Boss reward (relic or max-HP)
 - [T] Recurring/rematch boss
