@@ -157,7 +157,7 @@ Status: D = coded in Godot (NOT all live-verified), P = partial, T = not started
 - [P] Boss health bar
 - [P] Multiple distinct boss patterns (per boss) (Godot slam+volley, JS 7-move table)
 - [T] Boss intro/defeat sequence
-- [T] Boss reward (relic or max-HP)
+- [D] Boss reward (relic or max-HP) (+15 HP +10 MP vessel, both builds)
 - [T] Recurring/rematch boss
 - [T] Boss-specific arenas
 

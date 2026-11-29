@@ -498,6 +498,13 @@ func die() -> void:
 	var d: Dictionary = stats()
 	game.add_gold(d.gold, global_position)
 	game.hero.add_xp(int(d.get("xp", 0)))
+	if d.boss:
+		game.hero.maxhp += 15.0
+		game.hero.maxmp += 10.0
+		game.hero.hp = game.hero.maxhp
+		game.hero.mp = game.hero.maxmp
+		game.hud.show_msg("HEART VESSEL - max HP +15, MP +10", 3.0)
+		game.save_game()
 	if randf() < 0.35:
 		game.add_hearts(1 + randi() % 2, global_position)
 	if spr.sprite_frames.has_animation("death"):
