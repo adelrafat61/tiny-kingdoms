@@ -164,15 +164,15 @@ Status: D = coded in Godot (NOT all live-verified), P = partial, T = not started
 ### J. Map and structure
 - [D] Multiple zones connected by exits
 - [D] Open traversal (no clear-area gating)
-- [T] Full castle map screen with explored rooms
-- [T] Auto-map reveal on visit
+- [D] Full castle map screen with explored rooms
+- [D] Auto-map reveal on visit
 - [T] Room-type icons (save, shop, boss, warp)
 - [P] Save rooms
 - [T] Warp rooms / fast travel
 - [P] Hidden/secret rooms and breakable walls
 - [T] Inverted/second-castle style remix
 - [T] Locked doors + keys
-- [T] Map completion %
+- [D] Map completion %
 
 ### K. HUD
 - [D] Top-left vitals (HP, MP, stamina bars)

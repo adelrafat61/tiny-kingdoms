@@ -22,6 +22,8 @@ var opened_chests := {}
 var waystones := []
 var near_waystone := false
 var attuned := {}
+var explored := {}  # zone index -> {cell: true}
+var map_view: MapView
 var breakables := []
 var title_open := true
 var _c_held := false
@@ -37,17 +39,18 @@ func _pressed(kc: int) -> bool:
 
 func open_overlay(kind: String) -> void:
 	overlay = kind
+	if map_view and kind != "map": map_view.visible = false
 	get_tree().paused = true
 	if kind == "map":
-		var lines := ["CASTLE MAP", ""]
-		for i in ZoneData.ZONES.size():
-			var mark: String = ">> " if (zone_id is int and zone_id == i) else "   "
-			var att: String = "  *" if attuned.get(str(i) + ":280.0", false) or attuned.get(str(i) + ":" + str(ZoneData.ZONES[i].w * 0.5), false) else ""
-			lines.append(mark + ZoneData.ZONES[i].name + att)
-		if zone_id is String: lines.append("   >> (the depths below)")
-		lines.append("")
-		lines.append("M / ESC - close     * waystone attuned")
-		hud.show_overlay("map", "\n".join(lines))
+		hud.show_overlay("map", "")
+		if map_view == null:
+			map_view = MapView.new()
+			map_view.game = self
+			map_view.position = Vector2(30, 24)
+			map_view.size = Vector2(560, 500)
+			hud.overlay_panel.add_child(map_view)
+		map_view.visible = true
+		map_view.queue_redraw()
 	elif kind == "gear":
 		hud.show_overlay("gear", "GEAR\n\nlevel %d   xp %d / %d\nHP %d/%d    MP %d/%d    stamina %d/%d\nfang atk %d    def %d    hearts %d\ngold %d    potions %d\nchests opened %d\n\nG / ESC - close" % [hero.level, hero.xp, Hero.xp_need(hero.level), int(hero.hp), int(hero.maxhp), int(hero.mp), int(hero.maxmp), int(hero.stam), int(hero.maxstam), int(hero.atk), int(hero.def), hero.hearts, hero.gold, hero.potions, opened_chests.size()])
 	elif kind == "shop":
@@ -102,7 +105,7 @@ func save_game() -> void:
 		"hp": hero.hp, "maxhp": hero.maxhp, "gold": hero.gold, "potions": hero.potions,
 		"xp": hero.xp, "atk": hero.atk, "fps": Engine.max_fps, "level": hero.level, "double": hero.has_double,
 		"mp": hero.mp, "maxmp": hero.maxmp, "hearts": hero.hearts, "def": hero.def, "maxstam": hero.maxstam, "zone": zone_id if zone_id is int else return_zone,
-		"x": hero.position.x, "surv": surv, "chests": opened_chests, "attuned": attuned,
+		"x": hero.position.x, "surv": surv, "chests": opened_chests, "attuned": attuned, "explored": explored,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify(data))
@@ -114,6 +117,12 @@ func load_game() -> bool:
 	if not (data is Dictionary): return false
 	opened_chests = data.get("chests", {})
 	attuned = data.get("attuned", {})
+	var ex = data.get("explored", {})
+	explored = {}
+	for k in ex.keys():
+		var d: Dictionary = {}
+		for c in ex[k].keys(): d[int(c)] = true
+		explored[int(k)] = d
 	surv = data.get("surv", surv)
 	var zi: int = int(data.get("zone", 0))
 	load_zone(zi, Vector2(float(data.get("x", 200)), 200))
@@ -468,6 +477,10 @@ func _process(dt: float) -> void:
 			elif _pressed(KEY_2): buy(1)
 			elif _pressed(KEY_3): buy(2)
 		return
+	if zone_id is int and hero:
+		var ez: Dictionary = explored.get(zone_id, {})
+		ez[int(hero.position.x / 200.0)] = true
+		explored[zone_id] = ez
 	if _pressed(KEY_M): open_overlay("map")
 	elif _pressed(KEY_G): open_overlay("gear")
 	elif near_waystone and _pressed(KEY_S): open_overlay("shop")
