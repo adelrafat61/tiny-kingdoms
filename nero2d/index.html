@@ -463,10 +463,10 @@ tv('b11_idle','tyraboss_idle','hue-rotate(40deg) saturate(1.7) brightness(1.1)')
 tv('b12_idle','demon_idle','hue-rotate(110deg) saturate(2) brightness(.75)');tv('b12_run','demon_attack','hue-rotate(110deg) saturate(2) brightness(.75)');
 tv('b13_idle','nightmare','hue-rotate(-120deg) saturate(1.6) brightness(1.25)');tv('b13_run','nightmare_run','hue-rotate(-120deg) saturate(1.6) brightness(1.25)');
 tv('b14_idle','tyraboss_idle','hue-rotate(250deg) saturate(1.5) brightness(.85)');tv('b14_run','tyraboss_atk','hue-rotate(250deg) saturate(1.5) brightness(.85)');
+SHEETS.portal_blue={src:'assets/portal_blue.png',cw:64,ch:64,n:9,fps:10};SHEETS.portal_grey={src:'assets/portal_grey.png',cw:64,ch:64,n:9,fps:10};SHEETS.portal_crimson={src:'assets/portal_crimson.png',cw:64,ch:64,n:9,fps:10};
 for(const _k in SHEETS){if(SHEETS[_k].src&&IMGDATA[SHEETS[_k].src])SHEETS[_k].src=IMGDATA[SHEETS[_k].src];}
 let loaded=0,started=false;const total=Object.keys(SHEETS).length;
 setTimeout(()=>{if(!started){loaded=total;start();}},4000);
-SHEETS.portal_blue={src:'assets/portal_blue.png',cw:64,ch:64,n:9,fps:10};SHEETS.portal_grey={src:'assets/portal_grey.png',cw:64,ch:64,n:9,fps:10};SHEETS.portal_crimson={src:'assets/portal_crimson.png',cw:64,ch:64,n:9,fps:10};
 for(const k in SHEETS){const im=new Image();im.onload=()=>{const sh=SHEETS[k];if(sh.tint){const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const cx=cv.getContext('2d');cx.filter=sh.tint;cx.drawImage(im,0,0);cv.complete=true;IMG[k]=cv;}loaded++;if(loaded>=total)start();};im.onerror=()=>{loaded++;if(loaded>=total)start();};im.src=SHEETS[k].src;IMG[k]=im;}
 // ---------- state ----------
 const SAVE_KEY='nero2d_save';
