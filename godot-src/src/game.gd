@@ -295,6 +295,25 @@ func _on_door(d: Dictionary) -> void:
 		return_point = Vector2(d.x + 220, hero.position.y)
 		load_zone(d.to, Vector2(240, 200))
 
+func hero_close(pos: Vector2, dist: float) -> bool:
+	if hero == null or hero.dead: return false
+	return pos.distance_to(hero.global_position) < dist
+
+func spawn_projectile(from: Vector2, dir: float, speed: float, dmg: float, tex: String, homing: bool) -> void:
+	var p := Projectile.new()
+	p.setup(self, from, dir, speed, dmg, tex, homing)
+	world.add_child(p)
+	play_sfx("swing")
+
+func spawn_minions(x: float) -> void:
+	for i in 2:
+		var en := Enemy.new()
+		en.game = self
+		var et := "bat" if i == 0 else "skull"
+		en.setup(et, Vector2(clamp(x + (160.0 if i == 0 else -160.0), 80.0, zone_w - 80.0), 300))
+		en.set_state("chase")
+		world.add_child(en)
+
 func hero_strike(pos: Vector2, face: int, dmg: float) -> void:
 	for n in world.get_children():
 		if n is Enemy and not n.dead:
