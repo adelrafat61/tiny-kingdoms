@@ -40,6 +40,7 @@ var dash_vel := Vector2.ZERO
 var lunge_vx := 0.0
 var buried := false
 var phase := 1
+var pat := 0
 var summoned := false
 
 func stats() -> Dictionary:
@@ -414,7 +415,15 @@ func ai_boss(dt: float, dx: float, adx: float, d: Dictionary) -> void:
 				position.x += sign(dx) * 105.0 * spd_mult() * dt
 				approach_anim()
 			elif atk_cd <= 0:
-				set_state("telegraph", 0.38 if phase < 3 else 0.26)
+				pat = (pat + 1) % 3
+				if pat == 1 and phase >= 2:
+					set_state("telegraph_slam", 0.55 if phase < 3 else 0.4)
+				else:
+					set_state("telegraph", 0.38 if phase < 3 else 0.26)
+			# ranged volley when the hero keeps distance (all phases)
+			if adx > reach and adx < 650 and atk_cd <= 0 and phase >= 1 and randf() < 0.012:
+				pat = 2
+				set_state("telegraph_volley", 0.5)
 			# phase 2+: occasional dash from range
 			if phase >= 2 and adx > 300 and adx < 700 and atk_cd <= 0 and randf() < 0.008:
 				set_state("telegraph_dash", 0.45)
@@ -426,6 +435,29 @@ func ai_boss(dt: float, dx: float, adx: float, d: Dictionary) -> void:
 				if game.hero_close(global_position, 110):
 					game.hero.take_hit(d.atk)
 				atk_cd = 1.6 if phase < 3 else 1.1
+				set_state("chase")
+		"telegraph_slam":
+			# ground shockwave both ways: jump it. Phase 3 adds a second wave.
+			spr.modulate = Color(1.6, 1.6, 2.2)
+			position.y += sin(t * 60.0) * 0.6
+			if state_t <= 0:
+				spr.modulate = Color(1, 1, 1)
+				attack_anim()
+				for sd in [-1.0, 1.0]:
+					game.spawn_projectile(global_position + Vector2(0, -8), sd, 320.0, d.atk * 0.9, "eye_proj", false)
+					if phase >= 3:
+						game.spawn_projectile(global_position + Vector2(0, -8), sd, 200.0, d.atk * 0.9, "eye_proj", false)
+				atk_cd = 1.8
+				set_state("chase")
+		"telegraph_volley":
+			spr.modulate = Color(2.0, 1.4, 2.0)
+			if state_t <= 0:
+				spr.modulate = Color(1, 1, 1)
+				attack_anim()
+				var n := 3 if phase < 3 else 5
+				for k in n:
+					game.spawn_projectile(global_position + Vector2(0, -30 - k * 22), face, 260.0 + k * 25.0, d.atk * 0.7, "eye_proj", phase >= 2 and k == n - 1)
+				atk_cd = 2.0
 				set_state("chase")
 		"telegraph_dash":
 			spr.modulate = Color(2.2, 1.2, 1.2)
