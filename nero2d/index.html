@@ -466,17 +466,19 @@ Object.assign(SHEETS,{
  wicon_lance:{src:'assets/wicon_lance.png'},
 });
 // ---------- audio: CC0 music loop + synthesized sfx ----------
-const BGM_FILES={bgm:'assets/bgm_castle.ogg',bgm2:'assets/bgm_darkplace.ogg',bgmBoss:'assets/bgm_boss.ogg',bgm3:'assets/bgm_shrine.ogg',bgm4:'assets/bgm_waltz.ogg',bgmGrotto:'assets/bgm_grotto.ogg',bgmCath:'assets/bgm_cathedral.ogg'};
+const BGM_FILES={bgm:'assets/bgm_castle.ogg',bgm2:'assets/bgm_darkplace.ogg',bgmBoss:'assets/bgm_boss.ogg',bgm3:'assets/bgm_shrine.ogg',bgm4:'assets/bgm_waltz.ogg',bgmGrotto:'assets/bgm_grotto.ogg',bgmCath:'assets/bgm_cathedral.ogg',bgmAmb5:'assets/bgm_amb5.ogg',bgmAmb3:'assets/bgm_amb3.ogg',bgmAmb8:'assets/bgm_amb8.ogg',bgmAmb6:'assets/bgm_amb6.ogg',bgmNight1:'assets/bgm_night1.ogg',bgmNight2:'assets/bgm_night2.ogg',bgmNight3:'assets/bgm_night3.ogg'};
 let MUTED=false;try{MUTED=localStorage.getItem('ce_mute')==='1';}catch(e){}
 let musicG=null,sfxG=null;const KBUF={};
 function setMute(m){MUTED=m;try{localStorage.setItem('ce_mute',m?'1':'0');}catch(e){}if(musicG)musicG.gain.value=m?0:1;if(sfxG)sfxG.gain.value=m?0:1;}
 const KSFX={hit:[['knifeSlice',.45],['knifeSlice2',.45]],coin:[['handleCoins',.5]],buy:[['handleCoins2',.5]],chest:[['metalLatch',.6],['creak1',.35]],whoosh:[['doorOpen_1',.5]],dash:[['cloth3',.5]],smash:[['metalPot2',.5]],place:[['dropLeather',.5]],relic:[['bookOpen',.5]],craft:[['drawKnife1',.45]]};
+Object.assign(KSFX,{aggro:[['mGrowl1',.30],['mGrowl2',.30]],edie:[['mGrunt',.38],['mThud',.38]],roar:[['mRoar',.5]],fire:[['mFire',.42]]});
 function kplay(n,v){if(!AC||MUTED)return;const go=b=>{const s=AC.createBufferSource();s.buffer=b;const g=AC.createGain();g.gain.value=v;s.connect(g);g.connect(sfxG);s.start();};
  if(KBUF[n]){if(KBUF[n]!==1)go(KBUF[n]);return;}KBUF[n]=1;
  fetch((typeof AUDIODATA!=='undefined'&&AUDIODATA['sfx_'+n])||('assets/sfx_'+n+'.ogg')).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(b=>{KBUF[n]=b;go(b);}).catch(()=>{KBUF[n]=1;});}
 let AC=null,bgmNode=null,bgmCur=null;
+const ZMUS={0:'bgm',1:'bgm',2:'bgmAmb5',3:'bgm2',4:'bgmCath',5:'bgmAmb3',6:'bgmNight2',7:'bgmAmb8',8:'bgm4',9:'bgmNight3',10:'bgmGrotto',11:'bgmAmb6',12:'bgmNight1',13:'bgmCath',14:'bgmGrotto'};
 function trackFor(){const b=enemies.find(e=>ETYPES[e.kind]&&ETYPES[e.kind].boss&&e.hp>0&&e.state!=='patrol'&&e.state!=='return');
- if(b)return 'bgmBoss';if(!inSub&&(zone===4||zone===13))return 'bgmCath';if(!inSub&&(zone===10||zone===14))return 'bgmGrotto';if(!inSub&&zone>=10)return 'bgm3';if(!inSub&&(zone===8||zone===9))return 'bgm4';if(!inSub&&zone>=3)return 'bgm2';return 'bgm';}
+ if(b)return 'bgmBoss';if(!inSub&&ZMUS[zone])return ZMUS[zone];if(!inSub&&zone>=3)return 'bgm2';return 'bgm';}
 function playBGM(key){if(!AC||bgmCur===key)return;bgmCur=key;
  const src=(typeof AUDIODATA!=='undefined'&&AUDIODATA[key])?AUDIODATA[key]:BGM_FILES[key];
  fetch(src).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{
@@ -1114,7 +1116,7 @@ function updatePickups(){
   pk.l--;}
  pickups=pickups.filter(pk=>pk.l>0);}
 function killCheck(e){
- if(e.hp<=0&&!e.dying){e.dying=1;if(ETYPES[e.kind].boss){sfx('slain');msg='GUARDIAN SLAIN - '+(ETYPES[e.kind].name||'');msgT=170;shake(14);wflash={t:22,max:22};hero.hp=Math.min(hero.maxhp,hero.hp+Math.round(hero.maxhp*.3));for(let q=0;q<26;q++)fx.push({t:'num',x:e.x+(q-13)*10,y:e.y-30-q*9,v:'*',l:44,c:'#ffd54f'});}burst(e.x,e.y-e.h/2,16,'#a01830',3.6,2,.14,3);burst(e.x,e.y-e.h/2,7,'#ffd54f',2.4,2.6,.02,2);
+ if(e.hp<=0&&!e.dying){e.dying=1;if(!ETYPES[e.kind].boss)sfx('edie');if(ETYPES[e.kind].boss){sfx('slain');msg='GUARDIAN SLAIN - '+(ETYPES[e.kind].name||'');msgT=170;shake(14);wflash={t:22,max:22};hero.hp=Math.min(hero.maxhp,hero.hp+Math.round(hero.maxhp*.3));for(let q=0;q<26;q++)fx.push({t:'num',x:e.x+(q-13)*10,y:e.y-30-q*9,v:'*',l:44,c:'#ffd54f'});}burst(e.x,e.y-e.h/2,16,'#a01830',3.6,2,.14,3);burst(e.x,e.y-e.h/2,7,'#ffd54f',2.4,2.6,.02,2);
   parts.push({x:e.x,y:e.y-e.h/2,vx:0,vy:-1.1,l:70,max:70,col:'#b090ff',r:3.4,grav:-0.012});S.gold+=ETYPES[e.kind].gold;S.xp+=ETYPES[e.kind].xp;
   fx.push({t:'num',x:e.x,y:e.y-e.h-18,v:'+'+ETYPES[e.kind].gold+'g',l:50,c:'#ffd54f'});
   if(S.xp>=S.level*60){S.xp=0;S.level++;msg='LEVEL '+S.level+'!';msgT=140;shake(4);sfx('level');}
@@ -1445,7 +1447,8 @@ function update(){
   else if(hero.dead||adx>deaggroR){if(e.state!=='return'&&e.state!=='patrol')e.state='return';}
   else if(adx<aggroR&&(e.state==='patrol'||e.state==='return')){
    e.state='chase';
-   if(!d.boss)fx.push({t:'num',v:'!',c:'#ffd54f',x:e.x,y:e.y-(d.h*d.sc)-16,l:24,max:24});
+   if(!d.boss){fx.push({t:'num',v:'!',c:'#ffd54f',x:e.x,y:e.y-(d.h*d.sc)-16,l:24,max:24});if(tick-(window._agrT||-999)>100){window._agrT=tick;sfx('aggro');}}
+   else if(tick-(window._agrT||-999)>140){window._agrT=tick;sfx('roar');}
   }
   if(e.state==='return'){
    const hx=e.home-e.x;
@@ -1471,7 +1474,7 @@ function update(){
    e.st--;
    if(d.shoots){
     setAnim(e,d.attack);
-    if(!e.struck&&e.st<=8){e.struck=true;
+    if(!e.struck&&e.st<=8){e.struck=true;if(e.kind==='fworm')sfx('fire');
      projs.push({x:e.x+e.face*26,y:e.y-(d.arrow?66:20),vx:e.face*(d.arrow?5.6:3.4),l:220,f:0,ft:0,kind:e.kind});}
    }
    else if(e.kind==='ghost'){
