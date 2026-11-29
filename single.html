@@ -304,7 +304,7 @@ function kplay(n,v){if(!AC||MUTED)return;const go=b=>{const s=AC.createBufferSou
  fetch((typeof AUDIODATA!=='undefined'&&AUDIODATA['sfx_'+n])||('assets/sfx_'+n+'.ogg')).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(b=>{KBUF[n]=b;go(b);}).catch(()=>{KBUF[n]=1;});}
 let AC=null,bgmNode=null,bgmCur=null;
 function trackFor(){const b=enemies.find(e=>ETYPES[e.kind]&&ETYPES[e.kind].boss&&e.hp>0&&e.state!=='patrol'&&e.state!=='return');
- if(b)return 'bgmBoss';if(!inSub&&(zone===10||zone===14))return 'bgmGrotto';if(!inSub&&zone>=10)return 'bgm3';if(!inSub&&(zone===8||zone===9))return 'bgm4';if(!inSub&&zone>=3)return 'bgm2';return 'bgm';}
+ if(b)return 'bgmBoss';if(!inSub&&(zone===4||zone===13))return 'bgmCath';if(!inSub&&(zone===10||zone===14))return 'bgmGrotto';if(!inSub&&zone>=10)return 'bgm3';if(!inSub&&(zone===8||zone===9))return 'bgm4';if(!inSub&&zone>=3)return 'bgm2';return 'bgm';}
 function playBGM(key){if(!AC||bgmCur===key)return;bgmCur=key;
  const src=(typeof AUDIODATA!=='undefined'&&AUDIODATA[key])?AUDIODATA[key]:BGM_FILES[key];
  fetch(src).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{
