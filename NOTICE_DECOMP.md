@@ -28,3 +28,9 @@ Licence position: AGPL code is not included; only observed behaviour and numeric
   Both are Godot/GDScript controllers built on coyote time and jump buffering, which our JS player already had before this review
   (coyote 7 frames, jump buffer 7 frames). No code was copied from either. If code is adapted later, add the MIT copyright line here.
 - Listed but NOT licence-checked, nothing taken: JSLegendDev/JavaScript-Metroidvania, laamp/TinyVania, Viet281101/CastlevaniaJS, kwarc87/lost-days-of-spring.
+
+## Audio / asset packs used
+- "80 CC0 creature SFX" (opengameart.org/content/80-cc0-creature-sfx), licence CC0 (stated on the page). hurt_01..03 are used as the
+  player hit sound (assets/sfx_cHurt1-3.ogg). Credited on the load screen. Our own synthesized growl (assets/sfx_pain.ogg) is unused now.
+- Candidates found, NOT downloaded or used yet (licence to verify per page before use): OpenGameArt "2D Platformer Enemies",
+  "Animated Monsters", "GothicVania Cemetery/Church packs" (ansimuz), "Tiny Creatures", "Monster Sound Pack, Volume 1", "Hurt Sound Effects".
