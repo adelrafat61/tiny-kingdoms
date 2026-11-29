@@ -1782,7 +1782,7 @@ function render(){
   const gl2=groundY(cx2-8),gr2=groundY(cx2+24);
   if(gl2!==Infinity&&gl2<gy2){ui.fillStyle='rgba(0,0,0,.28)';ui.fillRect(sx2,gl2,3,gy2-gl2+6);}
   if(gr2!==Infinity&&gr2<gy2){ui.fillStyle='rgba(0,0,0,.28)';ui.fillRect(sx2+13,gr2,3,gy2-gr2+6);}
-  if(hsh>.68&&hsh<=.86){const rk=h1(cx2*7+3)+.5;if(rk<.5){ui.drawImage(IMG.rock_0,Math.round(sx2-14),Math.round(gy2-34),52,50);}else{ui.drawImage(IMG.rock_3,Math.round(sx2-6),Math.round(gy2-42),34,50);}}
+  if(hsh>.795&&hsh<=.86){const rk=h1(cx2*7+3)+.5;if(rk<.5){ui.drawImage(IMG.rock_0,Math.round(sx2-14),Math.round(gy2-34),52,50);}else{ui.drawImage(IMG.rock_3,Math.round(sx2-6),Math.round(gy2-42),34,50);}}
   if(hsh>.86){ // props: grass tufts / bones / pebbles
    if(hsh>.955){ui.fillStyle='#c8c0b0';ui.fillRect(sx2+4,gy2-5,8,3);ui.fillRect(sx2+6,gy2-8,2,4);}
    else if(hsh>.92){ui.fillStyle='#565064';ui.fillRect(sx2+5,gy2-4,6,4);}
