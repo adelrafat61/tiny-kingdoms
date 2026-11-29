@@ -34,3 +34,8 @@ Licence position: AGPL code is not included; only observed behaviour and numeric
   player hit sound (assets/sfx_cHurt1-3.ogg). Credited on the load screen. Our own synthesized growl (assets/sfx_pain.ogg) is unused now.
 - Candidates found, NOT downloaded or used yet (licence to verify per page before use): OpenGameArt "2D Platformer Enemies",
   "Animated Monsters", "GothicVania Cemetery/Church packs" (ansimuz), "Tiny Creatures", "Monster Sound Pack, Volume 1", "Hurt Sound Effects".
+
+## Officially open / fully open-source games surveyed (nothing taken)
+- Konami: no official open-source release of any game found. The only Konami code in public is accidental leaks (Wikipedia list: Beatmania 5th Mix, Lethal Enforcers, Pachinko Dream, found in dummy files). Not usable, not touched.
+- Fully open-source Metroidvanias: mdsteele/azimuth (GPL-3.0), mdsteele/annalog (GPL-3.0). GPL means ideas re-implemented only. Bauxitedev/meteorite and TheSeekerGame/the-seeker (licence "Other") not checked further. Nothing from them is in the build.
+- Big-studio open releases found (Wolfire Lugaru/Overgrowth, Frictional Penumbra/Amnesia, Running With Scissors Postal, Microsoft Zork): not Metroidvania/2D relevant, not used.
