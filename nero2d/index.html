@@ -15,7 +15,7 @@ canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated;image-re
 </style>
 </head>
 <body>
-<div id="load">raising the castle...<br><span style="font-size:9px;opacity:.55">credits: Szadi art. "Pixel Fantasy Caves" (cave art) &middot; Ansimuz "Super Grotto Escape" CC0 (music) &middot; 0x72 "DungeonTileset II" CC0 &middot; kijo_dev "Extraordinary Pixelvania" CC0 &middot; Clembod "Warrior-Free Animation set" (duelist)</span></div>
+<div id="load">raising the castle...<br><span style="font-size:9px;opacity:.55">credits: Szadi art. "Pixel Fantasy Caves" (cave art) &middot; Ansimuz "Super Grotto Escape" CC0 (music) &middot; 0x72 "DungeonTileset II" CC0 &middot; kijo_dev "Extraordinary Pixelvania" CC0 &middot; Clembod "Warrior-Free Animation set" (duelist) &middot; David KBD "Belmont Chronicles" CC-BY 4.0 (music)</span></div>
 <canvas id="c" width="960" height="540"></canvas>
 <script>
 'use strict';
@@ -294,7 +294,7 @@ Object.assign(SHEETS,{
  wicon_lance:{src:'assets/wicon_lance.png'},
 });
 // ---------- audio: CC0 music loop + synthesized sfx ----------
-const BGM_FILES={bgm:'assets/bgm_castle.ogg',bgm2:'assets/bgm_darkplace.ogg',bgmBoss:'assets/bgm_boss.ogg',bgm3:'assets/bgm_shrine.ogg',bgm4:'assets/bgm_waltz.ogg',bgmGrotto:'assets/bgm_grotto.ogg'};
+const BGM_FILES={bgm:'assets/bgm_castle.ogg',bgm2:'assets/bgm_darkplace.ogg',bgmBoss:'assets/bgm_boss.ogg',bgm3:'assets/bgm_shrine.ogg',bgm4:'assets/bgm_waltz.ogg',bgmGrotto:'assets/bgm_grotto.ogg',bgmCath:'assets/bgm_cathedral.ogg'};
 let MUTED=false;try{MUTED=localStorage.getItem('ce_mute')==='1';}catch(e){}
 let musicG=null,sfxG=null;const KBUF={};
 function setMute(m){MUTED=m;try{localStorage.setItem('ce_mute',m?'1':'0');}catch(e){}if(musicG)musicG.gain.value=m?0:1;if(sfxG)sfxG.gain.value=m?0:1;}
