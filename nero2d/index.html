@@ -1093,10 +1093,10 @@ function btns(){return[
  {id:'L',x:58,y:H-62,r:48},{id:'R',x:172,y:H-62,r:48},{id:'U',x:262,y:H-146,r:40},{id:'D',x:262,y:H-52,r:36},
  {id:'A',x:W-60,y:H-62,r:50},{id:'SH',x:W-164,y:H-58,r:40},{id:'DG',x:W-112,y:H-150,r:38},
  {id:'S1',x:W-46,y:H-208,r:32},{id:'S2',x:W-122,y:H-224,r:32},{id:'S3',x:W-198,y:H-208,r:32},
- {id:'B',x:W-214,y:H-130,r:38},{id:'PT',x:W-262,y:H-54,r:34},{id:'MU',x:W-26,y:H-300,r:20}];}
+ {id:'B',x:W-214,y:H-130,r:38},{id:'PT',x:W-262,y:H-54,r:34},{id:'MU',x:W-26,y:H-300,r:20},{id:'BU',x:W-300,y:H-118,r:28},{id:'BI',x:W-330,y:H-176,r:28}];}
 const touchMap={};
 function setFlag(b,down){
- if(b==='S1')touchS1=down;if(b==='S2')touchS2=down;if(b==='S3')touchS3=down;
+ if(b==='BU')touchS1b=down;if(b==='BI')touchS2b=down;if(b==='S1')touchS1=down;if(b==='S2')touchS2=down;if(b==='S3')touchS3=down;
  if(b==='L')touchL=down;if(b==='R')touchR=down;if(b==='A')touchA=down;if(b==='B')touchB=down;
  if(b==='U')touchU=down;if(b==='D')touchD=down;if(b==='SH')touchSH=down;if(b==='DG')touchDG=down;if(b==='PT')touchPT=down;if(b==='MU'&&down)setMute(!MUTED);}
 function btnAt(t){const r=cv.getBoundingClientRect();const x=(t.clientX-r.left)*W/r.width,y=(t.clientY-r.top)*H/r.height;return btnHit(x,y);}
@@ -1814,6 +1814,7 @@ function drawIcon(id,x,y,r){ui.save();ui.translate(x,y);const sc=r/18;ui.scale(s
  else if(id==='SH'){ui.beginPath();ui.moveTo(0,-9);ui.lineTo(8,-6);ui.lineTo(8,2);ui.quadraticCurveTo(8,9,0,12);ui.quadraticCurveTo(-8,9,-8,2);ui.lineTo(-8,-6);ui.closePath();ui.stroke();ui.beginPath();ui.moveTo(0,-6);ui.lineTo(0,8);ui.moveTo(-5,-2);ui.lineTo(5,-2);ui.stroke();}
  else if(id==='DG'){ui.beginPath();ui.arc(0,0,7,-2.6,.8);ui.stroke();const ex=7*Math.cos(.8),ey=7*Math.sin(.8);ui.beginPath();ui.moveTo(ex,ey);ui.lineTo(ex-7,ey-1);ui.lineTo(ex-1,ey+7);ui.closePath();ui.fill();}
  else if(id==='B'){ui.beginPath();ui.moveTo(0,-10);ui.lineTo(7,-1);ui.lineTo(2.5,-1);ui.lineTo(2.5,9);ui.lineTo(-2.5,9);ui.lineTo(-2.5,-1);ui.lineTo(-7,-1);ui.closePath();ui.fill();}
+ else if(id==='BU'||id==='BI'){ui.font='bold 20px monospace';ui.textAlign='center';ui.fillStyle=id==='BU'?'#9fb4ff':'#ff8fa8';ui.fillText(id==='BU'?'MP':'HT',0,7);}
  else if(id==='PT'){ui.strokeRect(-3,-10,6,4);ui.beginPath();ui.moveTo(-3,-6);ui.lineTo(-7,4);ui.quadraticCurveTo(-8,10,0,10);ui.quadraticCurveTo(8,10,7,4);ui.lineTo(3,-6);ui.closePath();ui.stroke();ui.fillStyle='#d94b4b';ui.beginPath();ui.moveTo(-5.4,2);ui.quadraticCurveTo(-6,8,0,8);ui.quadraticCurveTo(6,8,5.4,2);ui.closePath();ui.fill();}
  ui.restore();}
 function wrapText(t,cx,cy,mw,lh){const ws=t.split(' ');let line='',yy=cy;
