@@ -798,7 +798,7 @@ function addStructures(Z,specs){Z.plats=Z.plats||[];Z.rooms=Z.rooms||[];Z.chests
   Z.urns=(Z.urns||[]).filter(u=>u[0]<a||u[0]>b);Z.ores=(Z.ores||[]).filter(u=>u[0]<a||u[0]>b);
   Z.chests=Z.chests.filter(c=>c.y||c.x<a||c.x>b);
   if(sp.type==='hall'){
-   for(let i=0;i<6;i++)Z.plats.push({x:sx+i*64+32,y:FLOOR-38*(i+1),w:64,st:1});
+   for(let i=0;i<6;i++)Z.plats.push({x:sx+i*64+32,y:FLOOR-38*(i+1),w:64,st:1,sl:1});
    const rx0=sx+384,rx1=rx0+sp.rw,ry=FLOOR-38*6;
    Z.plats.push({x:(rx0+rx1)/2,y:ry,w:sp.rw,roof:1,st:0});
    Z.rooms.push({x0:rx0,x1:rx1,y:ry});
@@ -807,10 +807,10 @@ function addStructures(Z,specs){Z.plats=Z.plats||[];Z.rooms=Z.rooms||[];Z.chests
    Z.ores.push([rx0+sp.rw*0.65,'ore']);Z.urns.push([rx0+sp.rw*0.5,'potion']);
    Z.layout.push([sp.guard||'warrior',rx1-180]);Z.layout.push([sp.guard2||'archer',rx0+sp.rw*0.45]);
   }else{
-   const n=5;for(let i=0;i<n;i++)Z.plats.push({x:sx+i*64+32,y:FLOOR-38*(i+1),w:64,st:1});
+   const n=5;for(let i=0;i<n;i++)Z.plats.push({x:sx+i*64+32,y:FLOOR-38*(i+1),w:64,st:1,sl:1});
    const tx0=sx+n*64,tx1=tx0+sp.top,ty=FLOOR-38*n;
    Z.plats.push({x:(tx0+tx1)/2,y:ty,w:sp.top,st:1,top:1});
-   for(let i=0;i<n;i++)Z.plats.push({x:tx1+i*64+32,y:FLOOR-38*(n-i),w:64,st:1});
+   for(let i=0;i<n;i++)Z.plats.push({x:tx1+i*64+32,y:FLOOR-38*(n-i),w:64,st:1,sl:-1});
    Z.chests.push({x:(tx0+tx1)/2,y:ty,open:0,loot:sp.loot||'gold_big'});
    Z.layout.push([sp.guard||'archer',tx1-60]);
   }
@@ -1358,7 +1358,7 @@ function stepAnim(o){const s=SHEETS[o.anim];if(!s)return;
  if(o.hero&&(o.anim===A('Attack')||o.anim===A('Attack2'))){
   rate=o.frame<1?.5:(o.frame>=s.n-2?.7:1.5);} // anticipation - strike - recovery
  o.ft+=rate;
- if(o.ft>=60/s.fps){o.ft=0;o.frame++;if(o.frame>=s.n){if((o.hero&&(o.anim===A('Death')||o.anim===A('Attack')||o.anim===A('Attack2')))||o.dying||(o.state==='strike'&&o.anim!==o.runA))o.frame=s.n-1;else o.frame=0;}}}
+ if(o.ft>=60/s.fps){o.ft=Math.min(o.ft-60/s.fps,60/s.fps);o.frame++;if(o.frame>=s.n){if((o.hero&&(o.anim===A('Death')||o.anim===A('Attack')||o.anim===A('Attack2')))||o.dying||(o.state==='strike'&&o.anim!==o.runA))o.frame=s.n-1;else o.frame=0;}}}
 function draw(o,scale,flip,dx){
  const s=SHEETS[o.anim];if(!s||!IMG[o.anim].complete)return;
  const f=Math.min(o.frame,s.n-1);
@@ -1374,7 +1374,7 @@ function draw(o,scale,flip,dx){
  if(!o.hero&&o.state==='windup'&&o.hp>0){ui.translate(-5,0);if(o.kind&&ETYPES[o.kind]&&ETYPES[o.kind].fly)ui.scale(1.12,.92);}else if(!o.hero&&o.state==='strike'&&o.hp>0){ui.translate(4,0);if(o.kind&&ETYPES[o.kind]&&ETYPES[o.kind].fly&&!ETYPES[o.kind].shoots)ui.rotate(.5);}
  if(o.sq>0){o.sq--;ui.scale(1.16,.84);} // hit squash
  const mv=(an.includes('run')||an.includes('walk')||an.includes('_run')||an.includes('flight')===false&&an.includes('hound_run'))&&!o.dying&&!o.dead;
- if(mv&&!(ETYPES[o.kind]&&ETYPES[o.kind].fly)){
+ if(mv&&!o.hero&&!(ETYPES[o.kind]&&ETYPES[o.kind].fly)){
   // procedural stride: bottom 34% of the cell is split into two legs that swing, lift and counter-swing
   const W=s.cw*scale,H=s.ch*scale,sy=s.ch*.66,hh=s.ch-sy,ph=tick*(o.hero?.32:.26)+(o.x||0)*.05,sw=Math.max(2,W*.035);
   const cut=Math.round(s.ch*.66);
@@ -1545,7 +1545,7 @@ function update(){
   if(onLad){/* climb handled above */}
   else{
    let gy=groundY(hero.x);const prevY=hero.y-hero.vy;
-   if(!DOWN)for(const p2 of (STAGE.plats||[]).concat(placedCur)){if(hero.x>p2.x-p2.w/2-8&&hero.x<p2.x+p2.w/2+8&&prevY<=p2.y+(p2.st?44:0.5)&&p2.y<gy)gy=p2.y;}
+   if(!DOWN)for(const p2 of (STAGE.plats||[]).concat(placedCur)){if(p2.sl){if(hero.x>=p2.x-p2.w/2&&hero.x<=p2.x+p2.w/2){const t=(hero.x-(p2.x-p2.w/2))/p2.w,yy=p2.y+38*(p2.sl>0?1-t:t);if(prevY<=yy+20&&yy<gy)gy=yy;}continue;}if(hero.x>p2.x-p2.w/2-8&&hero.x<p2.x+p2.w/2+8&&prevY<=p2.y+(p2.st?44:0.5)&&p2.y<gy)gy=p2.y;}
    if(hero.y>=gy&&hero.vy>=0){if(!hero.onGround&&hero.vy>16.5){hero.lkT=14;hero.vx=0;shake(5);} if(!hero.onGround&&hero.vy>6){hero.lsq=8;burst(hero.x,hero.y-2,7,'#8a7f70',2.2,1.2,.06,2.2);}
     if(hero.onGround&&gy!==Infinity&&hero.y-gy>.5&&hero.y-gy<=18){hero.y-=Math.min(3.2,hero.y-gy);hero.vy=0;} // climb a step smoothly
     else{hero.y=gy;hero.vy=0;hero.onGround=true;}}
@@ -1631,7 +1631,7 @@ function update(){
    else if(hero.block)setAnim(hero,'Block');
    else if(hero.slideT>0)setAnim(hero,'Crouch');
    else if(hero.crouch)setAnim(hero,'Crouch');
-   else if(hero.vx!==0){setAnim(hero,'Run');hero.arate=Math.min(1.6,Math.max(.65,Math.abs(hero.vx)/4.6));
+   else if(hero.vx!==0){setAnim(hero,'Run');hero.arate=Math.min(1.9,Math.max(.5,Math.abs(hero.vx)/2.4));
     if(hero.onGround&&tick%7===0)parts.push({x:hero.x-hero.face*14,y:hero.y-4,vx:-hero.face*(0.4+Math.random()),vy:-0.5-Math.random(),l:20,max:20,col:'#8a7f70',r:2,grav:.02});}
    else setAnim(hero,'Idle');
   }
@@ -2236,12 +2236,13 @@ function render(){
   flame(rx+rw*0.5,rm.y+150,6,rm.x0*.01);ui.fillStyle='#5a4426';ui.fillRect(rx+rw*0.5-8,rm.y+150,16,5);}
  // stair bodies (solid stone below each step)
  for(const p2 of (STAGE.plats||[])){if(!p2.st)continue;const px=p2.x-cam;if(px<-120||px>W+120)continue;
+  if(p2.sl){const xl=px-p2.w/2,xr=px+p2.w/2,yl=p2.y+(p2.sl>0?38:0),yr=p2.y+(p2.sl>0?0:38);ui.fillStyle='#231b36';ui.beginPath();ui.moveTo(xl,yl);ui.lineTo(xr,yr);ui.lineTo(xr,FLOOR);ui.lineTo(xl,FLOOR);ui.closePath();ui.fill();ui.strokeStyle='#2e2446';ui.lineWidth=2;for(let by=Math.min(yl,yr)+19;by<FLOOR;by+=19){ui.beginPath();ui.moveTo(xl,by);ui.lineTo(xr,by);ui.stroke();}ui.strokeStyle='#4a3f66';ui.lineWidth=4;ui.beginPath();ui.moveTo(xl,yl);ui.lineTo(xr,yr);ui.stroke();continue;}
   {const _pb=IMG.pillar_blk;if(_pb&&_pb.complete&&_pb.naturalWidth){const _ph=FLOOR-p2.y;let _sy=0;for(let _dy=p2.y;_dy<FLOOR;_dy+=64){const _hh=Math.min(64,FLOOR-_dy);_sy=(_sy+37)%280;ui.drawImage(_pb,20,_sy,334,Math.min(64,407-_sy),Math.round(px-p2.w/2),Math.round(_dy),Math.round(p2.w),_hh);}
    ui.fillStyle='rgba(20,14,34,.35)';ui.fillRect(px-p2.w/2,p2.y,3,_ph);}else{ui.fillStyle='#231b36';ui.fillRect(px-p2.w/2,p2.y,p2.w,FLOOR-p2.y);
   ui.fillStyle='#2e2446';for(let by=p2.y+18;by<FLOOR;by+=19)ui.fillRect(px-p2.w/2,by,p2.w,2);
   ui.fillStyle='#1a1428';ui.fillRect(px-p2.w/2,p2.y,3,FLOOR-p2.y);}}}
  // platforms
- for(const p2 of (STAGE.plats||[])){const px=p2.x-cam;
+ for(const p2 of (STAGE.plats||[])){const px=p2.x-cam;if(p2.sl)continue;
   {const _ps=IMG.plat_slab;if(_ps&&_ps.complete&&_ps.naturalWidth){const _pw=Math.max(p2.w+16,80);ui.drawImage(_ps,0,0,389,60,Math.round(px-_pw/2),Math.round(p2.y-6),Math.round(_pw),26);}else{ui.fillStyle='#2c2440';ui.fillRect(px-p2.w/2,p2.y,p2.w,14);ui.fillStyle='#4a3f66';ui.fillRect(px-p2.w/2,p2.y,p2.w,4);}}}
  // ladders
  for(const ld of (STAGE.ladders||[])){const lx=ld.x-cam;
