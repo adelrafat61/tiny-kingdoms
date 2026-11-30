@@ -240,7 +240,7 @@ func _build_backdrop(sub: bool) -> void:
 		pf.scroll_scale = Vector2(0.03, 0.25)
 		pf.repeat_size = Vector2(1296, 0)
 		pf.repeat_times = 3
-		pf.z_index = -21
+		pf.z_index = -12
 		var sf := Sprite2D.new()
 		sf.texture = tfar
 		sf.material = grade_mat
