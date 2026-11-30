@@ -1084,7 +1084,7 @@ function spawn(){window._zoneT=tick;window._H=hero;window._E=()=>enemies;
  for(const o of (STAGE.ores||[]))ores.push({x:o[0],hp:2,kind:o[1]});
  const pk2=inSub||('z'+zone);
  for(const pb of (S.placed[pk2]||[]))placedCur.push({x:pb.x,y:pb.y,w:96});
- for(const [k,x] of STAGE.layout){const d=ETYPES[k];
+ for(const [k,x] of STAGE.layout){const d=ETYPES[k];if(zone===0&&!inSub&&x>=600&&x<=1500)continue;
   enemies.push({kind:k,x,y:d.fly?FLOOR-95:groundY(x),w:d.w*d.sc,h:d.h*d.sc,hp:d.hp,maxhp:d.hp,face:-1,hurtT:0,t:Math.random()*60,anim:d.idle,frame:0,ft:0,dead:0,dying:0,boss:!!d.boss,state:'patrol',home:x,cd:40,phase:1,pdir:1,pt:80});}
  if(zone===0&&!inSub)for(const zx of [2500,4300,6200]){const d=ETYPES.zomb;enemies.push({kind:'zomb',x:zx,y:npcGround(zx),w:d.w*d.sc,h:d.h*d.sc,hp:d.hp,maxhp:d.hp,face:-1,hurtT:0,t:Math.random()*60,anim:d.idle,frame:0,ft:0,dead:0,dying:0,boss:false,state:'patrol',home:zx,cd:40,phase:1,pdir:1,pt:80,buried:true});}
  if(zone===0&&!inSub)for(const gx of [3600,5400]){const d=ETYPES.garg;enemies.push({kind:'garg',x:gx,y:FLOOR-250,w:d.w*d.sc,h:d.h*d.sc,hp:d.hp,maxhp:d.hp,face:-1,hurtT:0,t:Math.random()*60,anim:d.idle,frame:0,ft:0,dead:0,dying:0,boss:false,state:'patrol',home:gx,cd:40,phase:1,pdir:1,pt:80});}
