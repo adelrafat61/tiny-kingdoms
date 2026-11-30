@@ -2137,8 +2137,9 @@ function render(){
  {const _m=/rgba?\(([^)]+)\)/.exec(ZB.tint||'');const _c=_m?_m[1].split(',').map(Number):[70,40,90];
   let _r=_c[0]/255,_g=_c[1]/255,_b=_c[2]/255;const _mx=Math.max(_r,_g,_b),_mn=Math.min(_r,_g,_b),_d=_mx-_mn;let _h=0;
   if(_d>0){if(_mx===_r)_h=((_g-_b)/_d)%6;else if(_mx===_g)_h=(_b-_r)/_d+2;else _h=(_r-_g)/_d+4;_h=_h*60;if(_h<0)_h+=360;}
-  ui.globalCompositeOperation='saturation';ui.fillStyle='rgba(128,128,128,.82)';ui.fillRect(-8,-260,W+16,H+520);
-  ui.globalCompositeOperation='color';ui.fillStyle='hsla('+Math.round(_h)+',50%,54%,.62)';ui.fillRect(-8,-260,W+16,H+520);
+  ui.globalCompositeOperation='saturation';ui.fillStyle='rgba(128,128,128,.74)';ui.fillRect(-8,-260,W+16,H+520);
+  ui.globalCompositeOperation='color';ui.fillStyle='hsla('+Math.round(_h)+',46%,50%,.60)';ui.fillRect(-8,-260,W+16,H+520);
+  ui.globalCompositeOperation='multiply';ui.fillStyle='rgba(128,106,156,.92)';ui.fillRect(-8,-260,W+16,H+520);
   ui.globalCompositeOperation='source-over';ui.fillStyle=ZB.tint;ui.fillRect(-8,-8,W+16,H+16);}
  const band=Math.floor((cam+W/2)/2600)%3,bandA=[0.75,1.2,0.95][band];
  if(ZB.kind==='mist'){ // drifting fog banks
