@@ -17,6 +17,8 @@ static var flags := {}
 static var relics := {}
 static var quests := {}
 static var intro_seen := false
+static var hunger := 100.0
+static var thirst := 100.0
 
 static func atk() -> int:
 	var w := Db.item(equip["weapon"])
@@ -42,7 +44,7 @@ static func speed_bonus() -> float:
 static func save() -> void:
 	var d := {"gold": gold, "level": level, "xp": xp, "potions": potions, "hearts": hearts, "vessels": vessels,
 		"kills": kills, "inv": inv, "equip": equip, "zone": zone, "ways": ways, "opened": opened, "flags": flags,
-		"relics": relics, "quests": quests, "intro_seen": intro_seen}
+		"relics": relics, "quests": quests, "intro_seen": intro_seen, "hunger": hunger, "thirst": thirst}
 	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d))
@@ -57,7 +59,7 @@ static func load_save() -> void:
 	potions = int(d.get("potions", 1)); hearts = int(d.get("hearts", 10)); vessels = int(d.get("vessels", 0))
 	kills = int(d.get("kills", 0)); inv = d.get("inv", []); equip = d.get("equip", equip)
 	zone = int(d.get("zone", 0)); ways = d.get("ways", {}); opened = d.get("opened", {}); flags = d.get("flags", {})
-	relics = d.get("relics", {}); quests = d.get("quests", {}); intro_seen = bool(d.get("intro_seen", false))
+	relics = d.get("relics", {}); quests = d.get("quests", {}); intro_seen = bool(d.get("intro_seen", false)); hunger = float(d.get("hunger", 100.0)); thirst = float(d.get("thirst", 100.0))
 
 static func reset() -> void:
 	gold = 0; level = 1; xp = 0; potions = 1; hearts = 10; vessels = 0; kills = 0; inv = []

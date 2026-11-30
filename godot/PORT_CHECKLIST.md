@@ -1,5 +1,5 @@
 # Port checklist (JS v21-ui -> Godot). Status: V = verified live (screenshot/measurement), C = coded, headless-tested only, N = not ported.
-Updated 21:09.
+Updated 21:15.
 | System | Status | Note |
 |---|---|---|
 | Data tables (ZONES 15, ETYPES 45, ITEMS, SUBS 10, NPCS, INTRO, ALLWAYS, RECIPES, ZBG) | C | exported JSON in data/, loaded by Db |
@@ -26,7 +26,7 @@ Updated 21:09.
 | NPCs (Marna, Teodor, Ilse), kill quests, Ghurab dialogue | C (Ghurab sprite V) | dialogue not seen live |
 | Intro text (6 lines, first run) | V | screenshot 20:55, zone 1 |
 | Hero crit/back-attack/perks/stamina/block | N | |
-| Survival bars (hunger, thirst, blood) | N | |
+| Survival: hunger/thirst drain, HP loss, warnings, HUD bars, potion restores | C (not seen live) | blood meter N |
 | Special moves SP1-3 | N | |
 | Map / minimap | N | |
 | Save/load | C | user://save.json; written on loot/kill |

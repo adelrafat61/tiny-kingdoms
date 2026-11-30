@@ -15,6 +15,11 @@ var ret_zone := 0
 var ret_x := 0.0
 var enemies_root: Node2D
 var near_hint := ""
+var bar_h: ProgressBar
+var bar_t: ProgressBar
+var surv_tick := 0.0
+var warn_t := false
+var warn_f := false
 var bossbar: ProgressBar
 var boss_ref = null
 var W = preload("res://scripts/world.gd")
@@ -297,6 +302,7 @@ func _process(delta: float) -> void:
 		bossbar.value = boss_ref.hp
 	else:
 		bossbar.visible = false
+	_survival(delta)
 	_interact()
 	# fell into a pit
 	if hero.global_position.y > 1000.0:
@@ -325,6 +331,32 @@ func _need_names(need: String) -> String:
 func _boss_alive() -> bool:
 	return boss_ref != null and is_instance_valid(boss_ref) and not boss_ref.dead
 
+func _survival(delta: float) -> void:
+	if hero.dead or ui.is_open():
+		return
+	G.hunger = maxf(0.0, G.hunger - 0.276 * delta)
+	G.thirst = maxf(0.0, G.thirst - 0.36 * delta)
+	surv_tick += delta
+	if surv_tick >= 1.0:
+		surv_tick = 0.0
+		var t := int(Time.get_ticks_msec() / 1000)
+		if G.thirst < 25.0 and t % 4 == 0:
+			hero.hp = maxi(1, hero.hp - 1)
+		if G.hunger <= 0.0 and t % 3 == 0:
+			hero.hp = maxi(1, hero.hp - 1)
+	if not warn_t and G.thirst < 25.0:
+		warn_t = true
+		say("THIRSTY - drink or you lose HP")
+	if G.thirst > 45.0:
+		warn_t = false
+	if not warn_f and G.hunger < 25.0:
+		warn_f = true
+		say("HUNGRY - eat or your stamina sags")
+	if G.hunger > 45.0:
+		warn_f = false
+	bar_h.value = G.hunger
+	bar_t.value = G.thirst
+
 func _near(x: float, r := 70.0) -> bool:
 	return absf(hero.global_position.x - x) < r
 
@@ -339,6 +371,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		elif ev.keycode == KEY_Q and G.potions > 0 and hero.hp < hero.max_hp:
 			G.potions -= 1
 			hero.hp = mini(hero.max_hp, hero.hp + 45)
+			G.thirst = minf(100.0, G.thirst + 15.0)
+			G.hunger = minf(100.0, G.hunger + 5.0)
 			say("POTION +45 HP", 1.5)
 		elif ui.box.visible and (ev.keycode == KEY_E or ev.keycode == KEY_J or ev.keycode == KEY_ENTER or ev.keycode == KEY_SPACE):
 			ui.advance()
@@ -505,6 +539,18 @@ func _give(loot: String) -> void:
 				say("+8 GOLD")
 	G.save()
 
+func _bar(layer: CanvasLayer, pos: Vector2, col: Color) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.position = pos
+	b.size = Vector2(80, 8)
+	b.show_percentage = false
+	b.max_value = 100.0
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = col
+	b.add_theme_stylebox_override("fill", fill)
+	layer.add_child(b)
+	return b
+
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 5
@@ -519,6 +565,8 @@ func _build_hud() -> void:
 	hud_r.add_theme_font_size_override("font_size", 13)
 	hud_r.add_theme_color_override("font_color", Color("#9a90b0"))
 	layer.add_child(hud_r)
+	bar_h = _bar(layer, Vector2(18, 58), Color("#e8a85a"))
+	bar_t = _bar(layer, Vector2(110, 58), Color("#5ac8e8"))
 	msg_l = Label.new()
 	msg_l.position = Vector2(0, 90)
 	msg_l.size = Vector2(960, 30)
