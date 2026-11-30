@@ -143,8 +143,30 @@ and the comment is not relied on.
 - MaximoNova "Dark Hunter" (dh_* sheets): the asset page publishes no licence. These sheets are no longer
   drawn since the script-drawn rig replaced the hero, and the embedded copies were stripped from the build
   on 2026-11-30 (all 15 dh_* blobs removed, ~361 KB). Nothing of that pack ships any more.
-- archd_* sheets (THE PETRIFIED BISHOP, the first boss): no licence record exists in this repo for these
-  four sheets and their origin was not recorded when they were added. Treat as unlicensed until proven
-  otherwise. Still in the build and still the first boss the player meets - next art pass replaces them the
-  same way the Necromancer was replaced.
+- archd_* sheets (THE PETRIFIED BISHOP, the first boss): no licence record existed for these four sheets and
+  their origin was not recorded. REPLACED 2026-11-30 with an original script-drawn stone bishop
+  (/tmp/rig/bishop.py + bishop_sheets.py): grey stone robe, mitre, crozier, cold blue eyes; idle 8 / attack 10 /
+  death 10 / hurt 4 frames, 128x128 cells, drawn at 1.35x so it stands about twice the hero's height.
+  The old PNGs are no longer embedded.
 Default copyright applies when no licence is published, so any sheet in this list is NOT licence-clean.
+
+## Asset provenance audit (2026-11-30)
+The project rule (Adel, Nov 28 2026) is free/CC0 packs only, from itch.io, CraftPix, OpenGameArt, Kenney,
+gameart2d, gamelauncher or GDevelop CC0, with artist credit in-game accepted. This build embeds 361 files in
+93 name groups. Per-group status:
+
+Licence recorded in this file: hamo_*, hamo2_* (CraftPix freebie, terms quoted above), csel_* / z0..z4_*
+(CraftPix castle backdrops), zb_* (cethiel, CC0), pe_* (OGA "2D Platformer Enemies", CC0), hit_fx (OGA CC0).
+
+Original to this project, drawn by our own scripts: np_*/nn_*/nero2_* (hero rig), shadow_*/hamo_* rig sheets,
+nero_sp_*, ncr_* (2026-11-30), archd_* (2026-11-30), garg_*.
+
+No per-asset licence record exists yet for the remaining 77 groups: archer, arrow, b6, b7, b8, bat, bc, bg,
+boom, bwolf, countess, crw, cv, dc_fl, dc_shr, dc_vine, dd, demon, df, dmf, duel, dw, ewiz, ewz2, eye, fd, fg,
+fg_r, fw, gate, ghost, gl, grim, gsk, hal, hawk, hound, kg, lbcv, md, mf, nb, nightmare, pillar, pk, plat,
+portal, pr, pr_ch, rock, rp, sent, sf, skull, slash, sn, sp, spear, spider, sw, szf, th, tyra, tyraboss, vgirl,
+vp, vt, war, wf, wicon, wolf.
+They came in as free packs under the project rule above, but the individual source page and terms were not
+written down when they were added. Two of them (ncr_*, archd_*) turned out to be unlicensed and have been
+replaced; the rest are unverified, not cleared. Next step is either Adel naming the packs he downloaded (then
+each page's terms get recorded here) or replacing the sheets with script-drawn art the way the two bosses were.
