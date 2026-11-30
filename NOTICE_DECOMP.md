@@ -90,3 +90,4 @@ Added two ungated two-way shortcuts so the zone graph has loops without relics: 
 - Village calm: no ambient layout enemies in zone 0 x600-1500 (original design); raid event still spawns its own.
 - Death launch (decomp: vy -3.25, vx -1.25 x2.4 scale): applied on death; the arc integration is original (gravity 0.5).
 - GRAVE OOZE enemy: OpenGameArt "2D Platformer Enemies" slime sheet (CC0, https://opengameart.org/content/2d-platformer-enemies), re-palettised from pink to muted green and darkened (modified). Saved as assets/pe_ooze.png.
+- Zombie sheets (CC0 cethiel) reduced to a 2x pixel grid with an 18-20 colour palette to match the pixel-art world (modified). Originals not shipped.
