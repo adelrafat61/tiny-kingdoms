@@ -1141,6 +1141,9 @@ addEventListener('keydown',e=>{if(e.key.toLowerCase()==='n'&&!e.repeat)setMute(!
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 {const rotEl=document.getElementById('rot');const rotCheck=()=>{rotEl.style.display=(innerHeight>innerWidth&&innerWidth<820)?'block':'none';};addEventListener('resize',rotCheck);addEventListener('orientationchange',rotCheck);rotCheck();}
 function btnHit(x,y){const bs=btns();for(const b of bs)if(Math.hypot(x-b.x,y-b.y)<b.r)return b.id;return null;}
+// touch pad is drawn only on devices that can actually touch; a desktop player
+// gets the clean view, and the first real touch turns it back on
+let showPad=((navigator.maxTouchPoints||0)>0)||('ontouchstart' in window);
 function btns(){return[
  {id:'L',x:64,y:H-62,r:48},{id:'R',x:178,y:H-62,r:48},{id:'U',x:268,y:H-142,r:40},{id:'D',x:268,y:H-44,r:36},
  {id:'A',x:W-60,y:H-62,r:50},{id:'SH',x:W-86,y:H-148,r:34},{id:'DG',x:W-160,y:H-148,r:36},
@@ -1157,7 +1160,7 @@ function padMag(t){const r=cv.getBoundingClientRect();const x=(t.clientX-r.left)
 function padRefresh(){let rn=false;for(const k in padTouches)if(padTouches[k].f>0.72)rn=true;touchRun=rn;}
 function btnAt(t){const r=cv.getBoundingClientRect();const x=(t.clientX-r.left)*W/r.width,y=(t.clientY-r.top)*H/r.height;return btnHit(x,y);}
 cv.addEventListener('pointerdown',()=>{anyTap=true;anyTouchT=tick;});
-cv.addEventListener('touchstart',e=>{e.preventDefault();anyTouchT=tick;
+cv.addEventListener('touchstart',e=>{e.preventDefault();anyTouchT=tick;showPad=true;
  for(const t of e.changedTouches){const pm=padMag(t);
   if(pm){touchMap[t.identifier]='PAD';padTouches[t.identifier]=pm;setFlag(pm.id,true);padRefresh();continue;}
   const b=btnAt(t);if(b){touchMap[t.identifier]=b;setFlag(b,true);}}},{passive:false});
@@ -2633,7 +2636,7 @@ function render(){
   ui.textAlign='center';ui.font='12px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText('tap below to close',W/2,306);
  }
  // touch buttons
- for(const b of btns()){
+ for(const b of (showPad?btns():[])){
   if(b.id==='MU'){ui.globalAlpha=.7;ui.fillStyle='#181428';ui.beginPath();ui.arc(b.x,b.y,b.r,0,7);ui.fill();ui.strokeStyle=GOLD;ui.lineWidth=2;ui.stroke();ui.globalAlpha=1;ui.fillStyle=MUTED?'#7a7090':'#fff';ui.font='bold 11px "Grenze Gotisch",monospace';ui.textAlign='center';ui.fillText(MUTED?'OFF':'SND',b.x,b.y+4);continue;}
   if(b.id[0]==='S'&&b.id[1]>='1'&&b.id[1]<='3'){ // special move buttons: numbered fangs, grey when stamina short
    const sn=+b.id[1],sp=SPECIALS[S.char||'nero'][sn-1],ok=hero.stam>=sp.cost,casting=hero.sp===sn&&hero.spT>0;
