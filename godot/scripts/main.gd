@@ -65,6 +65,8 @@ func _ready() -> void:
 var music
 
 func _music_tick() -> void:
+	if Sfx.inst == null:
+		add_child(Sfx.new())
 	if music == null:
 		music = preload("res://scripts/music.gd").new()
 		add_child(music)
@@ -270,10 +272,12 @@ func _on_enemy_died(e) -> void:
 	var d: Dictionary = e.d
 	G.kills += 1
 	G.gold += int(d.get("gold", 3))
+	Sfx.play("coin")
 	G.xp += int(d.get("xp", 5))
 	while G.xp >= G.level * 60:
 		G.xp -= G.level * 60
 		G.level += 1
+		Sfx.play("level")
 		say("LEVEL UP  ->  %d" % G.level)
 		hero.max_hp = G.max_hp()
 		hero.hp = hero.max_hp
@@ -457,6 +461,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 				ui.open_panel("gear")
 		elif ev.keycode == KEY_N and music != null:
 			music.toggle()
+			Sfx.inst.muted = music.muted
 		elif ev.keycode == KEY_M:
 			if ui.panel.visible:
 				ui.close_panel()

@@ -202,6 +202,7 @@ func _start_attack() -> void:
 	atk_active = false
 	_set_state(S.ATTACK)
 	sprite.play("attack")
+	Sfx.play("swing")
 
 func _on_frame() -> void:
 	if st == S.ATTACK:
@@ -225,11 +226,15 @@ func _set_state(s: int) -> void:
 		S.IDLE: anim = "idle"
 		S.WALK: anim = "walk"
 		S.RUN: anim = "run"
-		S.JUMP: anim = "jump"
+		S.JUMP:
+			anim = "jump"
+			Sfx.play("jump")
 		S.FALL: anim = "fall"
 		S.ATTACK: anim = "attack"
 		S.HURT: anim = "hit"
-		S.ROLL: anim = "dash"
+		S.ROLL:
+			anim = "dash"
+			Sfx.play("dash")
 		S.DEAD: anim = "death"
 	if s != S.ATTACK:
 		sprite.play(anim)
@@ -253,6 +258,7 @@ func _check_hits() -> void:
 			if pk.has("ls"):
 				hp = mini(max_hp, hp + maxi(1, int(dmg * float(pk["ls"]))))
 			e.take_hit(dmg, facing)
+			Sfx.play("hit")
 			hit_landed.emit(e.global_position + Vector2(0, -46), dmg, crit)
 
 func take_hit(dmg: int, from_dir: int) -> void:
@@ -266,6 +272,7 @@ func take_hit(dmg: int, from_dir: int) -> void:
 			hp = 0
 			die()
 		return
+	Sfx.play("hurt")
 	hp -= dmg
 	invuln = 1.17
 	velocity.x = from_dir * 210.0
@@ -278,6 +285,7 @@ func take_hit(dmg: int, from_dir: int) -> void:
 
 func die() -> void:
 	dead = true
+	Sfx.play("die")
 	atk_active = false
 	st = S.DEAD
 	sprite.play("death")
