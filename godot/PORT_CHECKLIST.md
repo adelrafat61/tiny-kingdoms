@@ -1,5 +1,5 @@
 # Port checklist (JS v21-ui -> Godot). Status: V = verified live (screenshot/measurement), C = coded, headless-tested only, N = not ported.
-Updated 20:34.
+Updated 20:47.
 | System | Status | Note |
 |---|---|---|
 | Data tables (ZONES 15, ETYPES 45, ITEMS, SUBS 10, NPCS, INTRO, ALLWAYS, RECIPES, ZBG) | C | exported JSON in data/, loaded by Db |
@@ -17,9 +17,12 @@ Updated 20:34.
 | Doors to sub-zones and back, links between zones (need check) | C | |
 | Waystones (heal + attune) | C | fast-travel menu N |
 | Shrines, altars, relics, lore stones, walls | N | |
-| Items/equipment effects on hero stats (atk, hp) | N (G has formulas, hero not wired) | |
-| Inventory/equip UI, shop, forge, crafting RECIPES | N | |
-| NPCs, quests, dialogue, intro, Ghurab | N | |
+| Zone 0 render, Ghurab NPC (sprite + name), waystone prop, enemies | V | screenshot 20:46 |
+| Gear panel (I key): equipped, ATK 16 = JS formula 10+2*lvl+weapon | V | screenshot 20:46 |
+| Items/equipment effects on hero stats (atk, hp, perks ls/crit) | C/V partial | ATK shown live; perks untested; reach/haste/kb/burn perks N |
+| Inventory/equip UI, shop, forge, crafting | C (gear panel V) | shop/forge buttons not clicked live |
+| NPCs (Marna, Teodor, Ilse), kill quests, Ghurab dialogue | C (Ghurab sprite V) | dialogue not seen live |
+| Intro text | N | |
 | Hero crit/back-attack/perks/stamina/block | N | |
 | Survival bars (hunger, thirst, blood) | N | |
 | Special moves SP1-3 | N | |
