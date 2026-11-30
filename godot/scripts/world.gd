@@ -64,7 +64,7 @@ func surface_y(x: float) -> float:
 	if g == INF:
 		return FLOOR
 	for p in plats:
-		if p.has("sl") and x >= p["x"] - p["w"] / 2.0 and x <= p["x"] + p["w"] / 2.0:
+		if int(p.get("sl",0)) != 0 and x >= p["x"] - p["w"] / 2.0 and x <= p["x"] + p["w"] / 2.0:
 			var t = (x - (p["x"] - p["w"] / 2.0)) / p["w"]
 			var yy: float = p["y"] + 38.0 * ((1.0 - t) if p["sl"] > 0 else t)
 			g = minf(g, yy)
@@ -162,11 +162,11 @@ func _build_collision() -> void:
 	for p in plats:
 		var x0: float = p["x"] - p["w"] / 2.0
 		var x1: float = p["x"] + p["w"] / 2.0
-		if p.has("sl"):
+		if int(p.get("sl", 0)) != 0:
 			var yl: float = p["y"] + (38.0 if p["sl"] > 0 else 0.0)
 			var yr: float = p["y"] + (0.0 if p["sl"] > 0 else 38.0)
 			sg.append(Vector2(x0, yl)); sg.append(Vector2(x1, yr))
-		elif p.has("st"):
+		elif int(p.get("st", 0)) != 0:
 			sg.append(Vector2(x0, p["y"])); sg.append(Vector2(x1, p["y"]))
 			sg.append(Vector2(x0, p["y"])); sg.append(Vector2(x0, FLOOR))
 			sg.append(Vector2(x1, p["y"])); sg.append(Vector2(x1, FLOOR))
@@ -178,7 +178,7 @@ func _build_collision() -> void:
 	add_child(body)
 	# one-way shelves
 	for p in plats:
-		if p.has("sl") or p.has("st"):
+		if int(p.get("sl", 0)) != 0 or int(p.get("st", 0)) != 0:
 			continue
 		var b := StaticBody2D.new()
 		b.collision_layer = 8
@@ -286,15 +286,33 @@ func _draw_terrain() -> void:
 		var sty := int(p.get("sty", 0))
 		var gc := Color(1.0, 0.45, 0.1, 0.6) if sty == 1 else Color(0.5, 0.3, 0.8, 0.4)
 		terrain_draw.draw_rect(Rect2(p["x0"], FLOOR + 330, p["x1"] - p["x0"], 90), gc)
+	# rooms (translucent interiors under roof platforms, as in JS)
+	for rm in Z.get("rooms", []):
+		var rx: float = rm["x0"]
+		var rw: float = float(rm["x1"]) - rx
+		var ry: float = rm["y"]
+		terrain_draw.draw_rect(Rect2(rx, ry, rw, FLOOR - ry), Color(0.047, 0.031, 0.086, 0.78))
+		var by := ry + 14.0
+		while by < FLOOR:
+			terrain_draw.draw_rect(Rect2(rx, by, rw, 2), Color("#1e1630"))
+			by += 28.0
+		var wx := rx + 70.0
+		while wx < rx + rw - 50.0:
+			var arch := PackedVector2Array([Vector2(wx - 16, ry + 130), Vector2(wx - 16, ry + 84), Vector2(wx - 11, ry + 68), Vector2(wx, ry + 60), Vector2(wx + 11, ry + 68), Vector2(wx + 16, ry + 84), Vector2(wx + 16, ry + 130)])
+			terrain_draw.draw_colored_polygon(arch, Color("#07040e"))
+			terrain_draw.draw_rect(Rect2(wx - 12, ry + 64, 24, 64), Color(0.47, 0.35, 0.86, 0.14))
+			wx += 130.0
+		terrain_draw.draw_rect(Rect2(rx + rw - 14, ry, 14, FLOOR - ry), Color("#3a2f52"))
+		terrain_draw.draw_rect(Rect2(rx + rw - 14, ry, 4, FLOOR - ry), Color("#4a3f66"))
 	# stairs / shelves
 	for p in plats:
 		var x0: float = p["x"] - p["w"] / 2.0
-		if p.has("sl"):
+		if int(p.get("sl", 0)) != 0:
 			var yl: float = p["y"] + (38.0 if p["sl"] > 0 else 0.0)
 			var yr: float = p["y"] + (0.0 if p["sl"] > 0 else 38.0)
 			terrain_draw.draw_colored_polygon(PackedVector2Array([Vector2(x0, yl), Vector2(x0 + p["w"], yr), Vector2(x0 + p["w"], FLOOR), Vector2(x0, FLOOR)]), Color("#231b36"))
 			terrain_draw.draw_line(Vector2(x0, yl), Vector2(x0 + p["w"], yr), Color("#4c4166"), 3.0)
-		elif p.has("st"):
+		elif int(p.get("st", 0)) != 0:
 			terrain_draw.draw_rect(Rect2(x0, p["y"], p["w"], FLOOR - p["y"]), Color("#241d36"))
 			terrain_draw.draw_rect(Rect2(x0, p["y"], p["w"], 3), Color("#4c4166"))
 		else:
