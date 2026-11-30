@@ -2486,19 +2486,19 @@ function render(){
   const fade=f.l/f.max;
   if(f.t==='hitspark'){if(FXHIT.complete&&FXHIT.naturalWidth){const fr=Math.min(15,Math.floor((1-fade)*16)),cx=fr%4,cy=Math.floor(fr/4);ui.save();ui.translate(f.x-cam,f.y);ui.rotate(f.rot);if(f.flip)ui.scale(-1,1);ui.globalCompositeOperation='lighter';ui.drawImage(FXHIT,cx*256,cy*256,256,256,-f.sz/2,-f.sz/2,f.sz,f.sz);ui.restore();}continue;}
   if(f.t==='slash'){
-   const p=1-fade, sc=(f.wsc||1), R=(f.r||58)*sc, d=f.dir||1, ccw=d<0;
+   const p=1-fade, sc=(f.wsc||1), R=(f.r||52)*sc, d=f.dir||1;
    const aA=d>0?-1.85:0.85, aB=d>0?0.55:-1.55;
-   const q=Math.min(1,p*1.9), hd=aA+(aB-aA)*q, tl=aA+(aB-aA)*Math.max(0,q-0.62);
+   const q=Math.min(1,p*1.9), hd=aA+(aB-aA)*q, tl=aA+(aB-aA)*Math.max(0,q-.58);
+   const band=(rr0,rr1)=>{ui.beginPath();for(let i=0;i<=9;i++){const a=tl+(hd-tl)*i/9,rr=rr0;const x=Math.cos(a)*rr,y=Math.sin(a)*rr;i?ui.lineTo(x,y):ui.moveTo(x,y);}
+    for(let i=9;i>=0;i--){const a=tl+(hd-tl)*i/9,rr=rr0-(rr0-rr1)*(1-i/9);ui.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}ui.closePath();ui.fill();};
    ui.save();ui.translate(f.x-cam,f.y);if(f.face<0)ui.scale(-1,1);
    ui.globalCompositeOperation='lighter';
-   ui.globalAlpha=fade*.34;ui.fillStyle=f.col;
-   ui.beginPath();ui.arc(0,0,R*1.14,tl,hd,ccw);ui.arc(0,0,R*.30,hd,tl,!ccw);ui.closePath();ui.fill();
-   const gr=ui.createRadialGradient(0,0,R*.42,0,0,R*1.08);
-   gr.addColorStop(0,'rgba(255,255,255,.04)');gr.addColorStop(.6,'rgba(255,255,255,.86)');gr.addColorStop(1,'rgba(255,255,255,.1)');
-   ui.globalAlpha=fade*.88;ui.fillStyle=gr;
-   ui.beginPath();ui.arc(0,0,R*.97,tl,hd,ccw);ui.arc(0,0,R*.56,hd,tl,!ccw);ui.closePath();ui.fill();
-   ui.globalAlpha=fade;ui.strokeStyle='rgba(255,255,255,.95)';ui.lineWidth=2.1*sc;ui.lineCap='round';
-   ui.beginPath();ui.arc(0,0,R*.97,hd-.18,hd,ccw);ui.stroke();
+   ui.globalAlpha=fade*.30;ui.fillStyle=f.col;band(R*1.12,R*.62);
+   const gr=ui.createRadialGradient(0,0,R*.6,0,0,R*1.02);
+   gr.addColorStop(0,'rgba(255,255,255,.5)');gr.addColorStop(.85,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,.35)');
+   ui.globalAlpha=fade*.8;ui.fillStyle=gr;band(R*.98,R*.60);
+   ui.globalAlpha=fade*.9;ui.strokeStyle='rgba(255,255,255,.85)';ui.lineWidth=1.7*sc;ui.lineCap='round';
+   ui.beginPath();ui.arc(0,0,R*.94,hd-.14,hd,d<0);ui.stroke();
    ui.restore();
   }else if(f.t==='ring'){
    const p=1-fade;
