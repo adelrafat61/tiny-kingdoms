@@ -1708,6 +1708,7 @@ function update(){
   else if(e.kind==='skull'&&e.state!=='windup'&&e.state!=='strike'&&e.state!=='recover'){e.hopCd=(e.hopCd==null?40+Math.random()*60:e.hopCd)-1;
    if(e.hopCd<=0){e.hopCd=75+Math.random()*70;const ca=e.state==='chase'?Math.abs(hero.x-e.x):0;if(e.state==='patrol'||(ca>130&&ca<340)){if(e.state==='chase')e.face=hero.x>e.x?1:-1;else if(Math.random()<.35)e.pdir=-e.pdir,e.face=e.pdir;e.hopT=28;}}}
   if(e.kv){const nx=e.x+e.kv;if(groundY(nx)!==Infinity&&!d.boss)e.x=nx;e.kv*=.78;if(Math.abs(e.kv)<.4)e.kv=0;}
+  if(!d.fly&&!d.boss&&!e.buried&&!(e.riseT>0)){const gy2=groundY(e.x);if(gy2!==Infinity&&Math.abs(gy2-e.y)<220)e.y=gy2;} // walkers follow the floor instead of hanging in the air after a ledge
   if(e.stunT>0){e.stunT--;const ha=HURTA[e.kind];setAnim(e,ha||d.idle);if(ha){e.frame=Math.min(SHEETS[ha].n-1,e.stunT>8?0:1);e.hold=true;}continue;}
   if(e.raid&&RAID.on&&!hero.dead){const tv=villagerNear(e.x);
    if(tv&&Math.abs(hero.x-e.x)>230){const dv=tv.x-e.x;e.face=dv>0?1:-1;
