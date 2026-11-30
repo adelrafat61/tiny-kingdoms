@@ -2182,6 +2182,9 @@ function render(){
  for(const e of enemies){const d=ETYPES[e.kind];
   ui.globalAlpha=e.dying?1-e.dead/26:(e.hurtT>5?.5:1);
   {const hy_=e.hopY||0;e.y-=hy_;
+   {const _gsh=groundY(e.x),_gy2=(_gsh===Infinity?e.y:_gsh),_d2=Math.max(0,e.y-_gy2);
+    ui.fillStyle='rgba(0,0,0,'+Math.max(.08,.32-_d2*.003).toFixed(3)+')';ui.beginPath();
+    ui.ellipse(e.x-cam,_gy2+2,Math.max(9,e.w*.46),Math.max(4,e.w*.11),0,0,7);ui.fill();}
   if(e.state==='windup'&&e.hp>0){ // telegraph glow drawn UNDER the body so the sprite stays readable
    ui.globalCompositeOperation='lighter';
    ui.globalAlpha=.20+.24*Math.abs(Math.sin(tick*.45));
@@ -2201,6 +2204,9 @@ function render(){
    ui.globalCompositeOperation='source-over';ui.globalAlpha=1;}
  }
  // hero (cape behind, bats for Hamo)
+ {const _hgy=groundY(hero.x),_hg=(_hgy===Infinity?hero.y:_hgy),_hd=Math.max(0,hero.y-_hg),_hsc=ch().sc||1.36;
+  ui.fillStyle='rgba(0,0,0,'+Math.max(.08,.34-_hd*.0022).toFixed(3)+')';ui.beginPath();
+  ui.ellipse(hero.x-cam,_hg+({nero:5,hamo:0,shadow:7}[S.char]||0)+1,20*_hsc*(1-Math.min(.4,_hd*.0014)),5.6,0,0,7);ui.fill();}
  if(S.char==='shadow')drawCape(hero.x-cam,hero.y,ch().cape,hero.face,ch().sc,0);
  {const wi=(ITEMS[S.equip.weapon]||{}).icon;
   if(wi&&IMG[wi]&&IMG[wi].complete&&!hero.dead&&S.char==='nero'&&!NEWLOOK&&(hero.atkT>0||hero.spT>0)){ // equipped weapon HELD IN HAND (Nero only - Hamo/Shadow have weapons baked into their sprites)
