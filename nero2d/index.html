@@ -1334,7 +1334,7 @@ function hitEnemy(e,dmg,dir){
  const d0=ETYPES[e.kind],hv=hero.combo===1;e.hp-=dmg;e.hurtT=10;e.sq=7;e.flashT=6;
  {const kb=(8+(pk.kb||0))*(hv?1.6:1);if(d0.boss)e.x+=dir*2;else{e.kv=dir*kb*.35;
   if(!(e.stunCd>0)){e.stunT=hv?18:12;e.stunCd=46;if(e.state==='windup'||e.state==='strike'){e.state='recover';e.rt=10;e.struck=true;}}}}
- stopT=Math.max(stopT,crit?9:hv?7:3);shake(hv?5:3);sfx('hit');S.surv.blood=Math.min(100,S.surv.blood+2);
+ stopT=Math.max(stopT,crit?9:hv?7:4);shake(hv?5:3);sfx('hit');S.surv.blood=Math.min(100,S.surv.blood+2);
  fx.push({t:'hit',x:e.x,y:e.y-e.h/2,l:8,max:8});burst(e.x,e.y-e.h/2,4,'#c03040',2.6,1.4,.16,2);
  fx.push({t:'num',x:e.x,y:e.y-e.h-6,v:dmg,l:40,c:crit?'#ffd54f':'#fff'});
  if(crit)fx.push({t:'num',x:e.x,y:e.y-e.h-26,v:'CRIT',l:34,c:'#ffd54f'});
@@ -1370,6 +1370,7 @@ function heroHit(dmg){
    fx.push({t:'num',x:hero.x,y:hero.y-96,v:'BLOCK',l:30,c:'#7cc4ff'});
   }}
  else shake(6);
+ stopT=Math.max(stopT,hero.block?2:5);
  hero.hp-=dmg;hero.hurtT=70;hero.sq=7;sfx('hurt');
  if(!hero.block&&!hero.dead){let ne=null,nd=1e9;for(const e of enemies){if(e.dying||e.buried)continue;const d=Math.abs(e.x-hero.x);if(d<nd){nd=d;ne=e;}}const kd=ne&&nd<400?(hero.x>=ne.x?1:-1):-hero.face;const cr=hero.crouch;hero.vx=kd*(cr?6:4);hero.vy=cr?0:-9.6;if(!cr)hero.onGround=false;hero.hsT=60;hero.atkT=0;hero.slideT=0;} // SotN AlucardHandleDamage: vx 5/3 (x2.4=4), vy -4 (x2.4=-9.6); crouched: vx 2.5 (6), vy 0
  fx.push({t:'num',x:hero.x,y:hero.y-100,v:dmg,l:44,c:'#ff5252'});
