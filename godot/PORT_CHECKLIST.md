@@ -38,3 +38,10 @@ Updated 21:48.
 | VIP/shop structure | N | |
 | Music: 17 CC0 BGM files from JS assets streamed at runtime per zone map ZMUS, boss track on aggro, N toggles mute | V: file fetched live (200, 2.4MB amb5 for zone 2); audible playback NOT verifiable here | SFX (48 files): C 22:26 - swing/hit/hurt/dash/jump/coin/level/die wired, rest not wired, audio unverifiable |
 | Android export | N, awaiting go-ahead | |
+
+## Update 01:30 (Dec 1)
+- V (seen live): JS gold-frame HUD, zone banner, GOAL bar + EXIT arrow, ambient motes, JS vine/flower decor, coffin/statue/crates decor placement, graded sky, stamina bar drains on attack (seen partially).
+- C (coded, NOT seen working): Nero specials SP1-3 (W/S/K + J; stamina cost, hit frame, nova heal). First live test was inconclusive: hawks hurt the idle hero during the test, so no clean SP frame was captured.
+- Stamina: attack needs 15 and costs 18, dash needs 20 and costs 16/22, block drains, guard needs 14. Regen 51/s. Taken from the JS numbers.
+- Still not ported: blood meter (BL bar shows n/a), minimap, crouch/slide, per-type enemy AI, fx art, torch/lamp glows, floor light pillars, Marna "?" marker, touch buttons off the HUD.
+- Hawks and bats harass the idle hero in zone 0 (JS has none at this spot): to fix.
