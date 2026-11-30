@@ -2533,7 +2533,7 @@ function render(){
   else{const d=Math.max(0,Math.round(Math.abs(_ex-hero.x)/10));_txt='GOAL: reach the EXIT >> '+d+' m';}
   ui.save();ui.textAlign='center';ui.font='13px monospace';
   // while a boss bar is up it already says what to do, and the strip would land on top of it
-  if(!(arena||_boss)){const _tw=ui.measureText(_txt).width+24;ui.fillStyle='rgba(8,4,16,.62)';ui.fillRect(W/2-_tw/2,50,_tw,22);
+  if(!(arena||enemies.some(e=>e.boss&&e.hp>0&&Math.abs(e.x-hero.x)<720))){const _tw=ui.measureText(_txt).width+24;ui.fillStyle='rgba(8,4,16,.62)';ui.fillRect(W/2-_tw/2,50,_tw,22);
    ui.fillStyle='#ffe29a';ui.fillText(_txt,W/2,65);}
   if(!arena&&!_boss){const sx=_ex-cam,pul=Math.sin(tick*.12)*6,off=sx>W-60||sx<60;
    if(off){const right=sx>W/2,ax=right?W-44+pul:44-pul,ay=H/2-30,dir=right?1:-1;
