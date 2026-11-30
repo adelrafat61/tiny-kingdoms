@@ -28,7 +28,9 @@ Updated 21:33.
 | Hero crit/back-attack/perks/stamina/block | N | |
 | Survival: hunger/thirst drain, HP loss, warnings, HUD bars, potion restores | C (not seen live) | blood meter N |
 | Sub-weapons: bolt (U, 25 MP), axe (O, 2 hearts), cross slash (P here, JS uses I; Godot I = gear) + MP regen | C (not seen live) | no touch buttons yet |
-| Hero SP1-3 sheet specials (stamina), block, crouch, slide, back-dash | N | |
+| Hero back-dash (dash with no direction) | V in clip earlier (roll/dash) | |
+| Block (K, 25% damage when facing attacker; no stamina cost, no block anim) | C | |
+| Hero SP1-3 sheet specials, crouch, slide, stamina bar | N | |
 | World map panel (M): waystone list + travel + relic status | C (not seen live) | graphical minimap N |
 | Save/load | C | user://save.json; written on loot/kill |
 | VIP/shop structure | N | |
