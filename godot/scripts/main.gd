@@ -61,6 +61,14 @@ func _ready() -> void:
 		hero.set_physics_process(false)
 		ui.say("THE CRIMSON ECHO", Db.D["INTRO"], func(): hero.set_physics_process(true))
 
+var music
+
+func _music_tick() -> void:
+	if music == null:
+		music = preload("res://scripts/music.gd").new()
+		add_child(music)
+	music.play_for(cur_zone, cur_sub != "", _boss_alive() and boss_ref.aggro)
+
 func load_zone(zi: int, x: float, sub: String = "") -> void:
 	if world != null:
 		world.queue_free()
@@ -308,6 +316,7 @@ func _process(delta: float) -> void:
 		_toggle_panel("gear")
 	if TouchState.take("map"):
 		_toggle_panel("map")
+	_music_tick()
 	_survival(delta)
 	_subweapons(delta)
 	_interact()
@@ -436,6 +445,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 			else:
 				hero.set_physics_process(false)
 				ui.open_panel("gear")
+		elif ev.keycode == KEY_N and music != null:
+			music.toggle()
 		elif ev.keycode == KEY_M:
 			if ui.panel.visible:
 				ui.close_panel()
