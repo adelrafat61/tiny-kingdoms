@@ -1975,20 +1975,23 @@ function drawIntro(){
 // ===== NPCs, side quests and the village raid (original names and dialogue) =====
 let npcDlg=null,npcCd=0;
 const NPCS=[
- {id:'marna',zone:0,x:760,name:'MARNA THE FERRYWOMAN',anim:'vgirl_idle',sc:1.2,need:5,rew:60,
+ {id:'marna',zone:0,x:760,name:'MARNA THE FERRYWOMAN',anim:'vgirl_idle',sc:1.07,need:5,rew:60,
   hi:['The mist is thick tonight. I used to ferry travellers across. Now nobody crosses.','Thin out the creatures on the road and I will pay you. Put down five of them.'],
   rem:'Five, remember. The road is still full of teeth.',ok:['Five down! You swing like someone who means it.','Take this. Coin is useless to me out here.'],after:'The road feels quieter. Keep going east.'},
- {id:'teodor',zone:1,x:620,name:'OLD TEODOR',anim:'war_idle',sc:1.1,need:10,rew:150,hearts:4,
+ {id:'teodor',zone:1,x:620,name:'OLD TEODOR',anim:'war_idle',sc:1.29,need:10,rew:150,hearts:4,
   hi:['I kept the bell here for forty years. Then the red rain came and the dead began to walk.','Ten of them, hunter. Cut down ten and I will share what I hid under the floor.'],
   rem:'Not yet ten. I can still hear them scratching.',ok:['Ten! My old bones sing.','Here, the coin and some hearts I saved. May they keep you standing.'],after:'The bell is quiet now. Thank you.'},
- {id:'ilse',zone:2,x:640,name:'SISTER ILSE',anim:'countess_idle',sc:1.1,need:0,rew:0,
+ {id:'ilse',zone:2,x:640,name:'SISTER ILSE',anim:'countess_idle',sc:1.07,need:0,rew:0,
   hi:['Few come this deep alive.','At the far end of the castle waits Malchor, the Crimson Echo. Every guardian you break weakens the seal on him.','Follow the gold arrow. Do not trust the quiet rooms.'],
   rem:'',ok:[],after:'The echo grows louder. Go on.'},
 ];
 const VPOS=[1160,1230,1300];
+// drawn body heights measured from the sheets (alpha bbox): vgirl 70, war 58, countess 70.
+// the rig hero is 55*1.36 = 75px, so every NPC is scaled to land at the same 75px.
+const VILLSC={vgirl_idle:1.07,war_idle:1.29,countess_idle:1.07};
 let VILL=VPOS.map((x,i)=>({x,hp:30,max:30,alive:1,name:['PIP','HESTA','DORAN'][i],anim:['vgirl_idle','war_idle','countess_idle'][i],frame:0,ft:0}));
 let RAID={on:false,wait:0};
-const ELDER={x:1400,name:'ELDER BRANNOC',anim:'war_idle',sc:1.15,frame:0,ft:0};
+const ELDER={x:1400,name:'ELDER BRANNOC',anim:'war_idle',sc:1.29,frame:0,ft:0};
 function stairY(x){let b=Infinity;for(const p of (STAGE.plats||[])){if(!p.sl)continue;if(x>=p.x-p.w/2&&x<=p.x+p.w/2){const t=(x-(p.x-p.w/2))/p.w,yy=p.y+38*(p.sl>0?1-t:t);if(yy<b)b=yy;}}return b;}
 function npcGround(x){let g=groundY(x);if(g===Infinity)return FLOOR;const st=stairY(x);return st<g?st:g;}
 function npcNear(){if(inSub||npcDlg||dlgI>=0||introI>=0)return null;
@@ -2056,7 +2059,7 @@ function drawNpcs(){
  if(zone===0){
   ui.font='11px monospace';
   for(const v of VILL){if(!v.alive)continue;v.y=npcGround(v.x);const sx=v.x-cam;if(sx<-100||sx>W+100)continue;
-   draw(v,1.0,hero.x<v.x);ui.fillStyle='#bfe6a8';ui.fillText(v.name,sx,v.y-118);
+   draw(v,VILLSC[v.anim]||1.0,hero.x<v.x);ui.fillStyle='#bfe6a8';ui.fillText(v.name,sx,v.y-118);
    ui.fillStyle='#300';ui.fillRect(sx-18,v.y-112,36,4);ui.fillStyle='#6fe06f';ui.fillRect(sx-18,v.y-112,36*Math.max(0,v.hp/v.max),4);}
   ELDER.y=npcGround(ELDER.x);{const sx=ELDER.x-cam;if(sx>-100&&sx<W+100){draw(ELDER,ELDER.sc,hero.x<ELDER.x);ui.fillStyle='#ffd9a0';ui.fillText('ELDER BRANNOC',sx,ELDER.y-130);
    const st=qs('elder');const mk=st===0||st===4?'!':st===3?'?':'';if(mk){ui.fillStyle='#ffd54f';ui.font='bold 20px monospace';ui.fillText(mk,sx,ELDER.y-150-Math.sin(tick*.1)*3);ui.font='11px monospace';}
