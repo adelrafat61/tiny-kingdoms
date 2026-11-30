@@ -2498,7 +2498,7 @@ function render(){
    gr.addColorStop(0,'rgba(255,255,255,.5)');gr.addColorStop(.85,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,.35)');
    ui.globalAlpha=fade*.8;ui.fillStyle=gr;band(R*.98,R*.60);
    ui.globalAlpha=fade*.9;ui.strokeStyle='rgba(255,255,255,.85)';ui.lineWidth=1.7*sc;ui.lineCap='round';
-   ui.beginPath();ui.arc(0,0,R*.94,hd-.14,hd,d<0);ui.stroke();
+   ui.beginPath();ui.arc(0,0,R*.94,hd-.14,hd);ui.stroke();
    ui.restore();
   }else if(f.t==='ring'){
    const p=1-fade;
