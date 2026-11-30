@@ -331,7 +331,7 @@ func _process(delta: float) -> void:
 	else:
 		cam.offset = Vector2.ZERO
 	hud_l.text = "HP %d / %d   LV %d  XP %d/%d   GOLD %d" % [hero.hp, hero.max_hp, G.level, G.xp, G.level * 60, G.gold]
-	hud_r.text = "%s  %s    MP %d/%d  HEARTS %d  POTIONS %d   [U bolt  O axe  P cross  Q potion  I gear  M map  K block  N music]" % [String(world.Z.get("name", "")), near_hint, int(G.mp), G.max_mp(), G.hearts, G.potions] 
+	hud_r.text = near_hint
 	if msg_t > 0.0:
 		msg_t -= delta
 		if msg_t <= 0.0:
@@ -686,18 +686,24 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 5
 	add_child(layer)
+	var hd := Control.new()
+	hd.set_script(load("res://scripts/hud_draw.gd"))
+	layer.add_child(hd)
 	hud_l = Label.new()
+	hud_l.visible = false
 	hud_l.position = Vector2(18, 10)
 	hud_l.add_theme_font_size_override("font_size", 16)
 	hud_l.add_theme_color_override("font_color", Color("#ff8fa8"))
 	layer.add_child(hud_l)
 	hud_r = Label.new()
-	hud_r.position = Vector2(18, 34)
+	hud_r.position = Vector2(270, 56)
 	hud_r.add_theme_font_size_override("font_size", 13)
 	hud_r.add_theme_color_override("font_color", Color("#9a90b0"))
 	layer.add_child(hud_r)
 	bar_h = _bar(layer, Vector2(18, 58), Color("#e8a85a"))
 	bar_t = _bar(layer, Vector2(110, 58), Color("#5ac8e8"))
+	bar_h.visible = false
+	bar_t.visible = false
 	msg_l = Label.new()
 	msg_l.position = Vector2(0, 90)
 	msg_l.size = Vector2(960, 30)

@@ -1,0 +1,97 @@
+extends Control
+# JS gold-frame HUD (gPanel/gBar port). Coordinates are the JS 960x540 logical view.
+const GOLDL := Color("#ffd76a")
+const BONE := Color("#e8e0c8")
+const DIM := Color("#9a90b0")
+var frame: Texture2D
+var main: Node
+var banner_name := ""
+var banner_t := 0.0
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame = load("res://art/js/ui_frame.png")
+
+func _process(d: float) -> void:
+	if main == null:
+		main = get_tree().get_first_node_in_group("main")
+	if main != null and main.get("world") != null and main.world.Z != null:
+		var nm := String(main.world.Z.get("name", ""))
+		if nm != banner_name:
+			banner_name = nm
+			banner_t = 5.5
+	banner_t = maxf(0.0, banner_t - d)
+	queue_redraw()
+
+func _panel(x: float, y: float, w: float, h: float) -> void:
+	draw_rect(Rect2(x, y, w, h), Color(0.031, 0.02, 0.055, 0.94))
+	if frame == null:
+		draw_rect(Rect2(x + 3.5, y + 3.5, w - 7, h - 7), Color("#c9a227"), false, 1.5)
+		return
+	var c := 7.0
+	var fw := float(frame.get_width())
+	var fh := float(frame.get_height())
+	draw_texture_rect_region(frame, Rect2(x, y, c, c), Rect2(0, 0, c, c))
+	draw_texture_rect_region(frame, Rect2(x + w - c, y, c, c), Rect2(fw - c, 0, c, c))
+	draw_texture_rect_region(frame, Rect2(x, y + h - c, c, c), Rect2(0, fh - c, c, c))
+	draw_texture_rect_region(frame, Rect2(x + w - c, y + h - c, c, c), Rect2(fw - c, fh - c, c, c))
+	var tx := c
+	while tx < w - c:
+		var cw := minf(fw - 2 * c, w - c - tx)
+		draw_texture_rect_region(frame, Rect2(x + tx, y, cw, c), Rect2(c, 0, cw, c))
+		draw_texture_rect_region(frame, Rect2(x + tx, y + h - c, cw, c), Rect2(c, fh - c, cw, c))
+		tx += fw - 2 * c
+	var ty := c
+	while ty < h - c:
+		var ch := minf(fh - 2 * c, h - c - ty)
+		draw_texture_rect_region(frame, Rect2(x, y + ty, c, ch), Rect2(0, c, c, ch))
+		draw_texture_rect_region(frame, Rect2(x + w - c, y + ty, c, ch), Rect2(fw - c, c, c, ch))
+		ty += fh - 2 * c
+
+func _bar(x: float, y: float, w: float, h: float, f: float, c1: Color, c2: Color) -> void:
+	f = clampf(f, 0.0, 1.0)
+	var i := maxf(1.5, minf(3.0, (h - 2.0) / 2.0))
+	draw_rect(Rect2(x, y, w, h), Color("#080510"))
+	if f > 0.0:
+		var fwid := (w - 2 * i) * f
+		var hh := h - 2 * i
+		draw_rect(Rect2(x + i, y + i, fwid, hh * 0.5), c1)
+		draw_rect(Rect2(x + i, y + i + hh * 0.5, fwid, hh * 0.5), c1.lerp(c2, 0.8))
+	draw_rect(Rect2(x - 0.5, y - 0.5, w + 1, h + 1), Color("#c9a227"), false, 1.0)
+
+func _t(s: String, x: float, y: float, sz: int, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
+	var f := get_theme_default_font()
+	draw_string_outline(f, Vector2(x, y), s, align, w, sz, 3, Color(0, 0, 0, 0.8))
+	draw_string(f, Vector2(x, y), s, align, w, sz, col)
+
+func _draw() -> void:
+	if main == null or main.get("hero") == null:
+		return
+	var h = main.hero
+	var lv: int = G.level
+	_panel(8, 6, 238, 62)
+	_bar(72, 12, 166, 14, float(h.hp) / float(maxi(1, h.max_hp)), Color("#ff7a66"), Color("#8e1414"))
+	_t("%d / %d" % [maxi(0, h.hp), h.max_hp], 72, 23, 11, BONE, HORIZONTAL_ALIGNMENT_CENTER, 166)
+	_bar(72, 31, 80, 7, 1.0, Color("#b8d468"), Color("#5e7a1e"))
+	_bar(158, 31, 80, 7, G.mp / maxf(1.0, float(G.max_mp())), Color("#7aa0ff"), Color("#1e3a8a"))
+	_bar(72, 42, 166, 5, minf(1.0, float(G.xp) / float(lv * 60)), Color("#f0c860"), Color("#8a6a10"))
+	_t("Lv %d" % lv, 16, 23, 13, GOLDL)
+	_t("XP %d/%d" % [G.xp, lv * 60], 16, 41, 10, DIM)
+	_t("GOLD %d" % G.gold, 16, 60, 11, GOLDL)
+	_t("POTIONS %d" % G.potions, 88, 60, 11, Color("#8fd48a"))
+	_t("HEARTS %d" % G.hearts, 100, 60, 11, Color("#ff8fa8"), HORIZONTAL_ALIGNMENT_RIGHT, 138)
+	_panel(8, 72, 238, 22)
+	_bar(34, 79, 52, 7, G.hunger / 100.0, Color("#e8a85a"), Color("#8a5a1a"))
+	_bar(106, 79, 52, 7, G.thirst / 100.0, Color("#5ac8e8"), Color("#1a6a8a"))
+	_bar(178, 79, 52, 7, 1.0, Color("#e85a7a"), Color("#8a1a30"))
+	_t("FD", 16, 85, 10, Color("#a89c86"))
+	_t("WT", 88, 85, 10, Color("#a89c86"))
+	_t("BL", 160, 85, 10, Color("#a89c86"))
+	if banner_t > 0.0:
+		var a := 1.0 if banner_t > 1.0 else banner_t
+		modulate.a = 1.0
+		var col := Color(1, 1, 1, a)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_panel(350, 4, 260, 42)
+		_t(banner_name.to_upper(), 350, 28, 22, Color(GOLDL, a), HORIZONTAL_ALIGNMENT_CENTER, 260)
