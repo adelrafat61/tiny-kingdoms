@@ -36,5 +36,5 @@ Updated 21:48.
 | World map panel (M): waystone list (30) + relic status V screenshot 21:36; travel button not clicked | V list / C travel | graphical minimap N |
 | Save/load | C | user://save.json; written on loot/kill |
 | VIP/shop structure | N | |
-| Music: 17 CC0 BGM files from JS assets streamed at runtime per zone map ZMUS, boss track on aggro, N toggles mute | V: file fetched live (200, 2.4MB amb5 for zone 2); audible playback NOT verifiable here | SFX (48 files) N |
+| Music: 17 CC0 BGM files from JS assets streamed at runtime per zone map ZMUS, boss track on aggro, N toggles mute | V: file fetched live (200, 2.4MB amb5 for zone 2); audible playback NOT verifiable here | SFX (48 files): C 22:26 - swing/hit/hurt/dash/jump/coin/level/die wired, rest not wired, audio unverifiable |
 | Android export | N, awaiting go-ahead | |
