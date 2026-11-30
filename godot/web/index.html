@@ -111,7 +111,23 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":205428,"index.wasm":38057390},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+(function(){
+  window.__swReady = new Promise(function(resolve){
+    if (!('serviceWorker' in navigator) || !('DecompressionStream' in window)) { resolve(); return; }
+    navigator.serviceWorker.register('sw.js', {scope: './'}).then(function(){
+      if (navigator.serviceWorker.controller) { resolve(); return; }
+      navigator.serviceWorker.addEventListener('controllerchange', function(){ resolve(); });
+      navigator.serviceWorker.ready.then(function(){ setTimeout(function(){ resolve(); }, 1800); });
+    }).catch(function(){ resolve(); });
+  });
+  if (window.Engine && Engine.prototype.startGame) {
+    var _s = Engine.prototype.startGame;
+    Engine.prototype.startGame = function(o){ var self = this; return window.__swReady.then(function(){ return _s.call(self, o); }); };
+  }
+})();
+</script>
+<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":181236,"index.wasm":38057390},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
