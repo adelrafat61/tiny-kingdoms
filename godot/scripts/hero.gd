@@ -35,6 +35,7 @@ var roll_t := 0.0
 var roll_dir := 1
 var hurt_t := 0.0
 var dead := false
+var trail_t := 0.0
 var was_on_floor := true
 var _prev_attack := false
 var _prev_dash := false
@@ -50,6 +51,8 @@ func _ready() -> void:
 	SheetArt.add_anim(sf, "attack2", "res://art/rh_Attack2.png", 128, 64, 16.0, false)
 	SheetArt.add_anim(sf, "hit", "res://art/rh_Hit.png", 128, 64, 12.0, false)
 	SheetArt.add_anim(sf, "roll", "res://art/rh_Roll.png", 128, 64, 18.0, false)
+	SheetArt.add_anim(sf, "dash", "res://art/rh_Crouch.png", 128, 64, 12.0, true)
+	SheetArt.add_anim(sf, "block", "res://art/rh_Block.png", 128, 64, 8.0, true)
 	SheetArt.add_anim(sf, "jump", "res://art/rh_Jump.png", 128, 64, 12.0, false)
 	SheetArt.add_anim(sf, "fall", "res://art/rh_Fall.png", 128, 64, 12.0, true)
 	SheetArt.add_anim(sf, "death", "res://art/rh_Death.png", 128, 64, 10.0, false)
@@ -126,6 +129,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if st == S.ROLL:
 		roll_t -= delta
+		trail_t -= delta
+		if trail_t <= 0.0:
+			trail_t = 0.035
+			_ghost()
 		velocity.y = min(velocity.y + GRAV * delta, MAX_FALL)
 		velocity.x = roll_dir * ROLL_V * clampf(roll_t / ROLL_T, 0.3, 1.0)
 		move_and_slide()
@@ -222,7 +229,7 @@ func _set_state(s: int) -> void:
 		S.FALL: anim = "fall"
 		S.ATTACK: anim = "attack"
 		S.HURT: anim = "hit"
-		S.ROLL: anim = "roll"
+		S.ROLL: anim = "dash"
 		S.DEAD: anim = "death"
 	if s != S.ATTACK:
 		sprite.play(anim)
@@ -276,7 +283,28 @@ func die() -> void:
 	sprite.play("death")
 	died.emit()
 
+func _ghost() -> void:
+	var g := Sprite2D.new()
+	var fr: Texture2D = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	g.texture = fr
+	g.centered = true
+	g.offset = sprite.offset
+	g.scale = sprite.scale
+	g.flip_h = sprite.flip_h
+	g.global_position = global_position
+	g.modulate = Color(0.65, 0.4, 1.0, 0.5)
+	g.z_index = 0
+	get_parent().add_child(g)
+	var tw := g.create_tween()
+	tw.tween_property(g, "modulate:a", 0.0, 0.22)
+	tw.tween_callback(g.queue_free)
+
 func _process(_d: float) -> void:
+	var blk: bool = (Input.is_key_pressed(KEY_K) or TouchState.blocking) and st == S.IDLE
+	if blk and sprite.animation != "block":
+		sprite.play("block")
+	elif not blk and sprite.animation == "block" and st == S.IDLE:
+		sprite.play("idle")
 	sprite.flip_h = facing > 0
 	var lean := 0.0
 	if st == S.RUN:
