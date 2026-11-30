@@ -4,7 +4,7 @@ cd /tmp/godot/crimson-echo
 rm -rf build && mkdir -p build
 /tmp/godot/bin/Godot_v4.5-stable_linux.x86_64 --headless --path . --export-release "Web" build/index.html >/dev/null 2>&1
 cd build
-mkdir -p music && cp ../webmusic/*.ogg music/
+mkdir -p music && cp /tmp/godot/webmusic/*.ogg music/
 gzip -9 -c index.wasm > index.wasm.gz
 SIZE=$(stat -c%s index.wasm)
 rm -f index.wasm
