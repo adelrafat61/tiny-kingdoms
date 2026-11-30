@@ -177,3 +177,4 @@ each page's terms get recorded here) or replacing the sheets with script-drawn a
 - Music in web/music/ (17 OGG files) is the JS build's music. The JS credits list CC0 sources for only four of them (StarNinjas "Abandoned Castle Music", Paul Wortmann "Dark Cavern Ambient", qubodup/yd "Dark Shrine Loop", northivanastan "Death Waltz"). The source of the other tracks (amb2/3/5/6/8, boss, cathedral, grotto, light1, menu, night1/2/3) is NOT recorded. Treat as unverified licence until Adel confirms.
 - Hamo and shadow mains are not carried into Godot (Adel's instruction). Hero is the Nero sheets only.
 - Godot SFX (godot/sfx/, 48 clips): same Kenney "50 RPG sound effects" CC0 files as the JS build.
+- Godot UI font: "Grenze Gotisch" (SIL OFL 1.1, Omnibus-Type), extracted from the JS build's embedded woff2 into godot/fonts/. OFL permits embedding.
