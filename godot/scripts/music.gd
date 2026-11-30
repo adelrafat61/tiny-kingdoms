@@ -9,6 +9,7 @@ var cur := ""
 var base := ""
 var busy := false
 var muted := false
+var status := "init"
 
 func _ready() -> void:
 	player = AudioStreamPlayer.new()
@@ -18,6 +19,7 @@ func _ready() -> void:
 	http.request_completed.connect(_done)
 	add_child(http)
 	if OS.has_feature("web"):
+		status = "web"
 		base = str(JavaScriptBridge.eval("location.href.split('?')[0].replace(/[^\\/]*$/, '')"))
 
 func play_for(zone: int, sub: bool, boss: bool) -> void:
@@ -29,10 +31,12 @@ func play_for(zone: int, sub: bool, boss: bool) -> void:
 		_start(key)
 	elif not busy and base != "":
 		busy = true
-		http.request(base + "music/bgm_" + key + ".ogg")
+		var er := http.request(base + "music/bgm_" + key + ".ogg")
+		status = "req %s err %d" % [key, er]
 
-func _done(_r: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
+func _done(res: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
 	busy = false
+	status = "done res %d code %d bytes %d" % [res, code, body.size()]
 	var key := want
 	if code == 200 and body.size() > 1000:
 		var s := AudioStreamOggVorbis.load_from_buffer(body)
