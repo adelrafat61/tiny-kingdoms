@@ -2133,6 +2133,7 @@ function render(){
 for(let li=0;li<ZB.layers.length;li++){const pz=ZB.par[li];const off=-(cam*pz)%bw2;
   for(let x=off-bw2;x<W+bw2;x+=bw2)ui.drawImage(IMG[ZB.layers[li]],Math.round(x),by,bw2,bh2);}
  ui.fillStyle=ZB.tint;ui.fillRect(-8,-8,W+16,H+16);
+ ui.fillStyle=ZB.tint;ui.fillRect(-8,-8,W+16,H+16);
  {const _sh=(n)=>{const v=Math.sin(n*127.1+zone*311.7)*43758.5453;return v-Math.floor(v);};
   const _pz=0.055,_bw=400,_off=-(cam*_pz)%_bw,_yb=FLOOR-172;
   for(let _i=-1;_i<Math.ceil(W/_bw)+2;_i++){const _bx=_off+_i*_bw;
