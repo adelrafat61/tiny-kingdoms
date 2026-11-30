@@ -757,9 +757,9 @@ func _build_touch() -> void:
 	_tbtn(root, "O", Vector2(668, 362), "axe", 52)
 	_tbtn(root, "P", Vector2(668, 304), "cross", 52)
 	_tbtn(root, "K", Vector2(610, 420), "block", 52)
-	_tbtn(root, "Q", Vector2(880, 12), "potion", 44)
-	_tbtn(root, "I", Vector2(830, 12), "gear", 44)
-	_tbtn(root, "M", Vector2(780, 12), "map", 44)
+	_tbtn(root, "Q", Vector2(880, 120), "potion", 44)
+	_tbtn(root, "I", Vector2(830, 120), "gear", 44)
+	_tbtn(root, "M", Vector2(780, 120), "map", 44)
 
 func _on_hero_died() -> void:
 	hitstop(160)

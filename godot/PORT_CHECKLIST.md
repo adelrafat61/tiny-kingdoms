@@ -11,7 +11,7 @@ Updated 21:48.
 | Enemies from ETYPES (patrol/chase/telegraphed melee/ranged/fly/buried) | C | generic AI, not frame-matched to JS |
 | Per-type special AI | N | |
 | Bosses: HP bar, phase lines, all 7 BM_TAB moves (wave, embers, rain, volley, charge, leap, spikes) per boss table | C (headless-run no errors, not seen live) | boss5 spawn y looked off headless, check |
-| Boss arenas / gates / bdoors | N | | (coded 21:50: hero clamped +-520 of boss home once aggro; not seen live)
+| Boss arenas / gates / bdoors | C | | (coded 21:50: hero clamped +-520 of boss home once aggro; not seen live)
 | XP / level / gold / vessel / heal-on-kill | C | formulas from JS |
 | Chests, urns, ores, loot | C | |
 | Doors to sub-zones and back, links between zones (need check) | C | |
