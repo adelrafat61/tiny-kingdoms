@@ -265,6 +265,20 @@ func _draw_terrain() -> void:
 			for v in top:
 				hl.append(v + Vector2(0, 3))
 			terrain_draw.draw_polyline(hl, fl.lightened(0.14), 1.0)
+		var bk := Color(0, 0, 0, 0.30)
+		for bi in range(int(i * 8 / 16), int((j * 8 + 8) / 16)):
+			var ci := mini(bi * 2, n - 1)
+			var gy2: float = cols[ci]
+			if gy2 == INF:
+				continue
+			var row := 0
+			var ry := 8.0
+			while gy2 + ry < FLOOR + 380.0:
+				terrain_draw.draw_rect(Rect2(bi * 16.0, gy2 + ry, 16, 2), bk)
+				if (bi + row) % 2 == 0:
+					terrain_draw.draw_rect(Rect2(bi * 16.0, gy2 + ry, 2, 22), bk)
+				ry += 22.0
+				row += 1
 		i = j + 1
 	# pits
 	for p in pits:

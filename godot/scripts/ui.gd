@@ -16,7 +16,7 @@ var active := false
 func _ready() -> void:
 	layer = 9
 	box = PanelContainer.new()
-	box.position = Vector2(120, 380)
+	box.position = Vector2(120, 175)
 	box.size = Vector2(720, 120)
 	var v := VBoxContainer.new()
 	title_l = Label.new()

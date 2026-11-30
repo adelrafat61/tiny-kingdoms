@@ -291,9 +291,34 @@ func _on_enemy_died(e) -> void:
 		hero.hp = mini(hero.max_hp, hero.hp + 6)
 	G.save()
 
+var rot_label: Label
+var fs_tried := false
+
+func _portrait_fix() -> void:
+	var sz := DisplayServer.window_get_size()
+	var portrait := sz.y > sz.x
+	var w := get_window()
+	w.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP if portrait else Window.CONTENT_SCALE_ASPECT_EXPAND
+	if rot_label == null:
+		var cl := CanvasLayer.new()
+		cl.layer = 50
+		add_child(cl)
+		rot_label = Label.new()
+		rot_label.text = "TURN YOUR PHONE SIDEWAYS (landscape) for the full game view"
+		rot_label.position = Vector2(60, 8)
+		rot_label.add_theme_color_override("font_color", Color("#ffd54f"))
+		cl.add_child(rot_label)
+	rot_label.visible = portrait
+
+func _input(ev: InputEvent) -> void:
+	if not fs_tried and ev is InputEventScreenTouch and ev.pressed and OS.has_feature("web"):
+		fs_tried = true
+		JavaScriptBridge.eval("try{var e=document.documentElement;(e.requestFullscreen?e.requestFullscreen():Promise.resolve()).then(function(){return screen.orientation.lock('landscape')}).catch(function(){})}catch(x){}")
+
 func _process(delta: float) -> void:
 	if hero == null or cam == null or world == null:
 		return
+	_portrait_fix()
 	cam.position = hero.global_position + Vector2(0, -46)
 	if shake_t > 0.0:
 		shake_t -= delta
