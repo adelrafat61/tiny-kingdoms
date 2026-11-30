@@ -1,5 +1,5 @@
 # Port checklist (JS v21-ui -> Godot). Status: V = verified live (screenshot/measurement), C = coded, headless-tested only, N = not ported.
-Updated 21:38.
+Updated 21:48.
 | System | Status | Note |
 |---|---|---|
 | Data tables (ZONES 15, ETYPES 45, ITEMS, SUBS 10, NPCS, INTRO, ALLWAYS, RECIPES, ZBG) | C | exported JSON in data/, loaded by Db |
@@ -31,9 +31,10 @@ Updated 21:38.
 | Sub-weapons: bolt (U, 25 MP), axe (O, 2 hearts), cross slash (P here, JS uses I; Godot I = gear) + MP regen; touch buttons U/O/P/K/Q/I/M | C (not seen live) | |
 | Hero back-dash (dash with no direction) | V in clip earlier (roll/dash) | |
 | Block (K, 25% damage when facing attacker; no stamina cost, no block anim) | C | |
-| Hero SP1-3 sheet specials, crouch, slide, stamina bar | N | |
+| Dash = crouch-slide pose + purple afterimage trail; block pose | C/V partial (slide pose seen in a frame) | needs clip |
+| Hero SP1-3 sheet specials, stamina bar | N | |
 | World map panel (M): waystone list (30) + relic status V screenshot 21:36; travel button not clicked | V list / C travel | graphical minimap N |
 | Save/load | C | user://save.json; written on loot/kill |
 | VIP/shop structure | N | |
-| Audio | N | |
+| Music: 17 CC0 BGM files from JS assets streamed at runtime per zone map ZMUS, boss track on aggro, N toggles mute | V: file fetched live (200, 2.4MB amb5 for zone 2); audible playback NOT verifiable here | SFX (48 files) N |
 | Android export | N, awaiting go-ahead | |
