@@ -288,7 +288,7 @@ func _process(delta: float) -> void:
 	else:
 		cam.offset = Vector2.ZERO
 	hud_l.text = "HP %d / %d   LV %d  XP %d/%d   GOLD %d" % [hero.hp, hero.max_hp, G.level, G.xp, G.level * 60, G.gold]
-	hud_r.text = "%s  %s" % [String(world.Z.get("name", "")), near_hint]
+	hud_r.text = "%s  %s    MP %d/%d  HEARTS %d  POTIONS %d   [U bolt 25mp  O axe 2h  P cross 3h  Q potion  I gear]" % [String(world.Z.get("name", "")), near_hint, int(G.mp), G.max_mp(), G.hearts, G.potions]
 	if msg_t > 0.0:
 		msg_t -= delta
 		if msg_t <= 0.0:
@@ -303,6 +303,7 @@ func _process(delta: float) -> void:
 	else:
 		bossbar.visible = false
 	_survival(delta)
+	_subweapons(delta)
 	_interact()
 	# fell into a pit
 	if hero.global_position.y > 1000.0:
@@ -330,6 +331,48 @@ func _need_names(need: String) -> String:
 
 func _boss_alive() -> bool:
 	return boss_ref != null and is_instance_valid(boss_ref) and not boss_ref.dead
+
+func _hproj(kind: String, pos: Vector2, vel: Vector2, dmg: int, life: float) -> void:
+	var p := Node2D.new()
+	p.set_script(preload("res://scripts/hproj.gd"))
+	p.kind = kind
+	p.position = pos
+	p.vel = vel
+	p.dmg = dmg
+	p.life = life
+	world.add_child(p)
+
+func _subweapons(delta: float) -> void:
+	G.mp = minf(float(G.max_mp()), G.mp + 5.0 * delta)
+	if hero.dead or ui.is_open() or hero.st == 5 or hero.st == 7:
+		return
+	var f: int = hero.facing
+	var hp: Vector2 = hero.global_position
+	if Input.is_key_pressed(KEY_U) and not _u and G.mp >= 25.0:
+		G.mp -= 25.0
+		_hproj("bolt", hp + Vector2(f * 40.0, -64.0), Vector2(f * 660.0, 0), int(G.atk() * 1.2), 1.2)
+	if Input.is_key_pressed(KEY_I) and not _i and G.hearts >= 3 and false:
+		pass
+	if Input.is_key_pressed(KEY_O) and not _o and G.hearts >= 2:
+		G.hearts -= 2
+		_hproj("axe", hp + Vector2(f * 30.0, -90.0), Vector2(f * 330.0, -540.0), int(G.atk() * 1.5), 1.25)
+	_u = Input.is_key_pressed(KEY_U)
+	_o = Input.is_key_pressed(KEY_O)
+	_i2 = Input.is_key_pressed(KEY_P)
+	if Input.is_key_pressed(KEY_P) and not _i2_prev and G.hearts >= 3:
+		G.hearts -= 3
+		for e in get_tree().get_nodes_in_group("enemy"):
+			if not e.dead and absf(e.global_position.x - (hp.x + f * 60.0)) < 120.0 and e.global_position.y > hp.y - 150.0 and e.global_position.y - e.bh < hp.y:
+				e.take_hit(int(G.atk() * 2), f)
+				_on_hit_landed(e.global_position + Vector2(0, -46), int(G.atk() * 2), true)
+		shake_t = 0.2
+	_i2_prev = Input.is_key_pressed(KEY_P)
+
+var _u := false
+var _o := false
+var _i := false
+var _i2 := false
+var _i2_prev := false
 
 func _survival(delta: float) -> void:
 	if hero.dead or ui.is_open():

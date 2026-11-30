@@ -17,6 +17,7 @@ static var flags := {}
 static var relics := {}
 static var quests := {}
 static var intro_seen := false
+static var mp := 50.0
 static var hunger := 100.0
 static var thirst := 100.0
 
@@ -65,3 +66,6 @@ static func reset() -> void:
 	gold = 0; level = 1; xp = 0; potions = 1; hearts = 10; vessels = 0; kills = 0; inv = []
 	equip = {"weapon": "w_worn", "armor": "a_cloth", "relic": null}
 	zone = 0; ways = {}; opened = {}; flags = {}; relics = {}; quests = {}; intro_seen = false
+
+static func max_mp() -> int:
+	return 50 + (level - 1) * 6 + vessels * 10
