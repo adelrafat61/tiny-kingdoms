@@ -18,7 +18,15 @@ const BUFFER_T := 0.12
 const ROLL_V := 272.0
 const ROLL_T := 0.34
 
-enum S {IDLE, WALK, RUN, JUMP, FALL, ATTACK, HURT, ROLL, DEAD}
+enum S {IDLE, WALK, RUN, JUMP, FALL, ATTACK, HURT, ROLL, DEAD, SP}
+# JS SPECIALS (nero): name, cost, dur(frames@60), hit frame, kind, mul, range, heal
+const SPECIALS := [
+	{"name": "GRAND OATH SLASH", "cost": 35.0, "dur": 26, "hit": 14, "kind": "slash", "mul": 2.3, "range": 120.0, "col": Color("#ffd76a")},
+	{"name": "DAWN PRAYER", "cost": 40.0, "dur": 40, "hit": 24, "kind": "nova", "mul": 1.4, "range": 170.0, "heal": 12, "col": Color("#ffe9a0")},
+	{"name": "SILVER DASH", "cost": 35.0, "dur": 20, "hit": 10, "kind": "dash", "mul": 1.5, "range": 120.0, "col": Color("#cfe4ff")}]
+var sp_n := 0
+var sp_t := 0.0
+var sp_done := false
 
 var st: int = S.IDLE
 var facing := 1
@@ -58,6 +66,9 @@ func _ready() -> void:
 	SheetArt.add_anim(sf, "jump", "res://art/rh_Jump.png", 128, 64, 12.0, false)
 	SheetArt.add_anim(sf, "fall", "res://art/rh_Fall.png", 128, 64, 12.0, true)
 	SheetArt.add_anim(sf, "death", "res://art/rh_Death.png", 128, 64, 10.0, false)
+	SheetArt.add_anim(sf, "sp1", "res://art/rh_SP1.png", 128, 64, 10.0 / (26.0 / 60.0), false)
+	SheetArt.add_anim(sf, "sp2", "res://art/rh_SP2.png", 128, 64, 10.0 / (40.0 / 60.0), false)
+	SheetArt.add_anim(sf, "sp3", "res://art/rh_SP3.png", 128, 64, 10.0 / (20.0 / 60.0), false)
 	sprite = AnimatedSprite2D.new()
 	sprite.sprite_frames = sf
 	sprite.centered = true
@@ -146,6 +157,9 @@ func _physics_process(delta: float) -> void:
 		if roll_t <= 0.0:
 			_set_state(S.IDLE)
 		return
+	if st == S.SP:
+		_sp_tick(delta)
+		return
 	if st == S.ATTACK:
 		velocity.y = min(velocity.y + GRAV * delta, MAX_FALL)
 		velocity.x = move_toward(velocity.x, 0.0, 1500.0 * delta)
@@ -174,6 +188,16 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_V * JUMP_CUT
 
 	if _attack_pressed() and stam >= 15.0 and on_floor:
+		var spn := 0
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+			spn = 1
+		elif Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+			spn = 2
+		elif Input.is_key_pressed(KEY_K):
+			spn = 3
+		if spn > 0:
+			_cast_sp(spn)
+			return
 		stam -= 18.0
 		_start_attack()
 		return
@@ -330,3 +354,85 @@ func _process(_d: float) -> void:
 	elif st == S.WALK:
 		lean = 0.03
 	sprite.rotation = lerpf(sprite.rotation, lean * facing, 0.2)
+
+func _cast_sp(n: int) -> void:
+	var sp: Dictionary = SPECIALS[n - 1]
+	if stam < float(sp["cost"]):
+		var m := get_tree().get_first_node_in_group("main")
+		if m != null and m.has_method("say"):
+			m.say("NOT ENOUGH STAMINA")
+		return
+	stam -= float(sp["cost"])
+	sp_n = n
+	sp_t = float(sp["dur"]) / 60.0
+	sp_done = false
+	st = S.SP
+	sprite.play("sp%d" % n)
+	Sfx.play("swing")
+	var m2 := get_tree().get_first_node_in_group("main")
+	if m2 != null and m2.has_method("say"):
+		m2.say(String(sp["name"]))
+
+func _sp_tick(delta: float) -> void:
+	var sp: Dictionary = SPECIALS[sp_n - 1]
+	var dur := float(sp["dur"]) / 60.0
+	sp_t -= delta
+	velocity.y = minf(velocity.y + GRAV * delta, MAX_FALL)
+	if String(sp["kind"]) == "dash" and sp_t > 4.0 / 60.0:
+		velocity.x = facing * 540.0
+	else:
+		velocity.x = 0.0
+	move_and_slide()
+	if not sp_done and (dur - sp_t) >= float(sp["hit"]) / 60.0:
+		sp_done = true
+		_sp_hit(sp)
+	if sp_t <= 0.0:
+		st = S.IDLE
+		sprite.play("idle")
+
+func _sp_hit(sp: Dictionary) -> void:
+	var kind := String(sp["kind"])
+	var rng := float(sp["range"])
+	if kind == "slash":
+		slash.fire(facing)
+	elif kind == "dash":
+		slash.fire(facing)
+	elif kind == "nova":
+		_ring(rng, sp["col"])
+		var heal := int(sp.get("heal", 0))
+		if heal > 0:
+			hp = mini(max_hp, hp + heal)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e.dead:
+			continue
+		var d: Vector2 = e.global_position - global_position
+		var ok := false
+		if kind == "slash":
+			ok = absf(d.x - facing * 60.0) < rng and d.y < 10.0 and d.y > -140.0
+		elif kind == "nova":
+			ok = absf(d.x) < rng and d.y < 10.0 and d.y > -170.0
+		else:
+			ok = absf(d.x) < rng and d.y < 10.0 and d.y > -132.0
+		if ok:
+			var dmg := int(G.atk() * float(sp["mul"]))
+			e.take_hit(dmg, facing if kind != "nova" else (-1 if d.x < 0.0 else 1))
+			Sfx.play("hit")
+			hit_landed.emit(e.global_position + Vector2(0, -46), dmg, true)
+
+func _ring(r: float, col: Color) -> void:
+	var pg := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in 40:
+		var a := TAU * float(i) / 40.0
+		pts.append(Vector2(cos(a), sin(a) * 0.6) * r)
+	pg.polygon = pts
+	pg.color = Color(col, 0.35)
+	pg.position = global_position + Vector2(0, -50)
+	pg.scale = Vector2(0.1, 0.1)
+	pg.z_index = 6
+	get_parent().add_child(pg)
+	var tw := pg.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(pg, "scale", Vector2.ONE, 0.3)
+	tw.tween_property(pg, "modulate:a", 0.0, 0.3)
+	tw.chain().tween_callback(pg.queue_free)
