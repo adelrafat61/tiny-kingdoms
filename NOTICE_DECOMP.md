@@ -65,3 +65,7 @@ Skeleton leap-hop (random direction flip while patrolling, forward leaps while c
 
 ## Minimap fog (original code)
 Minimap edges now only draw between explored zones (faint dashed lead if one end is unexplored). No external source.
+
+## Zombie sprites (CC0)
+- "Zombie - Fully Animated" by cethiel, OpenGameArt, https://opengameart.org/content/zombie-fully-animated . Licence shown on page: CC0 (credit not required, given here anyway: https://opengameart.org/users/cethiel). Used: Walk, Attack 1 and Death sheets, sampled to 16/12/14 frames, cropped and downscaled to 50% into assets/zb_walk.png, zb_atk.png, zb_dead.png. Replaces the tinted skull on the Grave Shambler. Style is pre-rendered, not pixel art: flagged to Adel as a style call.
+- Also licence-checked, CC0, not integrated yet: OGA "2D Platformer Enemies", OGA "Animated Monsters".
