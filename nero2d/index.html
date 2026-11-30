@@ -636,6 +636,9 @@ Object.assign(SHEETS,{
  shadow_Drink:{src:'assets/shadow_Drink.png',cw:128,ch:64,n:12,fps:18},shadow_Death:{src:'assets/shadow_Death.png',cw:128,ch:64,n:12,fps:11},
  shadow_SP1:{src:'assets/shadow_Attack2.png',cw:160,ch:64,n:8,fps:26},shadow_SP2:{src:'assets/shadow_Crouch.png',cw:128,ch:64,n:6,fps:4},shadow_SP3:{src:'assets/shadow_Roll.png',cw:128,ch:64,n:6,fps:28},
 });
+// v25: the rig draws every state in a 128x64 cell with 10 attack frames; the old AI attack sheets
+// were 160 wide with 8, so the strike frames were sliced off-centre and the last two never played.
+for(const _c of ['nero','hamo','shadow'])for(const _s of ['Attack','Attack2','SP1','SP3']){const _k=_c+'_'+_s;if(SHEETS[_k]){SHEETS[_k].cw=128;SHEETS[_k].ch=64;SHEETS[_k].n=10;}}
 for(const _k in SHEETS){if(SHEETS[_k].src&&IMGDATA[SHEETS[_k].src])SHEETS[_k].src=IMGDATA[SHEETS[_k].src];}
 let loaded=0,started=false;const total=Object.keys(SHEETS).length;
 setTimeout(()=>{if(!started){loaded=total;start();}},4000);
