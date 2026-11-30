@@ -1,5 +1,5 @@
 # Port checklist (JS v21-ui -> Godot). Status: V = verified live (screenshot/measurement), C = coded, headless-tested only, N = not ported.
-Updated 21:33.
+Updated 21:38.
 | System | Status | Note |
 |---|---|---|
 | Data tables (ZONES 15, ETYPES 45, ITEMS, SUBS 10, NPCS, INTRO, ALLWAYS, RECIPES, ZBG) | C | exported JSON in data/, loaded by Db |
@@ -22,8 +22,9 @@ Updated 21:33.
 | Zone 0 render, Ghurab NPC (sprite + name), waystone prop, enemies | V | screenshot 20:46 |
 | Gear panel (I key): equipped, ATK 16 = JS formula 10+2*lvl+weapon | V | screenshot 20:46 |
 | Items/equipment effects on hero stats (atk, hp, perks ls/crit) | C/V partial | ATK shown live; perks untested; reach/haste/kb/burn perks N |
-| Inventory/equip UI, shop, forge, crafting | C (gear panel V) | shop/forge buttons not clicked live |
-| NPCs (Marna, Teodor, Ilse), kill quests, Ghurab dialogue | C (Ghurab sprite V) | dialogue not seen live |
+| Inventory/equip UI, shop (item list + prices from JS data), forge list | V screenshots 21:36 | buy/equip/craft clicks not tested live |
+| Ghurab first-meet dialogue then shop | V (flow completed live 21:36) | |
+| NPCs Marna, Teodor, Ilse + kill quests | C | not seen live |
 | Intro text (6 lines, first run) | V | screenshot 20:55, zone 1 |
 | Hero crit/back-attack/perks/stamina/block | N | |
 | Survival: hunger/thirst drain, HP loss, warnings, HUD bars, potion restores | C (not seen live) | blood meter N |
@@ -31,7 +32,7 @@ Updated 21:33.
 | Hero back-dash (dash with no direction) | V in clip earlier (roll/dash) | |
 | Block (K, 25% damage when facing attacker; no stamina cost, no block anim) | C | |
 | Hero SP1-3 sheet specials, crouch, slide, stamina bar | N | |
-| World map panel (M): waystone list + travel + relic status | C (not seen live) | graphical minimap N |
+| World map panel (M): waystone list (30) + relic status V screenshot 21:36; travel button not clicked | V list / C travel | graphical minimap N |
 | Save/load | C | user://save.json; written on loot/kill |
 | VIP/shop structure | N | |
 | Audio | N | |
