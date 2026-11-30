@@ -20,8 +20,9 @@ func _ready() -> void:
 	hero.hit_landed.connect(_on_hit_landed)
 	hero.died.connect(_on_hero_died)
 	cam = Camera2D.new()
+	cam.zoom = Vector2(1.35, 1.35)
 	cam.position_smoothing_enabled = true
-	cam.position_smoothing_speed = 8.0
+	cam.position_smoothing_speed = 7.0
 	cam.limit_left = 0
 	cam.limit_right = int(ROOM_W)
 	cam.limit_top = -240
@@ -101,25 +102,41 @@ func _platform(pos: Vector2, size: Vector2, col: Color) -> void:
 	add_child(body)
 
 func _build_room() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color("#191426")
-	bg.size = Vector2(960, 540)
-	bg.position = Vector2.ZERO
+	var gt := GradientTexture2D.new()
+	var g := Gradient.new()
+	g.set_color(0, Color("#453a66"))
+	g.set_color(1, Color("#120e1c"))
+	gt.gradient = g
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	gt.width = 8
+	gt.height = 256
+	var bg := TextureRect.new()
+	bg.texture = gt
+	bg.position = Vector2(-40, -300)
+	bg.size = Vector2(ROOM_W + 80, 900)
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
 	bg.z_index = -20
 	add_child(bg)
-	for i in 14:
+	for i in 16:
 		var col := ColorRect.new()
-		col.color = Color("#221a35") if i % 2 == 0 else Color("#1c1629")
-		col.position = Vector2(i * 200.0, 40.0)
-		col.size = Vector2(46, 400)
+		col.color = Color("#584a80") if i % 2 == 0 else Color("#4a3d6d")
+		col.position = Vector2(i * 160.0 - 20.0, -40.0)
+		col.size = Vector2(52, 470)
 		col.z_index = -19
 		add_child(col)
-	_platform(Vector2(ROOM_W * 0.5, FLOOR_Y + 32), Vector2(ROOM_W, 64), Color("#2b2440"))
-	_platform(Vector2(660, 336), Vector2(230, 18), Color("#3b3255"))
-	_platform(Vector2(1080, 272), Vector2(190, 18), Color("#3b3255"))
-	_platform(Vector2(1520, 340), Vector2(250, 18), Color("#3b3255"))
-	_platform(Vector2(-24, 200), Vector2(48, 720), Color("#120e1c"))
-	_platform(Vector2(ROOM_W + 24, 200), Vector2(48, 720), Color("#120e1c"))
+		var cap := ColorRect.new()
+		cap.color = Color("#6b5c96")
+		cap.position = Vector2(i * 160.0 - 26.0, -46.0)
+		cap.size = Vector2(64, 10)
+		cap.z_index = -18
+		add_child(cap)
+	_platform(Vector2(ROOM_W * 0.5, FLOOR_Y + 32), Vector2(ROOM_W, 64), Color("#1a1428"))
+	_platform(Vector2(660, 336), Vector2(230, 18), Color("#4b3f70"))
+	_platform(Vector2(1080, 272), Vector2(190, 18), Color("#4b3f70"))
+	_platform(Vector2(1520, 340), Vector2(250, 18), Color("#4b3f70"))
+	_platform(Vector2(-24, 200), Vector2(48, 720), Color("#0d0a16"))
+	_platform(Vector2(ROOM_W + 24, 200), Vector2(48, 720), Color("#0d0a16"))
 
 func _build_enemies() -> void:
 	var E = preload("res://scripts/enemy.gd")
