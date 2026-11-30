@@ -1381,7 +1381,7 @@ function draw(o,scale,flip,dx){
   if(o.slideT>0){ui.rotate(.42);ui.translate(0,10);}}
  if(!o.hero&&o.state==='windup'&&o.hp>0){ui.translate(-5,0);if(o.kind&&ETYPES[o.kind]&&ETYPES[o.kind].fly)ui.scale(1.12,.92);}else if(!o.hero&&o.state==='strike'&&o.hp>0){ui.translate(4,0);if(o.kind&&ETYPES[o.kind]&&ETYPES[o.kind].fly&&!ETYPES[o.kind].shoots)ui.rotate(.5);}
  if(o.sq>0){o.sq--;ui.scale(1.16,.84);} // hit squash
- if(o.hero&&!o.dead){ui.shadowColor='rgba(160,195,255,.55)';ui.shadowBlur=8;}
+ if(o.hero&&!o.dead){ui.shadowColor='rgba(200,222,255,.95)';ui.shadowBlur=14;}
  const mv=(an.includes('run')||an.includes('walk')||an.includes('_run')||an.includes('flight')===false&&an.includes('hound_run'))&&!o.dying&&!o.dead;
  if(mv&&(!o.hero||o.anim===A('Walk'))&&!(ETYPES[o.kind]&&ETYPES[o.kind].fly)){
   // procedural stride: bottom 34% of the cell is split into two legs that swing, lift and counter-swing
