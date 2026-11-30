@@ -1492,7 +1492,7 @@ function update(){
    if(BU&&!buPrev&&hero.mp>=25&&hero.atkT<=0&&hero.rollT<=0&&hero.drinkT<=0&&hero.spT<=0&&!hero.block){hero.mp-=25;sfx('swing');
     hprojs.push({kind:'bolt',x:hero.x+hero.face*40,y:hero.y-64,vx:hero.face*11,dmg:Math.round(heroAtk()*1.2),l:70,col:'#ff6a80',hit:[]});}
    if(BI&&!biPrev&&S.hearts>=3&&hero.atkT<=0&&hero.rollT<=0&&hero.drinkT<=0&&hero.spT<=0&&!hero.block){S.hearts-=3;sfx('swing');save();
-    fx.push({t:'slash',x:hero.x+hero.face*66,y:hero.y-56,face:hero.face,l:12,max:12,col:'#ff4060'});
+    fx.push({t:'slash',x:hero.x+hero.face*22,y:hero.y-50,face:hero.face,l:16,max:16,col:'#ff4060',r:78,dir:1});
     for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*60))<120&&(e.y-e.h)<hero.y&&e.y>(hero.y-150))hitEnemy(e,Math.round(heroAtk()*2),hero.face);}
     smashAt(hero.x+hero.face*60,120);}
    const BO=keys['o']||touchAx;
@@ -1648,7 +1648,7 @@ function update(){
   if(A&&hero.atkCd<=0&&hero.atkT<=0&&hero.stam>=15&&hero.brT<=0&&hero.spT<=0&&hero.rollT<=0){
    let spn=0;if(UP)spn=1;else if(DOWN&&!hero.slideT)spn=2;else if(SH)spn=3;
    if(hero.slideT>0){hero.stam-=10;const kd=heroAtk();hero.atkCd=26;hero.slideT=0;hero.crouch=0;
-    fx.push({t:'slash',x:hero.x+hero.face*52,y:hero.y-16,face:hero.face,l:14,max:14,col:'#c8b060',wsc:.9});
+    fx.push({t:'slash',x:hero.x+hero.face*16,y:hero.y-26,face:hero.face,l:14,max:14,col:'#c8b060',wsc:.9,r:52,dir:-1});
     for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*66))<80&&(e.y-e.h)<hero.y&&e.y>(hero.y-70))hitEnemy(e,Math.round(kd*1.15),hero.face);}
     smashAt(hero.x+hero.face*52,70);sfx('dash');}
    else if(spn){castSpecial(spn);}else{
@@ -1658,9 +1658,7 @@ function update(){
    const pk2=itemPerk(),reach=80+(pk2.reach||0);
    hero.atkT=hero.combo?25:18;hero.atkCd=Math.max(10,(hero.combo?30:20)-(pk2.haste||0));
    const scol=(ITEMS[S.equip.weapon]||{}).tint||'#ffd54f';
-   const _sf=hero._sf=[];_sf.push({t:'slash',x:hero.x+hero.face*(46+reach*.6),y:hero.y-56,face:hero.face,l:12,max:12,col:scol,wsc:1+itemAtk()/38+(pk2.reach?0.25:0)});
-   _sf.push({t:'slash',x:hero.x+hero.face*(20+reach*.4),y:hero.y-48,face:hero.face,l:16,max:16,col:scol,wsc:0.8});
-   _sf.push({t:'slash',x:hero.x+hero.face*(72+reach*.8),y:hero.y-64,face:hero.face,l:16,max:16,col:scol,wsc:0.7});
+   const _sf=hero._sf=[];_sf.push({t:'slash',x:hero.x+hero.face*22,y:hero.y-50,face:hero.face,l:15,max:15,col:scol,wsc:1+itemAtk()/44+(pk2.reach?0.2:0),r:60,dir:hero.combo?-1:1});
    hero.hitPend={n:hero.combo?7:6,reach:reach+14,mul:hero.combo?1.15:1};
    if(hero.onGround&&!(L||R))hero.vx+=hero.face*2.2; // small lunge into the swing
    }}
@@ -1676,7 +1674,7 @@ function update(){
    if(!hero.spHit&&hero.spT===sp.dur-sp.hit){hero.spHit=true;shake(4);
     if(sp.kind==='slash'||sp.kind==='flurry'){
      const hits=sp.kind==='flurry'?3:1;
-     for(let hh=0;hh<hits;hh++)fx.push({t:'slash',x:hero.x+hero.face*(66+hh*24),y:hero.y-56,face:hero.face,l:12,max:12,col:sp.col});
+     for(let hh=0;hh<hits;hh++)fx.push({t:'slash',x:hero.x+hero.face*(20+hh*10),y:hero.y-52,face:hero.face,l:15,max:15,col:sp.col,r:74+hh*8,dir:hh%2?-1:1});
      for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*60))<sp.range&&(e.y-e.h)<hero.y&&e.y>(hero.y-140))
       hitEnemy(e,Math.round(heroAtk()*sp.mul*hits),hero.face);}
      smashAt(hero.x+hero.face*60,sp.range);
@@ -1689,7 +1687,7 @@ function update(){
     }else if(sp.kind==='dash'){
      for(const e of enemies){if(e.hp>0&&Math.abs(e.x-hero.x)<sp.range&&(e.y-e.h)<hero.y&&e.y>(hero.y-132))hitEnemy(e,Math.round(heroAtk()*sp.mul),hero.face);}
      smashAt(hero.x,sp.range);
-     fx.push({t:'slash',x:hero.x,y:hero.y-56,face:hero.face,l:14,max:14,col:sp.col});
+     fx.push({t:'slash',x:hero.x,y:hero.y-50,face:hero.face,l:16,max:16,col:sp.col,r:80,dir:1});
     }else if(sp.kind==='bats'){
      for(let b=0;b<3;b++)hprojs.push({kind:'bat',x:hero.x,y:hero.y-70-b*16,vx:hero.face*(6+b*1.6),dmg:Math.round(heroAtk()*sp.mul),l:90,col:sp.col,hit:[]});
     }else if(sp.kind==='bolt'){
@@ -2488,16 +2486,19 @@ function render(){
   const fade=f.l/f.max;
   if(f.t==='hitspark'){if(FXHIT.complete&&FXHIT.naturalWidth){const fr=Math.min(15,Math.floor((1-fade)*16)),cx=fr%4,cy=Math.floor(fr/4);ui.save();ui.translate(f.x-cam,f.y);ui.rotate(f.rot);if(f.flip)ui.scale(-1,1);ui.globalCompositeOperation='lighter';ui.drawImage(FXHIT,cx*256,cy*256,256,256,-f.sz/2,-f.sz/2,f.sz,f.sz);ui.restore();}continue;}
   if(f.t==='slash'){
+   const p=1-fade, sc=(f.wsc||1), R=(f.r||58)*sc, d=f.dir||1, ccw=d<0;
+   const aA=d>0?-1.85:0.85, aB=d>0?0.55:-1.55;
+   const q=Math.min(1,p*1.9), hd=aA+(aB-aA)*q, tl=aA+(aB-aA)*Math.max(0,q-0.62);
    ui.save();ui.translate(f.x-cam,f.y);if(f.face<0)ui.scale(-1,1);
-   ui.globalAlpha=fade;ui.globalCompositeOperation='lighter';
-   const sc=(1.05-fade*.45)*(f.wsc||1);ui.rotate(-.15+fade*.5);
-   {const _sf=IMG.slash_fx;if(_sf&&_sf.complete&&_sf.naturalWidth){ui.drawImage(_sf,-16*sc,-46*sc,168*sc,84*sc);}else{ui.drawImage(IMG.slash,-76*sc,-36*sc,152*sc,76*sc);}}
-   ui.restore();
-   // colored glow pass
-   ui.save();ui.translate(f.x-cam,f.y);if(f.face<0)ui.scale(-1,1);
-   ui.globalAlpha=fade*.55;ui.globalCompositeOperation='lighter';
-   ui.fillStyle=f.col;
-   ui.beginPath();ui.arc(40,0,54,-.9,.9);ui.arc(40,0,26,.9,-.9,true);ui.closePath();ui.fill();
+   ui.globalCompositeOperation='lighter';
+   ui.globalAlpha=fade*.34;ui.fillStyle=f.col;
+   ui.beginPath();ui.arc(0,0,R*1.14,tl,hd,ccw);ui.arc(0,0,R*.30,hd,tl,!ccw);ui.closePath();ui.fill();
+   const gr=ui.createRadialGradient(0,0,R*.42,0,0,R*1.08);
+   gr.addColorStop(0,'rgba(255,255,255,.04)');gr.addColorStop(.6,'rgba(255,255,255,.86)');gr.addColorStop(1,'rgba(255,255,255,.1)');
+   ui.globalAlpha=fade*.88;ui.fillStyle=gr;
+   ui.beginPath();ui.arc(0,0,R*.97,tl,hd,ccw);ui.arc(0,0,R*.56,hd,tl,!ccw);ui.closePath();ui.fill();
+   ui.globalAlpha=fade;ui.strokeStyle='rgba(255,255,255,.95)';ui.lineWidth=2.1*sc;ui.lineCap='round';
+   ui.beginPath();ui.arc(0,0,R*.97,hd-.18,hd,ccw);ui.stroke();
    ui.restore();
   }else if(f.t==='ring'){
    const p=1-fade;
