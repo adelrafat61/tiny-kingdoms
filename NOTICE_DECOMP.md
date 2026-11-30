@@ -79,3 +79,6 @@ Source files: src/dra/6E42C.c (SetSpeedX/jump/fall setup, backdash), 6FDF8.c (gr
 - Walking off a ledge: vy = 2.0 (4.8), no hang. Ported.
 - Not ported: backdash (-3.5 px/f), hard-landing >6.875, stair handling, hit knockback. 
 - Hit knockback (71830.c AlucardHandleDamage, DAMAGEKIND_3 default): vy -4 (-9.6), vx 5/3 away (4.0); crouched: vy 0, vx 2.5 (6). Ported at 11:46 with a control lock until landing. Death launch (vy -3.25, vx -1.25) not ported.
+
+## Rib Stalker enemy sprite (CC0)
+- "2D Platformer Enemies" on OpenGameArt, https://opengameart.org/content/2d-platformer-enemies , licence on page: CC0. Used plat_skeleton_spritesheet.png (4 frames, mirrored) as assets/pe_rib.png for the new RIB STALKER enemy (zone 0 replaces two skulls). Unused from that pack: bat, ghost, slime, spider.
