@@ -82,3 +82,4 @@ Source files: src/dra/6E42C.c (SetSpeedX/jump/fall setup, backdash), 6FDF8.c (gr
 
 ## Rib Stalker enemy sprite (CC0)
 - "2D Platformer Enemies" on OpenGameArt, https://opengameart.org/content/2d-platformer-enemies , licence on page: CC0. Used plat_skeleton_spritesheet.png (4 frames, mirrored) as assets/pe_rib.png for the new RIB STALKER enemy (zone 0 replaces two skulls). Unused from that pack: bat, ghost, slime, spider.
+- Backdash (6E42C.c func_8010FD88): speed -3.5 (x2.4 = 8.4) opposite facing, decel 0.125 (0.3). Ported 11:50, triggered by double-tap Down while standing (our own input mapping; SotN uses a shoulder-button combo).

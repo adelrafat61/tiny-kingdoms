@@ -1495,10 +1495,12 @@ function update(){
   spawn();save();sfx('chime');msg='RESTED AT THE WAYSTONE - WOUNDS MENDED, FLASKS FILLED - THE CASTLE STIRS';msgT=150;fade=12;
   for(let bi=0;bi<14;bi++)fx.push({t:'num',x:hero.x+(bi-7)*8,y:hero.y-40-bi*5,v:'+',l:36,c:'#8fe8ff'});}
   if(DOWN&&!dnPrev&&hero.onGround&&Math.abs(hero.vx)>3&&!DG&&hero.rollT<=0&&hero.atkT<=0&&hero.brT<=0&&hero.spT<=0&&hero.drinkT<=0){hero.slideT=18;hero.vx=hero.face*Math.max(Math.abs(hero.vx),spd*1.45);sfx('dash');burst(hero.x,hero.y-2,6,'#8a7f70',2,1,.05,2.4);}
+  if(DOWN&&!dnPrev){if(tick-(hero._dt||-99)<16&&hero.onGround&&Math.abs(hero.vx)<1.2&&hero.atkT<=0&&hero.spT<=0&&hero.rollT<=0&&hero.hsT<=0&&!hero.block&&hero.drinkT<=0&&hero.slideT<=0){hero.bdT=40;hero.vx=-hero.face*8.4;hero._dt=-99;sfx('dash');burst(hero.x,hero.y-2,6,'#8a7f70',2,1,.05,2.4);}else hero._dt=tick;} // SotN backdash: speed 3.5 (x2.4=8.4), decel 0.125 (x2.4=0.3), back = opposite of facing
   dnPrev=!!DOWN;
   if(hero.slideT>0){hero.slideT--;hero.vx*=hero.onGround?.965:.99;if(Math.abs(hero.vx)<2||!hero.onGround)hero.slideT=0;
    if(tick%2===0)parts.push({x:hero.x-hero.face*10,y:hero.y-3,vx:-hero.face*(0.5+Math.random()*1.2),vy:-0.4-Math.random()*.6,l:16,max:16,col:'#9a8f80',r:2.4,grav:.02});}
   if(hero.rollT>0){hero.rollT--;hero.vx=(hero.rdir||hero.face)*(hero.rdir&&hero.rdir!==hero.face?6.5:7.5);if(tick%2===0){const air=!hero.onGround;burst(hero.x-hero.face*14,hero.y-44,2,air?'#ffb060':'#a0c8ff',.6,.1,0,3.2);}}
+  else if(hero.bdT>0){hero.bdT--;const sg=Math.sign(hero.vx);hero.vx=sg*Math.max(0,Math.abs(hero.vx)-.3);if(!hero.vx||!hero.onGround)hero.bdT=0;hero.coy=hero.onGround?7:0;}
   else if(hero.hsT>0){hero.hsT--;if(hero.onGround&&hero.vy>=0&&hero.hsT<56){hero.hsT=0;hero.vx=0;}hero.coy=0;}
   else if(hero.block||hero.drinkT>0){hero.vx=0;}
   else if(hero.slideT>0&&hero.atkT<=0&&hero.spT<=0){
