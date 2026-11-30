@@ -1408,8 +1408,10 @@ function draw(o,scale,flip,dx){
  ui.restore();
 }
 // ---------- update ----------
+let hsT=0;
 function update(){
  tick++;
+ if(hsT>0){hsT--;return;}
  const _tap=anyTap;anyTap=false;
  if(introI>=0){updateParts();const adv=_tap||keys['z']||keys['j']||keys[' ']||keys['arrowup']||touchA||touchU||touchPT;
   if(adv&&!advPrev)introI++;advPrev=!!adv;if(introI>=INTRO.length)introI=-1;return;}
@@ -1433,7 +1435,8 @@ function update(){
   const J=keys['w']||touchB||touchU,A=keys['z']||keys['j']||keys[' ']||touchA;
   const UP=keys['arrowup']||touchU,DOWN=keys['arrowdown']||keys['s']||touchD;
   const SH=keys['k']||touchSH,DG=keys['l']||keys['shift']||touchDG,PT=keys['p']||touchPT;
-  const spd=(3.6+itemSpd())*ch().spd; // SotN walk 1.5px/f x2.4 scale
+  const RUNH=(keys['shift']||touchDG)&&(L||R)&&hero.rollT<=0&&hero.onGround;
+  const spd=(3.6+itemSpd())*ch().spd*(RUNH?1.8:1); // SotN walk 1.5px/f x2.4 scale
   // MP pool + hearts + fang bolt (U) + power slash (I)
   if(hero.mp==null){hero.maxmp=levelMp();hero.mp=hero.maxmp;}
   if(S.hearts==null)S.hearts=10;
@@ -1566,7 +1569,7 @@ function update(){
   else{
    let gy=groundY(hero.x);const prevY=hero.y-hero.vy;
    if(!DOWN)for(const p2 of (STAGE.plats||[]).concat(placedCur)){if(p2.sl){if(hero.x>=p2.x-p2.w/2&&hero.x<=p2.x+p2.w/2){const t=(hero.x-(p2.x-p2.w/2))/p2.w,yy=p2.y+38*(p2.sl>0?1-t:t);if(prevY<=yy+20&&yy<gy)gy=yy;}continue;}if(hero.x>p2.x-p2.w/2-8&&hero.x<p2.x+p2.w/2+8&&prevY<=p2.y+(p2.st?44:0.5)&&p2.y<gy)gy=p2.y;}
-   if(hero.y>=gy&&hero.vy>=0){if(!hero.onGround&&hero.vy>16.5){hero.lkT=14;hero.vx=0;shake(5);} if(!hero.onGround&&hero.vy>6){hero.lsq=8;burst(hero.x,hero.y-2,7,'#8a7f70',2.2,1.2,.06,2.2);}
+   if(hero.y>=gy&&hero.vy>=0){if(!hero.onGround&&hero.vy>16.5){hero.lkT=14;hero.vx=0;shake(5);} if(!hero.onGround&&hero.vy>6){hero.lsq=11;shake(1.6);burst(hero.x,hero.y-2,7,'#8a7f70',2.2,1.2,.06,2.2);}
     if(hero.onGround&&gy!==Infinity&&hero.y-gy>.5&&hero.y-gy<=18){hero.y-=Math.min(3.2,hero.y-gy);hero.vy=0;} // climb a step smoothly
     else{hero.y=gy;hero.vy=0;hero.onGround=true;}}
    else if(hero.onGround&&gy!==Infinity&&gy-hero.y>.5&&gy-hero.y<=18&&hero.vy>=0&&hero.vy<3){hero.y+=Math.min(3.2,gy-hero.y);hero.vy=0;} // walk down a step smoothly
@@ -1600,7 +1603,7 @@ function update(){
    hero.combo=(hero.combo+1)%2;
    setAnim(hero,hero.combo?'Attack2':'Attack');
    const pk2=itemPerk(),reach=80+(pk2.reach||0);
-   hero.atkT=hero.combo?22:15;hero.atkCd=Math.max(10,(hero.combo?30:20)-(pk2.haste||0));
+   hero.atkT=hero.combo?25:18;hero.atkCd=Math.max(10,(hero.combo?30:20)-(pk2.haste||0));
    const scol=(ITEMS[S.equip.weapon]||{}).tint||'#ffd54f';
    const _sf=hero._sf=[];_sf.push({t:'slash',x:hero.x+hero.face*(46+reach*.6),y:hero.y-56,face:hero.face,l:12,max:12,col:scol,wsc:1+itemAtk()/38+(pk2.reach?0.25:0)});
    _sf.push({t:'slash',x:hero.x+hero.face*(20+reach*.4),y:hero.y-48,face:hero.face,l:16,max:16,col:scol,wsc:0.8});
@@ -1609,8 +1612,10 @@ function update(){
    if(hero.onGround&&!(L||R))hero.vx+=hero.face*2.2; // small lunge into the swing
    }}
   if(hero.hitPend){const hp0=hero.hitPend;if(--hp0.n<=0){hero.hitPend=null;if(hero._sf){for(const f of hero._sf)fx.push(f);hero._sf=null;}
+   let landed=false;
    for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*62))<hp0.reach&&(e.y-e.h)<hero.y+10&&e.y>(hero.y-140))
-    hitEnemy(e,Math.round((heroAtk()+Math.floor(Math.random()*4))*hp0.mul),hero.face);}
+    {hitEnemy(e,Math.round((heroAtk()+Math.floor(Math.random()*4))*hp0.mul),hero.face);landed=true;}}
+   if(landed){hsT=Math.max(hsT,4);hero.atkT=Math.max(hero.atkT,3);shake(2.5);}
    smashAt(hero.x+hero.face*62,hp0.reach);}}
   // specials processing
   if(hero.spT>0){hero.spT--;const sp=SPECIALS[S.char||'nero'][hero.sp-1];
@@ -1651,7 +1656,7 @@ function update(){
    else if(hero.block)setAnim(hero,'Block');
    else if(hero.slideT>0)setAnim(hero,'Crouch');
    else if(hero.crouch)setAnim(hero,'Crouch');
-   else if(hero.vx!==0){setAnim(hero,(Math.abs(hero.vx)>7.5||(S.char||'nero')!=='nero')?'Run':'Walk');
+   else if(hero.vx!==0){setAnim(hero,(Math.abs(hero.vx)>6.0||(S.char||'nero')!=='nero')?'Run':'Walk');
     if(hero.onGround&&tick%7===0)parts.push({x:hero.x-hero.face*14,y:hero.y-4,vx:-hero.face*(0.4+Math.random()),vy:-0.5-Math.random(),l:20,max:20,col:'#8a7f70',r:2,grav:.02});}
    else setAnim(hero,'Idle');
   }
