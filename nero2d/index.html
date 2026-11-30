@@ -2489,9 +2489,7 @@ function render(){
    ui.save();ui.translate(f.x-cam,f.y);if(f.face<0)ui.scale(-1,1);
    ui.globalAlpha=fade;ui.globalCompositeOperation='lighter';
    const sc=(1.05-fade*.45)*(f.wsc||1);ui.rotate(-.15+fade*.5);
-   {const _sf=IMG.slash_fx;if(_sf&&_sf.complete&&_sf.naturalWidth){const _fr=Math.min(8,Math.floor((1-fade)*9));ui.drawImage(_sf,_fr*46,0,46,44,-58*sc,-52*sc,116*sc,106*sc);}else{ui.drawImage(IMG.slash,-76*sc,-36*sc,152*sc,76*sc);}}
-   // tint gold via overlay
-   ui.globalCompositeOperation='source-atop';
+   {const _sf=IMG.slash_fx;if(_sf&&_sf.complete&&_sf.naturalWidth){ui.drawImage(_sf,-16*sc,-46*sc,168*sc,84*sc);}else{ui.drawImage(IMG.slash,-76*sc,-36*sc,152*sc,76*sc);}}
    ui.restore();
    // colored glow pass
    ui.save();ui.translate(f.x-cam,f.y);if(f.face<0)ui.scale(-1,1);
