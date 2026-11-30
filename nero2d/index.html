@@ -1962,10 +1962,11 @@ function drawIntro(){
  ui.fillStyle=GOLD;ui.font='46px "Pirata One",serif';ui.fillText('CRIMSON ECHO',W/2,120);
  ui.fillStyle='#b9a8d8';ui.font='20px "Grenze Gotisch",serif';
  wrapText(INTRO[introI],W/2,H/2-10,W-160,30);
- ui.fillStyle=tick%70<44?'#ffd54f':'#7a6a3f';ui.font='16px "Grenze Gotisch",serif';
- ui.fillText('- tap to continue -',W/2,H-70);
  const vg=ui.createRadialGradient(W/2,H/2,H*.4,W/2,H/2,H*.95);
- vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(4,2,12,.6)');ui.fillStyle=vg;ui.fillRect(0,0,W,H);}
+ vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(4,2,12,.6)');ui.fillStyle=vg;ui.fillRect(0,0,W,H);
+ // prompt sits inside the footer bar, drawn after the vignette so it stays readable
+ ui.fillStyle=tick%70<44?'#ffd54f':'#7a6a3f';ui.font='16px "Grenze Gotisch",serif';
+ ui.fillText('- tap to continue -',W/2,H-24);}
 
 // ===== NPCs, side quests and the village raid (original names and dialogue) =====
 let npcDlg=null,npcCd=0;
