@@ -2150,7 +2150,7 @@ function render(){
 { // relic visuals: dash afterimages, double-jump wing flap, glide spread wings
   if(hero.rollT>0&&hero._trT!==tick&&tick%2===0){hero._trT=tick;(hero.trail=hero.trail||[]).push({x:hero.x,y:hero.y,anim:hero.anim,frame:hero.frame,face:hero.face});if(hero.trail.length>6)hero.trail.shift();}
   else if(hero.rollT<=0&&hero.trail&&hero.trail.length&&hero._trT!==tick){hero._trT=tick;hero.trail.shift();}
-  if(hero.trail&&hero.trail.length&&!hero.dead){hero.trail.forEach((g,i)=>{ui.globalAlpha=.10+.07*i;draw(Object.assign({},hero,g,{hurtT:0,sq:0,lsq:0,slideT:0}),ch().sc||1.7,g.face*({nero:-1,hamo:1,shadow:-1}[S.char||'nero']||1)<0);});ui.globalAlpha=1;}
+  if(hero.trail&&hero.trail.length&&!hero.dead){hero.trail.forEach((g,i)=>{ui.globalAlpha=.16+.09*i;draw(Object.assign({},hero,g,{hurtT:0,sq:0,lsq:0,slideT:0}),ch().sc||1.7,g.face*({nero:-1,hamo:1,shadow:-1}[S.char||'nero']||1)<0);});ui.globalAlpha=1;}
   const wf=hero.wingT>0,gl=(hero.glide||0)>0;
   if(wf||gl){const hx=hero.x-cam-hero.face*4,hy=hero.y-62,fl=wf?Math.sin((26-hero.wingT)*.55):Math.sin(tick*.25)*.12,sp=wf?(.35+.55*Math.abs(fl)):(.25+.5*(hero.glide/10)),al=wf?Math.min(1,hero.wingT/10):hero.glide/10;
    ui.save();ui.globalCompositeOperation='lighter';ui.lineCap='round';
