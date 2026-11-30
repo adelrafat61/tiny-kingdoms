@@ -1361,6 +1361,7 @@ function stepAnim(o){const s=SHEETS[o.anim];if(!s)return;
   if(an===A('Fall')){o.fallT=(o.fallT||0)+1;o.frame=Math.min(s.n-1,Math.floor(o.fallT/5));return;}}
  if(o.hero&&o.anim===A('Run')&&!o.dead){const d=Math.abs(o.x-(o._lx===undefined?o.x:o._lx));o._lx=o.x;o._dist=(o._dist||0)+Math.min(d,14);o.frame=Math.floor(o._dist/17)%s.n;return;}
  if(o.hero)o._lx=o.x;
+ if(o.hero&&o.anim===A('Walk')){o.frame=0;return;}
  let rate=o.arate||1;
  if(o.hero&&(o.anim===A('Attack')||o.anim===A('Attack2'))){
   rate=o.frame<1?.5:(o.frame>=s.n-2?.7:1.5);} // anticipation - strike - recovery
@@ -1381,7 +1382,7 @@ function draw(o,scale,flip,dx){
  if(!o.hero&&o.state==='windup'&&o.hp>0){ui.translate(-5,0);if(o.kind&&ETYPES[o.kind]&&ETYPES[o.kind].fly)ui.scale(1.12,.92);}else if(!o.hero&&o.state==='strike'&&o.hp>0){ui.translate(4,0);if(o.kind&&ETYPES[o.kind]&&ETYPES[o.kind].fly&&!ETYPES[o.kind].shoots)ui.rotate(.5);}
  if(o.sq>0){o.sq--;ui.scale(1.16,.84);} // hit squash
  const mv=(an.includes('run')||an.includes('walk')||an.includes('_run')||an.includes('flight')===false&&an.includes('hound_run'))&&!o.dying&&!o.dead;
- if(mv&&!o.hero&&!(ETYPES[o.kind]&&ETYPES[o.kind].fly)){
+ if(mv&&(!o.hero||o.anim===A('Walk'))&&!(ETYPES[o.kind]&&ETYPES[o.kind].fly)){
   // procedural stride: bottom 34% of the cell is split into two legs that swing, lift and counter-swing
   const W=s.cw*scale,H=s.ch*scale,sy=s.ch*.66,hh=s.ch-sy,ph=o.hero?(o.x||0)*.075:tick*.26+(o.x||0)*.05,sw=Math.max(2,W*(o.hero?.055:.035)),bob=o.hero?-Math.abs(Math.sin(ph))*H*.018:0;
   const cut=Math.round(s.ch*.66);
@@ -1639,7 +1640,7 @@ function update(){
    else if(hero.block)setAnim(hero,'Block');
    else if(hero.slideT>0)setAnim(hero,'Crouch');
    else if(hero.crouch)setAnim(hero,'Crouch');
-   else if(hero.vx!==0){setAnim(hero,'Run');
+   else if(hero.vx!==0){setAnim(hero,(Math.abs(hero.vx)>7.5||(S.char||'nero')!=='nero')?'Run':'Walk');
     if(hero.onGround&&tick%7===0)parts.push({x:hero.x-hero.face*14,y:hero.y-4,vx:-hero.face*(0.4+Math.random()),vy:-0.5-Math.random(),l:20,max:20,col:'#8a7f70',r:2,grav:.02});}
    else setAnim(hero,'Idle');
   }
