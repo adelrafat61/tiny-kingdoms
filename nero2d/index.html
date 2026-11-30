@@ -1262,7 +1262,7 @@ function drawMini(){if(panel||mapOpen||mode!=='game')return;
  for(let i=MAIN;i<ZONES.length;i++)edge(ZONES[i].parent,i);
  for(const n of N){const cur=n.zi===zone,seen=S.seen[n.zi]||n.zi<=zone;
   if(!seen&&!cur){ui.fillStyle='rgba(126,110,166,.55)';ui.fillRect(px(n.cx)-1.5,py(n.cy)-1.5,3,3);continue;}
-  ui.fillStyle=cur?'#ffd54f':seen?'#6cc98a':'#241d38';
+  ui.fillStyle=cur?'#ffd54f':seen?'#a894c8':'#241d38';
   ui.fillRect(px(n.cx)-4,py(n.cy)-3.5,8,7);}
  const cn=N[zone],pu=.5+.5*Math.sin(tick*.1);
  ui.strokeStyle='rgba(255,84,84,'+(.5+.5*pu).toFixed(2)+')';ui.lineWidth=1.5;
@@ -1277,11 +1277,11 @@ function drawMap(){
  for(let i=1;i<MAIN;i++){const p=elbow(N[i-1].cx,N[i-1].cy,N[i].cx,N[i].cy);
   ui.strokeStyle='#120c22';ui.lineWidth=9;ui.beginPath();ui.moveTo(p[0][0],p[0][1]);for(const q of p.slice(1))ui.lineTo(q[0],q[1]);ui.stroke();
   ui.strokeStyle='#5a4a78';ui.lineWidth=3;ui.beginPath();ui.moveTo(p[0][0],p[0][1]);for(const q of p.slice(1))ui.lineTo(q[0],q[1]);ui.stroke();}
- for(let i=MAIN;i<ZONES.length;i++){const n=N[i],pn=N[ZONES[i].parent],B=ZONES[i],col=B.need==='dj'?'#7affc8':B.need==='ad'?'#ffaa50':'#be8cff';
+ for(let i=MAIN;i<ZONES.length;i++){const n=N[i],pn=N[ZONES[i].parent],B=ZONES[i],col=B.need==='dj'?'#ffd08a':B.need==='ad'?'#ffaa50':'#be8cff';
   ui.strokeStyle=col;ui.lineWidth=2;ui.setLineDash([6,5]);ui.beginPath();ui.moveTo(pn.cx,pn.cy);ui.lineTo(n.cx,n.cy);ui.stroke();ui.setLineDash([]);
   ui.fillStyle=col;ui.font='10px monospace';ui.textAlign='center';ui.fillText(RELIC_NAME[B.need].split(' ')[0],(pn.cx+n.cx)/2,(pn.cy+n.cy)/2-5);}
  {const nodeOf=zi=>N[zi];let lanes={};
-  LINKS.forEach((L,li)=>{const A=nodeOf(L.a),B=nodeOf(L.b),col=L.one?'#ff9a4a':L.need&&L.need.includes('gl')?'#be8cff':L.need&&L.need.includes('ad')?'#ffaa50':'#7ac8ff';
+  LINKS.forEach((L,li)=>{const A=nodeOf(L.a),B=nodeOf(L.b),col=L.one?'#ff9a4a':L.need&&L.need.includes('gl')?'#be8cff':L.need&&L.need.includes('ad')?'#ffaa50':'#9fb4e8';
    const upA=A.cy<300&&B.cy<300,x1=A.cx,x2=B.cx;let y1,y2,cyc;
    if(upA){y1=A.cy-chh/2;y2=B.cy-chh/2;cyc=96-((li%3)*10)-Math.min(30,Math.abs(x2-x1)/12);}
    else if(A.cy>300&&B.cy>300){y1=A.cy+chh/2;y2=B.cy+chh/2;cyc=A.cy+chh/2+36+(li%2)*12;}
@@ -1291,13 +1291,13 @@ function drawMap(){
    if(L.one){ui.fillStyle=col;ui.save();ui.translate(x2,y2);ui.rotate(an);ui.beginPath();ui.moveTo(0,0);ui.lineTo(-9,-4);ui.lineTo(-9,4);ui.fill();ui.restore();}
    else{ui.fillStyle=col;ui.beginPath();ui.arc(x1,y1,3,0,6.3);ui.arc(x2,y2,3,0,6.3);ui.fill();}});}
  N.forEach(n=>{const z=ZONES[n.zi],cur=n.zi===zone,seen=S.seen[n.zi]||n.zi<zone;
-  ui.fillStyle=cur?'#2a1438':seen?'#101c14':'#14101f';ui.strokeStyle=cur?GOLD:seen?'#3c7a4c':'#3a3050';ui.lineWidth=cur?3:2;
+  ui.fillStyle=cur?'#2a1438':seen?'#191325':'#14101f';ui.strokeStyle=cur?GOLD:seen?'#5d4d7e':'#3a3050';ui.lineWidth=cur?3:2;
   ui.fillRect(n.cx-cw/2,n.cy-chh/2,cw,chh);ui.strokeRect(n.cx-cw/2,n.cy-chh/2,cw,chh);
-  ui.fillStyle=cur?GOLDL:seen?'#7cc98a':'#6a6080';
+  ui.fillStyle=cur?GOLDL:seen?'#b3a3cc':'#6a6080';
   fitText((seen||cur)?((n.zi<MAIN?(n.zi+1)+'. ':'')+z.name):'? ? ?',n.cx,n.cy-18,cw-8,10,'bold ','"Grenze Gotisch",monospace',true);
   if(cur){ui.fillStyle='#ff5252';ui.font='bold 9px monospace';ui.textAlign='center';ui.fillText('YOU ARE HERE',n.cx,n.cy+4);}
   z.ways.forEach((w,k)=>{const px=n.cx+(k?15:-15),py=n.cy+26,on=S.ways[w.id],pu=.5+.5*Math.sin(tick*.08+k);
-   ui.save();if(on){ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(80,220,255,'+(mapTravel?0.55+0.4*pu:0.7).toFixed(3)+')';ui.beginPath();ui.arc(px,py,mapTravel?9:6,0,6.3);ui.fill();}else{ui.fillStyle='#3a3a50';ui.beginPath();ui.arc(px,py,5,0,6.3);ui.fill();}ui.restore();});});
+   ui.save();if(on){ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(255,206,130,'+(mapTravel?0.55+0.4*pu:0.7).toFixed(3)+')';ui.beginPath();ui.arc(px,py,mapTravel?9:6,0,6.3);ui.fill();}else{ui.fillStyle='#3a3a50';ui.beginPath();ui.arc(px,py,5,0,6.3);ui.fill();}ui.restore();});});
  ui.textAlign='center';ui.lineWidth=1;
  const rl=abilities();ui.font='14px "Grenze Gotisch",monospace';ui.fillStyle=BONE;
  ui.fillText('RELICS:  WING '+(rl.dj?'[X]':'[ ]')+'   DASH '+(rl.ad?'[X]':'[ ]')+'   GLIDE '+(rl.gl?'[X]':'[ ]')+'      WAYSTONES: '+Object.keys(S.ways).length+' / '+ALLWAYS.length,W/2,H-118);
