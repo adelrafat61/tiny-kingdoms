@@ -860,13 +860,13 @@ let mapTravel=false,mapOpen=false,mPrev=false,ptPrev=false,jPrev=false,dgPrev=fa
 const ghurab={x:340,y:FLOOR,anim:'ghost',frame:0,ft:0};
 let chests=[],urns=[],walls=[],pickups=[],arena=null,ores=[],placedCur=[],bossCard=null,wflash=null;
 const ETYPES={
- zomb:{idle:'zb_amb',run:'zb_amb',attack:'zb_atk',death:'zb_dead',hp:34,atk:10,spd:.5,w:48,h:66,xp:22,gold:9,sc:1.5,name:'GRAVE SHAMBLER'},
+ zomb:{idle:'zb_amb',run:'zb_amb',attack:'zb_atk',death:'zb_dead',hp:34,atk:10,spd:.5,w:44,h:60,xp:22,gold:9,sc:1.25,name:'GRAVE SHAMBLER'},
  garg:{idle:'garg_idle',run:'garg_fly',attack:'garg_atk',death:'garg_dead',hp:30,atk:9,spd:2.2,w:56,h:70,xp:30,gold:14,sc:1.15,fly:true,name:'GARGOYLE'},
  bat:{idle:'hawk_idle',run:'hawk_fly',attack:'hawk_atk',death:'hawk_dead',hp:14,atk:6,spd:1.8,w:40,h:40,xp:12,gold:5,sc:1.3,fly:true,name:'DUSK HAWK'},
  hound:{idle:'bwolf_idle',run:'bwolf_run',attack:'bwolf_atk',death:'bwolf_dead',hp:26,atk:9,spd:1.5,w:56,h:36,xp:14,gold:6,sc:2.0,name:'NIGHT WOLF'},
  skull:{idle:'gsk_idle',run:'gsk_walk',attack:'gsk_atk',death:'gsk_dead',hp:16,atk:7,spd:.9,w:44,h:66,xp:14,gold:5,sc:2.0,name:'BONE SWORDSMAN'},
  ooze:{idle:'pe_ooze',run:'pe_ooze',attack:'pe_ooze',death:'pe_ooze',hp:30,atk:8,spd:.5,w:60,h:60,xp:14,gold:5,sc:1.1,name:'GRAVE OOZE'},
- rib:{idle:'pe_rib',run:'pe_rib',attack:'pe_rib',death:'pe_rib',hp:22,atk:9,spd:.8,w:44,h:100,xp:17,gold:6,sc:1.15,name:'RIB STALKER'},
+ rib:{idle:'pe_rib',run:'pe_rib',attack:'pe_rib',death:'pe_rib',hp:22,atk:9,spd:.8,w:40,h:84,xp:17,gold:6,sc:.9,name:'RIB STALKER'},
  ghost:{idle:'ghost',run:'ghost',attack:'ghost_shriek',hp:22,atk:8,spd:.6,w:48,h:56,xp:18,gold:7,sc:1.5,fly:true},
  eye:{idle:'eye_flight',run:'eye_flight',attack:'eye_attack',death:'eye_death',hp:18,atk:6,spd:1.0,w:52,h:40,xp:16,gold:6,sc:1.7,fly:true,shoots:true},
  ewiz:{idle:'ewiz_idle',run:'ewiz_move',attack:'ewiz_atk',death:'ewiz_dead',hp:40,atk:13,spd:.8,w:50,h:90,xp:30,gold:16,sc:1.25,shoots:true,name:'CRIMSON HEXER'},
