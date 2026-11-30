@@ -1381,13 +1381,13 @@ function draw(o,scale,flip,dx){
  const mv=(an.includes('run')||an.includes('walk')||an.includes('_run')||an.includes('flight')===false&&an.includes('hound_run'))&&!o.dying&&!o.dead;
  if(mv&&!(ETYPES[o.kind]&&ETYPES[o.kind].fly)){
   // procedural stride: bottom 34% of the cell is split into two legs that swing, lift and counter-swing
-  const W=s.cw*scale,H=s.ch*scale,sy=s.ch*.66,hh=s.ch-sy,ph=tick*(o.hero?.32:.26)+(o.x||0)*.05,sw=Math.max(2,W*.035);
+  const W=s.cw*scale,H=s.ch*scale,sy=s.ch*.66,hh=s.ch-sy,ph=o.hero?(o.x||0)*.075:tick*.26+(o.x||0)*.05,sw=Math.max(2,W*(o.hero?.055:.035)),bob=o.hero?-Math.abs(Math.sin(ph))*H*.018:0;
   const cut=Math.round(s.ch*.66);
-  ui.drawImage(IMG[o.anim],f*s.cw,0,s.cw,cut,-W/2,-H,W,cut*scale);
-  for(let k=0;k<2;k++){const sg=k?-1:1,sn=Math.sin(ph)*sg,lift=Math.max(0,Math.cos(ph)*sg)*H*.035;
+  ui.drawImage(IMG[o.anim],f*s.cw,0,s.cw,cut,-W/2,-H+bob,W,cut*scale);
+  for(let k=0;k<2;k++){const sg=k?-1:1,sn=Math.sin(ph)*sg,lift=Math.max(0,Math.cos(ph)*sg)*H*(o.hero?.05:.035);
    ui.save();ui.beginPath();ui.rect(k?0:-W/2-4,-H*.5,W/2+4,H*.5+4);ui.clip();
    ui.translate(sn*sw,-lift);
-   ui.drawImage(IMG[o.anim],f*s.cw,cut,s.cw,s.ch-cut,-W/2,-H+cut*scale,W,(s.ch-cut)*scale);
+   ui.drawImage(IMG[o.anim],f*s.cw,cut,s.cw,s.ch-cut,-W/2,-H+cut*scale+bob,W,(s.ch-cut)*scale-bob);
    ui.restore();}
  } else
  ui.drawImage(IMG[o.anim],f*s.cw,0,s.cw,s.ch,-s.cw*scale/2,-s.ch*scale,s.cw*scale,s.ch*scale);
