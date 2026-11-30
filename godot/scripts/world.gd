@@ -366,6 +366,8 @@ func _build_decor() -> void:
 			continue
 		if ground_y(rx) == INF or ground_y(rx - 30.0) == INF or ground_y(rx + 30.0) == INF:
 			continue
+		if absf(ground_y(rx - 30.0) - ground_y(rx)) > 2.0 or absf(ground_y(rx + 30.0) - ground_y(rx)) > 2.0:
+			continue
 		var near := false
 		for px in pts:
 			if absf(px - rx) < 110.0:
