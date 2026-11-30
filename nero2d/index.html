@@ -1285,8 +1285,10 @@ function killCheck(e){
   if(S.xp>=S.level*60){S.xp=0;S.level++;hero.maxhp+=8;hero.hp=Math.min(hero.maxhp,hero.hp+20);hero.maxmp=levelMp();hero.mp=hero.maxmp;msg='LEVEL '+S.level+'!';msgT=140;shake(4);sfx('level');}
   save();}
 }
+const FXHIT=new Image();FXHIT.src='assets/fx_hit.png';
 function hitEnemy(e,dmg,dir){
  if(e.buried||e.riseT>0)return;
+ fx.push({t:'hitspark',x:e.x+(Math.random()*14-7)-dir*8,y:e.y-e.h*.55+(Math.random()*16-8),l:16,max:16,flip:dir<0,rot:(Math.random()-.5)*.8,sz:e.kind&&ETYPES[e.kind]&&ETYPES[e.kind].boss?170:110});
  const pk=itemPerk();let crit=false;
  if(Math.random()<(pk.crit||0)+.08){dmg*=(pk.crit?2:1.75);crit=true;}
  if(e.face===hero.face&&e.hp>0&&!ETYPES[e.kind].boss)dmg*=1.25; // back-attack bonus
@@ -2343,6 +2345,7 @@ function render(){
  // fx
  for(const f of fx){
   const fade=f.l/f.max;
+  if(f.t==='hitspark'){if(FXHIT.complete&&FXHIT.naturalWidth){const fr=Math.min(15,Math.floor((1-fade)*16)),cx=fr%4,cy=Math.floor(fr/4);ui.save();ui.translate(f.x-cam,f.y);ui.rotate(f.rot);if(f.flip)ui.scale(-1,1);ui.globalCompositeOperation='lighter';ui.drawImage(FXHIT,cx*256,cy*256,256,256,-f.sz/2,-f.sz/2,f.sz,f.sz);ui.restore();}continue;}
   if(f.t==='slash'){
    ui.save();ui.translate(f.x-cam,f.y);if(f.face<0)ui.scale(-1,1);
    ui.globalAlpha=fade;ui.globalCompositeOperation='lighter';

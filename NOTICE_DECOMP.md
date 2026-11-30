@@ -53,3 +53,12 @@ Read README/feature list only (https://github.com/KoBeWi/Metroidvania-System). N
 
 ## Skeleton hop / Grave Shambler (behaviour ideas)
 Skeleton leap-hop (random direction flip while patrolling, forward leaps while chasing) is our own implementation of a behaviour noted in the sotn-decomp bone-scimitar enemy (AGPL, ideas only, no code copied). The Grave Shambler is a runtime hue-shifted copy of our existing skeleton sprites with buried/rise-from-ground behaviour written by us.
+
+## Hit spark effect (CC0)
+- "Hit Animation | Frame by frame" on OpenGameArt, file "hit - yellow.png" (4096x4096 atlas, 4x4 frames). Page: https://opengameart.org/content/hit-animation-frame-by-frame . Licence shown on page: CC0. Downscaled to 1024x1024 as assets/fx_hit.png, drawn on enemy hits (additive blend).
+- Checked and not used: OGA "Slash Effect Collection" (CC0, but smooth grey vector shapes, style mismatch).
+
+## MIT/other code candidates, licence check (11:03)
+- Viet281101/CastlevaniaJS: LICENSE says all source code (HTML/JS/CSS) is MIT. Usable with attribution; art/brands excluded.
+- JSLegendDev/JavaScript-Metroidvania, laamp/TinyVania: no LICENSE file found at raw main/LICENSE. No licence means all rights reserved. NOT used.
+- kwarc87/lost-days-of-spring: "All rights reserved", portfolio viewing only. NOT used.
