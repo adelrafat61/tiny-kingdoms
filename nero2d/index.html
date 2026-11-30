@@ -1406,7 +1406,7 @@ function update(){
   const J=keys['w']||touchB||touchU,A=keys['z']||keys['j']||keys[' ']||touchA;
   const UP=keys['arrowup']||touchU,DOWN=keys['arrowdown']||keys['s']||touchD;
   const SH=keys['k']||touchSH,DG=keys['l']||keys['shift']||touchDG,PT=keys['p']||touchPT;
-  const spd=(4.2+itemSpd())*ch().spd;
+  const spd=(3.6+itemSpd())*ch().spd; // SotN walk 1.5px/f x2.4 scale
   // MP pool + hearts + fang bolt (U) + power slash (I)
   if(hero.mp==null){hero.maxmp=levelMp();hero.mp=hero.maxmp;}
   if(S.hearts==null)S.hearts=10;
@@ -1503,7 +1503,7 @@ function update(){
    if(hero.jb>0&&hero.coy>0){hero.slideT=0;hero.vy=-11.7;hero.onGround=false;hero.coy=0;hero.jb=0;hero.jumpHeld=1;sfx('jump');burst(hero.x,hero.y-2,5,'#8a7f70',1.8,1,.05,2);}
   }
   else if(hero.atkT<=0&&hero.spT<=0){
-   {const og=hero.onGround,acc=og?1.05:.85,fr=og?.95:.18,tg=hero.crouch?0:(L?-spd:R?spd:0);
+   {const og=hero.onGround,acc=99,fr=og?99:.15,tg=hero.crouch?0:(L?-spd:R?spd:0);
     if(tg){if(Math.sign(hero.vx)===-Math.sign(tg)&&Math.abs(hero.vx)>2.4&&og&&tick%3===0)burst(hero.x,hero.y-2,2,'#8a7f70',1.2,.8,.04,2);
      hero.vx+=Math.max(-acc,Math.min(acc,tg-hero.vx));hero.face=tg<0?-1:1;}
     else hero.vx=Math.abs(hero.vx)<=fr?0:hero.vx-Math.sign(hero.vx)*fr;}
@@ -1512,7 +1512,7 @@ function update(){
    if(hero.jb>0&&hero.coy>0){hero.vy=-11.7;hero.onGround=false;hero.coy=0;hero.jb=0;hero.jumpHeld=1;sfx('jump');burst(hero.x,hero.y-2,5,'#8a7f70',1.8,1,.05,2);}
    else if(J&&!jPrev&&!hero.onGround&&hero.rollT<=0){const ab=abilities();
     if(ab.dj&&!hero.djUsed){hero.djUsed=true;hero.vy=-10.8;fx.push({t:'hit',x:hero.x,y:hero.y-8,l:10,max:10});}}
-   if(!J&&hero.vy<-2.6&&!hero.onGround&&hero.rollT<=0)hero.vy=-2.6; // short hop when the button is released
+   if(!J&&hero.vy<-2.4&&!hero.onGround&&hero.rollT<=0)hero.vy=-2.4; // short hop when the button is released
   }else hero.vx*=hero.onGround?.7:.985;
   jPrev=!!J;
   hero.crouch=DOWN&&hero.onGround&&!hero.slideT&&hero.rollT<=0&&hero.atkT<=0&&hero.spT<=0&&hero.drinkT<=0&&hero.brT<=0&&Math.abs(hero.vx)<1.2;
@@ -1528,7 +1528,7 @@ function update(){
    hero.y=Math.max(ld.y1,Math.min(ld.y0,hero.y));
    if(hero.y===ld.y1&&UP){hero.y=ld.y1;hero.onGround=true;}
    break;}}
-  if(!onLad){hero.vy+=hero.rollT>0?0:(J&&hero.vy>-.3&&hero.vy<.9?.083:.413);if(hero.vy>16.8)hero.vy=16.8;}
+  if(!onLad){if(hero.wasOG&&!hero.onGround&&hero.vy>=0&&hero.vy<1&&hero.rollT<=0)hero.vy=4.8;hero.wasOG=hero.onGround;hero.vy+=hero.rollT>0?0:(J&&hero.vy>-.3&&hero.vy<.9?.083:.413);if(hero.vy>16.8)hero.vy=16.8;}
   hero.x+=hero.vx;hero.y+=hero.vy;
   if(onLad){/* climb handled above */}
   else{

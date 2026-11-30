@@ -69,3 +69,12 @@ Minimap edges now only draw between explored zones (faint dashed lead if one end
 ## Zombie sprites (CC0)
 - "Zombie - Fully Animated" by cethiel, OpenGameArt, https://opengameart.org/content/zombie-fully-animated . Licence shown on page: CC0 (credit not required, given here anyway: https://opengameart.org/users/cethiel). Used: Walk, Attack 1 and Death sheets, sampled to 16/12/14 frames, cropped and downscaled to 50% into assets/zb_walk.png, zb_atk.png, zb_dead.png. Replaces the tinted skull on the Grave Shambler. Style is pre-rendered, not pixel art: flagged to Adel as a style call.
 - Also licence-checked, CC0, not integrated yet: OGA "2D Platformer Enemies", OGA "Animated Monsters".
+
+## Player physics port (sotn-decomp, AGPL, logic and numbers only, 11:45)
+Source files: src/dra/6E42C.c (SetSpeedX/jump/fall setup, backdash), 6FDF8.c (gravity), 71830.c (PlayerStepWalk/Jump). Our scale = 2.4x (540/224), 60fps both.
+- Walk: instant velocity 1.5 px/f (x2.4 = 3.6), stop instantly on release. Ported.
+- Jump: vy -4.875 (-11.7), gravity 22/128 (0.413), hang gravity /5 while jump held and vy in (-1/8, 3/8) , max fall 7 (16.8). Already matched.
+- Jump cut: if vy < -1 (-2.4) and button released, vy = -1 (-2.4). Ported (was -2.6).
+- Air control: velocity set to 1.5 (3.6) instantly while direction held, DecelerateX(1/16) (0.15) otherwise. Ported.
+- Walking off a ledge: vy = 2.0 (4.8), no hang. Ported.
+- Not ported: backdash (-3.5 px/f), hard-landing >6.875, stair handling, hit knockback. 
