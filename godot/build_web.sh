@@ -50,4 +50,13 @@ s = s[:i] + patch + s[i:]
 open('index.html', 'w', encoding='utf-8').write(s)
 print('index.html patched')
 PY
+python3 - <<'PY2'
+s = open('index.html', encoding='utf-8').read()
+hook = """<script>window.__log=[];(function(){['error','warn'].forEach(function(k){var o=console[k];console[k]=function(){try{window.__log.push(k+': '+Array.prototype.map.call(arguments,function(a){return (a&&a.message)||String(a)}).join(' ').slice(0,240))}catch(e){};o.apply(console,arguments)}});window.addEventListener('error',function(e){window.__log.push('onerror: '+(e.message||''))});window.addEventListener('unhandledrejection',function(e){window.__log.push('rej: '+String(e.reason).slice(0,240))});})();</script>"""
+if 'window.__log' not in s:
+    i = s.find('<head>')
+    s = s[:i+6] + hook + s[i+6:]
+    open('index.html','w',encoding='utf-8').write(s)
+    print('log hook added')
+PY2
 ls -l
