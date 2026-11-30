@@ -1502,6 +1502,7 @@ function update(){
   if(hero.slideT>0){hero.slideT--;hero.vx*=hero.onGround?.965:.99;if(Math.abs(hero.vx)<2||!hero.onGround)hero.slideT=0;
    if(tick%2===0)parts.push({x:hero.x-hero.face*10,y:hero.y-3,vx:-hero.face*(0.5+Math.random()*1.2),vy:-0.4-Math.random()*.6,l:16,max:16,col:'#9a8f80',r:2.4,grav:.02});}
   if(hero.rollT>0){hero.rollT--;hero.vx=(hero.rdir||hero.face)*(hero.rdir&&hero.rdir!==hero.face?6.5:7.5);if(tick%2===0){const air=!hero.onGround;burst(hero.x-hero.face*14,hero.y-44,2,air?'#ffb060':'#a0c8ff',.6,.1,0,3.2);}}
+  else if(hero.lkT>0){hero.lkT--;hero.vx=0;}
   else if(hero.bdT>0){hero.bdT--;const sg=Math.sign(hero.vx);hero.vx=sg*Math.max(0,Math.abs(hero.vx)-.3);if(!hero.vx||!hero.onGround)hero.bdT=0;hero.coy=hero.onGround?7:0;}
   else if(hero.hsT>0){hero.hsT--;if(hero.onGround&&hero.vy>=0&&hero.hsT<56){hero.hsT=0;hero.vx=0;}hero.coy=0;}
   else if(hero.block||hero.drinkT>0){hero.vx=0;}
@@ -1542,7 +1543,7 @@ function update(){
   else{
    let gy=groundY(hero.x);const prevY=hero.y-hero.vy;
    if(!DOWN)for(const p2 of (STAGE.plats||[]).concat(placedCur)){if(hero.x>p2.x-p2.w/2-8&&hero.x<p2.x+p2.w/2+8&&prevY<=p2.y+(p2.st?44:0.5)&&p2.y<gy)gy=p2.y;}
-   if(hero.y>=gy&&hero.vy>=0){if(!hero.onGround&&hero.vy>6){hero.lsq=8;burst(hero.x,hero.y-2,7,'#8a7f70',2.2,1.2,.06,2.2);}
+   if(hero.y>=gy&&hero.vy>=0){if(!hero.onGround&&hero.vy>16.5){hero.lkT=14;hero.vx=0;shake(5);} if(!hero.onGround&&hero.vy>6){hero.lsq=8;burst(hero.x,hero.y-2,7,'#8a7f70',2.2,1.2,.06,2.2);}
     if(hero.onGround&&gy!==Infinity&&hero.y-gy>.5&&hero.y-gy<=18){hero.y-=Math.min(3.2,hero.y-gy);hero.vy=0;} // climb a step smoothly
     else{hero.y=gy;hero.vy=0;hero.onGround=true;}}
    else if(hero.onGround&&gy!==Infinity&&gy-hero.y>.5&&gy-hero.y<=18&&hero.vy>=0&&hero.vy<3){hero.y+=Math.min(3.2,gy-hero.y);hero.vy=0;} // walk down a step smoothly
