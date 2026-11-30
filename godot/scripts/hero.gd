@@ -24,6 +24,8 @@ var st: int = S.IDLE
 var facing := 1
 var hp := 120
 var max_hp := 120
+var stam := 100.0
+var max_stam := 100.0
 var sprite: AnimatedSprite2D
 var slash: Node2D
 var coyote := 0.0
@@ -118,6 +120,11 @@ func _physics_process(delta: float) -> void:
 	var on_floor := is_on_floor()
 	coyote = COYOTE_T if on_floor else max(0.0, coyote - delta)
 	buf = max(0.0, buf - delta)
+	var blocking_now: bool = (Input.is_key_pressed(KEY_K) or TouchState.blocking) and st == S.IDLE
+	if blocking_now:
+		stam = maxf(0.0, stam - 0.32 * 60.0 * delta)
+	elif st != S.ATTACK and st != S.ROLL:
+		stam = minf(max_stam, stam + 0.85 * 60.0 * delta * (0.5 if G.hunger < 25.0 else 1.0))
 
 	if st == S.HURT:
 		hurt_t -= delta
@@ -166,11 +173,13 @@ func _physics_process(delta: float) -> void:
 	if not _jump_held() and velocity.y < JUMP_V * JUMP_CUT:
 		velocity.y = JUMP_V * JUMP_CUT
 
-	if _attack_pressed() and on_floor:
+	if _attack_pressed() and stam >= 15.0 and on_floor:
+		stam -= 18.0
 		_start_attack()
 		return
-	if _dash_pressed():
+	if _dash_pressed() and stam >= 20.0:
 		roll_dir = -facing if dir == 0.0 else facing
+		stam -= 16.0 if roll_dir != facing else 22.0
 		roll_t = ROLL_T
 		invuln = max(invuln, ROLL_T * 0.85)
 		_set_state(S.ROLL)
@@ -264,7 +273,8 @@ func _check_hits() -> void:
 func take_hit(dmg: int, from_dir: int) -> void:
 	if dead or invuln > 0.0:
 		return
-	if (Input.is_key_pressed(KEY_K) or TouchState.blocking) and is_on_floor() and from_dir == -facing:
+	if (Input.is_key_pressed(KEY_K) or TouchState.blocking) and is_on_floor() and from_dir == -facing and stam >= 14.0:
+		stam -= 14.0
 		hp -= maxi(1, int(ceil(dmg * 0.25)))
 		invuln = 0.3
 		velocity.x = from_dir * 120.0
