@@ -1,0 +1,258 @@
+extends CharacterBody2D
+
+signal hit_landed(pos: Vector2, dmg: int, crit: bool)
+signal died
+
+const GRAV := 1250.0
+const MAX_FALL := 640.0
+const WALK := 106.0
+const RUN := 210.0
+const ACC := 1500.0
+const DEC := 2600.0
+const AIR_ACC := 1000.0
+const JUMP_V := -378.0
+const JUMP_CUT := 0.42
+const COYOTE_T := 0.10
+const BUFFER_T := 0.12
+const ROLL_V := 272.0
+const ROLL_T := 0.34
+
+enum S {IDLE, WALK, RUN, JUMP, FALL, ATTACK, HURT, ROLL, DEAD}
+
+var st: int = S.IDLE
+var facing := 1
+var hp := 120
+var max_hp := 120
+var sprite: AnimatedSprite2D
+var coyote := 0.0
+var buf := 0.0
+var invuln := 0.0
+var atk_active := false
+var hits := {}
+var roll_t := 0.0
+var roll_dir := 1
+var hurt_t := 0.0
+var dead := false
+var was_on_floor := true
+var _prev_attack := false
+var _prev_dash := false
+var _prev_jump := false
+
+func _ready() -> void:
+	var sf := SpriteFrames.new()
+	sf.remove_animation("default")
+	SheetArt.add_anim(sf, "idle", "res://art/rh_Idle.png", 128, 64, 10.0, true)
+	SheetArt.add_anim(sf, "walk", "res://art/rh_Walk.png", 128, 64, 15.0, true)
+	SheetArt.add_anim(sf, "run", "res://art/rh_Run.png", 128, 64, 16.0, true)
+	SheetArt.add_anim(sf, "attack", "res://art/rh_Attack.png", 128, 64, 16.0, false)
+	SheetArt.add_anim(sf, "attack2", "res://art/rh_Attack2.png", 128, 64, 16.0, false)
+	SheetArt.add_anim(sf, "hit", "res://art/rh_Hit.png", 128, 64, 12.0, false)
+	SheetArt.add_anim(sf, "roll", "res://art/rh_Roll.png", 128, 64, 18.0, false)
+	SheetArt.add_anim(sf, "jump", "res://art/rh_Jump.png", 128, 64, 12.0, false)
+	SheetArt.add_anim(sf, "fall", "res://art/rh_Fall.png", 128, 64, 12.0, true)
+	SheetArt.add_anim(sf, "death", "res://art/rh_Death.png", 128, 64, 10.0, false)
+	sprite = AnimatedSprite2D.new()
+	sprite.sprite_frames = sf
+	sprite.centered = true
+	sprite.offset = Vector2(0, -27)
+	add_child(sprite)
+	sprite.animation_finished.connect(_on_anim_done)
+	sprite.frame_changed.connect(_on_frame)
+	sprite.play("idle")
+	var cs := CollisionShape2D.new()
+	var sh := RectangleShape2D.new()
+	sh.size = Vector2(22, 52)
+	cs.shape = sh
+	cs.position = Vector2(0, -26)
+	add_child(cs)
+	collision_layer = 1
+	collision_mask = 1
+
+func _in_dir() -> float:
+	var d := 0.0
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT) or TouchState.left:
+		d -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT) or TouchState.right:
+		d += 1.0
+	return d
+
+func _jump_held() -> bool:
+	return Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or TouchState.jump_held
+
+func _jump_pressed() -> bool:
+	var j := _jump_held()
+	var edge := j and not _prev_jump
+	_prev_jump = j
+	return edge or TouchState.take("jump")
+
+func _attack_pressed() -> bool:
+	var a := Input.is_key_pressed(KEY_J) or Input.is_key_pressed(KEY_Z)
+	var edge := a and not _prev_attack
+	_prev_attack = a
+	return edge or TouchState.take("attack")
+
+func _dash_pressed() -> bool:
+	var a := Input.is_key_pressed(KEY_L) or Input.is_key_pressed(KEY_CTRL)
+	var edge := a and not _prev_dash
+	_prev_dash = a
+	return edge or TouchState.take("dash")
+
+func _physics_process(delta: float) -> void:
+	if dead:
+		velocity.y = min(velocity.y + GRAV * delta, MAX_FALL)
+		velocity.x = move_toward(velocity.x, 0.0, DEC * delta)
+		move_and_slide()
+		return
+	invuln = max(0.0, invuln - delta)
+	sprite.modulate.a = 0.4 if (invuln > 0.0 and int(invuln * 22.0) % 2 == 0) else 1.0
+	var dir := _in_dir()
+	var on_floor := is_on_floor()
+	coyote = COYOTE_T if on_floor else max(0.0, coyote - delta)
+	buf = max(0.0, buf - delta)
+
+	if st == S.HURT:
+		hurt_t -= delta
+		velocity.y = min(velocity.y + GRAV * delta, MAX_FALL)
+		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
+		move_and_slide()
+		if hurt_t <= 0.0 and is_on_floor():
+			_set_state(S.IDLE)
+		return
+	if st == S.ROLL:
+		roll_t -= delta
+		velocity.y = min(velocity.y + GRAV * delta, MAX_FALL)
+		velocity.x = roll_dir * ROLL_V * clampf(roll_t / ROLL_T, 0.3, 1.0)
+		move_and_slide()
+		if roll_t <= 0.0:
+			_set_state(S.IDLE)
+		return
+	if st == S.ATTACK:
+		velocity.y = min(velocity.y + GRAV * delta, MAX_FALL)
+		velocity.x = move_toward(velocity.x, 0.0, 1500.0 * delta)
+		move_and_slide()
+		_check_hits()
+		return
+
+	var running := Input.is_key_pressed(KEY_SHIFT) or TouchState.run
+	var speed := RUN if running else WALK
+	var acc := ACC if on_floor else AIR_ACC
+	if dir != 0.0:
+		facing = 1 if dir > 0.0 else -1
+		velocity.x = move_toward(velocity.x, dir * speed, acc * delta)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, (DEC if on_floor else ACC * 0.45) * delta)
+	velocity.y = min(velocity.y + GRAV * delta, MAX_FALL)
+
+	if _jump_pressed():
+		buf = BUFFER_T
+	if buf > 0.0 and coyote > 0.0:
+		velocity.y = JUMP_V
+		buf = 0.0
+		coyote = 0.0
+		_set_state(S.JUMP)
+	if not _jump_held() and velocity.y < JUMP_V * JUMP_CUT:
+		velocity.y = JUMP_V * JUMP_CUT
+
+	if _attack_pressed() and on_floor:
+		_start_attack()
+		return
+	if _dash_pressed():
+		roll_dir = -facing if dir == 0.0 else facing
+		roll_t = ROLL_T
+		invuln = max(invuln, ROLL_T * 0.85)
+		_set_state(S.ROLL)
+		return
+
+	move_and_slide()
+	if not was_on_floor and is_on_floor():
+		_land()
+	was_on_floor = is_on_floor()
+
+	if not is_on_floor() and velocity.y > 20.0:
+		_set_state(S.FALL)
+	elif not is_on_floor() and velocity.y < 0.0:
+		_set_state(S.JUMP)
+	elif absf(velocity.x) > WALK + 14.0:
+		_set_state(S.RUN)
+	elif absf(velocity.x) > 6.0:
+		_set_state(S.WALK)
+	else:
+		_set_state(S.IDLE)
+
+func _land() -> void:
+	sprite.scale = Vector2(1.08, 0.9)
+	var tw := create_tween()
+	tw.tween_property(sprite, "scale", Vector2.ONE, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+func _start_attack() -> void:
+	hits.clear()
+	atk_active = false
+	_set_state(S.ATTACK)
+	sprite.play("attack")
+
+func _on_frame() -> void:
+	if st == S.ATTACK:
+		var f := sprite.frame
+		atk_active = f >= 3 and f <= 5
+
+func _on_anim_done() -> void:
+	if st == S.ATTACK:
+		atk_active = false
+		_set_state(S.IDLE)
+
+func _set_state(s: int) -> void:
+	if st == s:
+		return
+	st = s
+	var anim := "idle"
+	match s:
+		S.IDLE: anim = "idle"
+		S.WALK: anim = "walk"
+		S.RUN: anim = "run"
+		S.JUMP: anim = "jump"
+		S.FALL: anim = "fall"
+		S.ATTACK: anim = "attack"
+		S.HURT: anim = "hit"
+		S.ROLL: anim = "roll"
+		S.DEAD: anim = "death"
+	if s != S.ATTACK:
+		sprite.play(anim)
+
+func _check_hits() -> void:
+	if not atk_active:
+		return
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e.dead or hits.has(e):
+			continue
+		var d: Vector2 = e.global_position - global_position
+		if absf(d.y) < 54.0 and d.x * facing > -16.0 and d.x * facing < 64.0:
+			hits[e] = true
+			var crit := randf() < 0.15
+			var dmg := 10 + randi() % 6
+			if crit:
+				dmg = int(dmg * 1.8)
+			e.take_hit(dmg, facing)
+			hit_landed.emit(e.global_position + Vector2(0, -46), dmg, crit)
+
+func take_hit(dmg: int, from_dir: int) -> void:
+	if dead or invuln > 0.0:
+		return
+	hp -= dmg
+	invuln = 0.75
+	velocity.x = from_dir * 210.0
+	velocity.y = -160.0
+	hurt_t = 0.38
+	_set_state(S.HURT)
+	if hp <= 0:
+		hp = 0
+		die()
+
+func die() -> void:
+	dead = true
+	atk_active = false
+	st = S.DEAD
+	sprite.play("death")
+	died.emit()
+
+func _process(_d: float) -> void:
+	sprite.flip_h = facing > 0
