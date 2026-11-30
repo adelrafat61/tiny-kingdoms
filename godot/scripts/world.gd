@@ -21,6 +21,9 @@ var lores: Array = []
 var ladders: Array = []
 var terrain_draw: Node2D
 var props: Node2D
+var glow: Node2D
+var glow_pts: Array = []
+var glow_tex: GradientTexture2D
 var decor: Array = []
 var grade_mat: ShaderMaterial
 var _pt := 0.0
@@ -125,6 +128,25 @@ func build(zi: int, data: Dictionary, sub: bool = false) -> void:
 	props.z_index = -3
 	props.draw.connect(_draw_props)
 	add_child(props)
+	glow = Node2D.new()
+	glow.z_index = -2
+	var gm := CanvasItemMaterial.new()
+	gm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	glow.material = gm
+	glow_tex = GradientTexture2D.new()
+	glow_tex.fill = GradientTexture2D.FILL_RADIAL
+	glow_tex.fill_from = Vector2(0.5, 0.5)
+	glow_tex.fill_to = Vector2(1.0, 0.5)
+	glow_tex.width = 128
+	glow_tex.height = 128
+	var gg := Gradient.new()
+	gg.colors = PackedColorArray([Color(1, 0.62, 0.25, 0.55), Color(1, 0.4, 0.12, 0.0)])
+	glow_tex.gradient = gg
+	glow.draw.connect(func():
+		for g in glow_pts:
+			var r: float = g.z
+			glow.draw_texture_rect(glow_tex, Rect2(g.x - r, g.y - r, r * 2, r * 2), false, Color(1, 1, 1, g.w)))
+	add_child(glow)
 	terrain_draw.queue_redraw()
 
 func _build_collision() -> void:
@@ -473,6 +495,7 @@ func _build_decor() -> void:
 
 func _draw_decor() -> void:
 	var tk := Time.get_ticks_msec() / 16
+	glow_pts.clear()
 	for d in decor:
 		var x: float = d["x"]
 		var gy := surface_y(x)
@@ -490,12 +513,14 @@ func _draw_decor() -> void:
 			6:
 				_spr("pr_candel", x, gy, -18, 38, 36, 38)
 				_spr("vp_flame", x, gy, -9, 52, 18, 24, (tk / 2) % 34)
+				glow_pts.append(Vector4(x, gy - 40, 70.0, 0.55 + 0.15 * sin(tk * 0.3 + x)))
 			3:
 				if zi % 2 == 1:
 					_spr("dd_torch", x, gy, -17, 44, 34, 44, (tk / 5) % 4)
 				else:
 					_spr("pr_torch", x, gy, -20, 44, 40, 40, (tk / 6) % 6)
 				_spr("vp_flame", x, gy, -9, 58, 18, 24, (tk / 2) % 34)
+				glow_pts.append(Vector4(x, gy - 46, 110.0, 0.7 + 0.18 * sin(tk * 0.27 + x)))
 			7: _spr("vp_statue", x, gy, -24, 77, 47, 77)
 			8: _spr("vp_graves", x, gy, -34, 35, 68, 35)
 			9: _spr("vp_scare", x, gy, -40, 60, 80, 60)
@@ -517,6 +542,7 @@ func _process(_d: float) -> void:
 		if _pt > 0.09:
 			_pt = 0.0
 			props.queue_redraw()
+			glow.queue_redraw()
 
 func _draw_ground_decor() -> void:
 	var dk := "v" if zone_idx % 2 == 1 else ""
