@@ -1633,6 +1633,7 @@ function update(){
   if(hero.onGround)hero.spiked=0;
   if(hero.onGround&&!hero.dead&&groundY(hero.x-56)!==Infinity&&groundY(hero.x+56)!==Infinity)hero.lastSafe={x:hero.x,y:hero.y};
   hero.x=Math.max(40,Math.min(STAGE.w-60,hero.x));
+  if(!inSub&&zone===0&&typeof ghurab!=='undefined'&&ghurab&&Math.abs(hero.y-ghurab.y)<44&&Math.abs(hero.x-ghurab.x)<30)hero.x=ghurab.x+(hero.x<ghurab.x?-30:30);
   if(hero.atkCd>0)hero.atkCd--;
   if(hero.hurtT>0)hero.hurtT--;
   const SPB=(keys['1']||touchS1)?1:(keys['2']||touchS2)?2:(keys['3']||touchS3)?3:0;
@@ -2245,7 +2246,6 @@ function render(){
     ui.beginPath();ui.moveTo(hx+sd*3,hy);ui.quadraticCurveTo(hx+sd*(8+len*.5),hy-14+k*3*(wf?1:-1),ex,ey);ui.stroke();}}
    ui.restore();}
   if(hero.wingT>0)hero.wingT--; }
- {ui.globalAlpha=(hero.hurtT>0&&tick%8<4?.45:hero.hurtT>30?.8:1)*(hero.y>FLOOR+20&&groundY(hero.x)===Infinity?Math.max(0,1-(hero.y-FLOOR-20)/130):1);draw(hero,ch().sc||1.7,hero.face*({nero:-1,hamo:1,shadow:-1}[S.char||'nero']||1)<0);ui.globalAlpha=1;}
  // Ghurab the gatekeeper spirit (Mist Gate only)
  if(zone===0&&!inSub){ghurab.y=groundY(ghurab.x)===Infinity?FLOOR:groundY(ghurab.x);stepAnim(ghurab);
  ui.globalAlpha=.92;draw(ghurab,1.6,hero.x<ghurab.x);ui.globalAlpha=1;
@@ -2253,6 +2253,7 @@ function render(){
  ui.fillText('GHURAB',ghurab.x-cam,ghurab.y-134);
  if(Math.abs(hero.x-ghurab.x)<70&&!panel&&dlgI<0){ui.fillStyle='#ffd54f';ui.fillText(S.ghMet?'▲ UP: SHOP & CRAFT':'▲ UP: TALK',ghurab.x-cam,ghurab.y-150);}}
  drawNpcs();
+ {ui.globalAlpha=(hero.hurtT>0&&tick%8<4?.45:hero.hurtT>30?.8:1)*(hero.y>FLOOR+20&&groundY(hero.x)===Infinity?Math.max(0,1-(hero.y-FLOOR-20)/130):1);draw(hero,ch().sc||1.7,hero.face*({nero:-1,hamo:1,shadow:-1}[S.char||'nero']||1)<0);ui.globalAlpha=1;}
  for(const r of (STAGE.relics||[])){const rx=r.x-cam;if(rx<-60||rx>W+60||S.relics[r.k])continue;const rg=groundY(r.x)===Infinity?FLOOR:groundY(r.x);const col=r.k==='dj'?'120,255,200':r.k==='ad'?'255,170,80':'190,140,255';
   ui.fillStyle='#2a2438';ui.fillRect(rx-16,rg-14,32,14);ui.fillStyle='#3a3250';ui.fillRect(rx-10,rg-24,20,10);
   ui.save();ui.globalCompositeOperation='lighter';const pu=.5+.5*Math.sin(tick*.08+r.x);ui.fillStyle='rgba('+col+','+(0.3+0.3*pu).toFixed(3)+')';ui.beginPath();ui.arc(rx,rg-48-pu*4,22,0,6.3);ui.fill();ui.fillStyle='rgba(255,255,255,.9)';ui.beginPath();ui.moveTo(rx,rg-64-pu*4);ui.lineTo(rx+9,rg-48-pu*4);ui.lineTo(rx,rg-34-pu*4);ui.lineTo(rx-9,rg-48-pu*4);ui.fill();ui.restore();
