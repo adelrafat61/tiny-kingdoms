@@ -67,7 +67,7 @@ func _ready() -> void:
 		ch = float(Db.sheet_cell(idle_key).y)
 	var sc := float(d.get("sc", 1.0))
 	sprite.scale = Vector2(sc, sc)
-	sprite.offset = Vector2(0, -ch * 0.45)
+	sprite.offset = Vector2(0, Db.foot_offset(idle_key) if Db.has_sheet(idle_key) else -ch * 0.45)
 	add_child(sprite)
 	sprite.play("idle")
 	var cs := CollisionShape2D.new()

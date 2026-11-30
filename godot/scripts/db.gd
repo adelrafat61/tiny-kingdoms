@@ -61,3 +61,28 @@ static func add_anim(sf: SpriteFrames, anim: String, key: String, loop: bool = t
 		at.region = Rect2(i * c.x, 0, c.x, c.y)
 		sf.add_frame(anim, at)
 	return true
+
+static var _foot := {}
+# Lowest opaque pixel row in frame 0, so sprites can stand on the ground exactly.
+static func foot_offset(key: String) -> float:
+	if _foot.has(key):
+		return _foot[key]
+	var c := sheet_cell(key)
+	var t := tex(key)
+	var off := -float(c.y) * 0.5
+	if t != null:
+		var img := t.get_image()
+		if img != null:
+			var fb := c.y - 1
+			while fb > 0:
+				var any := false
+				for x in range(0, c.x, 2):
+					if img.get_pixel(x, fb).a > 0.1:
+						any = true
+						break
+				if any:
+					break
+				fb -= 1
+			off = float(c.y) * 0.5 - float(fb + 1)
+	_foot[key] = off
+	return off
