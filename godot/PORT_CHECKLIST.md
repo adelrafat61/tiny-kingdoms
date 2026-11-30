@@ -1,5 +1,5 @@
 # Port checklist (JS v21-ui -> Godot). Status: V = verified live (screenshot/measurement), C = coded, headless-tested only, N = not ported.
-Updated 21:03.
+Updated 21:09.
 | System | Status | Note |
 |---|---|---|
 | Data tables (ZONES 15, ETYPES 45, ITEMS, SUBS 10, NPCS, INTRO, ALLWAYS, RECIPES, ZBG) | C | exported JSON in data/, loaded by Db |
@@ -18,6 +18,7 @@ Updated 21:03.
 | Waystones (heal + attune) | C | fast-travel menu N |
 | Shrines, altars (spawn wave, reward), relics, relic-gated links + bdoors, lore stones, breakable walls | C | none seen live |
 | Zone 1 render, enemies, NPC label (Teodor sprite not visible in shot, check) | V partial | screenshot 20:55 |
+| Boss (zone 4 boss4) renders grounded with HP bar, aggro walk; its attack moves NOT yet seen live (boss did not attack in ~10s) | V render / unverified moves | screenshot 21:08 |
 | Zone 0 render, Ghurab NPC (sprite + name), waystone prop, enemies | V | screenshot 20:46 |
 | Gear panel (I key): equipped, ATK 16 = JS formula 10+2*lvl+weapon | V | screenshot 20:46 |
 | Items/equipment effects on hero stats (atk, hp, perks ls/crit) | C/V partial | ATK shown live; perks untested; reach/haste/kb/burn perks N |
