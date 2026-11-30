@@ -1523,7 +1523,7 @@ function update(){
    hero.jb=(J&&!jPrev)?7:Math.max(0,(hero.jb||0)-1);
    if(hero.jb>0&&hero.coy>0){hero.vy=-11.7;hero.onGround=false;hero.coy=0;hero.jb=0;hero.jumpHeld=1;sfx('jump');burst(hero.x,hero.y-2,5,'#8a7f70',1.8,1,.05,2);}
    else if(J&&!jPrev&&!hero.onGround&&hero.rollT<=0){const ab=abilities();
-    if(ab.dj&&!hero.djUsed){hero.djUsed=true;hero.vy=-10.8;fx.push({t:'hit',x:hero.x,y:hero.y-8,l:10,max:10});}}
+    if(ab.dj&&!hero.djUsed){hero.djUsed=true;hero.vy=-10.8;hero.wingT=26;sfx('whoosh');for(let i=0;i<14;i++){const an=Math.PI*(.15+.7*i/13),sp=1.6+Math.random()*1.4;parts.push({x:hero.x,y:hero.y-40,vx:Math.cos(an)*sp*(i%2?-1:1),vy:Math.sin(an)*sp*.6,l:34,max:34,col:'#efe6ff',r:2.4,grav:.03});}}}
    if(!J&&hero.vy<-2.4&&!hero.onGround&&hero.rollT<=0)hero.vy=-2.4; // short hop when the button is released
   }else hero.vx*=hero.onGround?.7:.985;
   jPrev=!!J;
@@ -1531,6 +1531,7 @@ function update(){
   if(hero.crouch)hero.vx=0;
   {const ab=abilities();
    if(hero.onGround){hero.djUsed=false;hero.adUsed=false;}
+   hero.glide=(ab.gl&&!hero.onGround&&J&&hero.vy>=2.4&&hero.rollT<=0)?Math.min(10,(hero.glide||0)+1):Math.max(0,(hero.glide||0)-2);
    if(ab.gl&&!hero.onGround&&J&&hero.vy>2.4&&hero.rollT<=0){hero.vy=2.4;
     if(tick%6===0)fx.push({t:'num',x:hero.x,y:hero.y-120,v:'~',l:14,c:'#9a90b0'});}}
   if(abilities().gl&&!hero.onGround&&J&&hero.vy>2&&hero.vy<=2.4&&tick%4===0)burst(hero.x-hero.face*10,hero.y-70,1,'#c8a8ff',.5,-.3,0,2.4);
@@ -2146,6 +2147,19 @@ function render(){
   if(wt2){ui.globalCompositeOperation='lighter';ui.globalAlpha=.13;ui.fillStyle=wt2;
    ui.beginPath();ui.ellipse(hero.x-cam,hero.y-58,42,58,0,0,7);ui.fill();
    ui.globalCompositeOperation='source-over';ui.globalAlpha=1;}}
+{ // relic visuals: dash afterimages, double-jump wing flap, glide spread wings
+  if(hero.rollT>0&&hero._trT!==tick&&tick%2===0){hero._trT=tick;(hero.trail=hero.trail||[]).push({x:hero.x,y:hero.y,anim:hero.anim,frame:hero.frame,face:hero.face});if(hero.trail.length>6)hero.trail.shift();}
+  else if(hero.rollT<=0&&hero.trail&&hero.trail.length&&hero._trT!==tick){hero._trT=tick;hero.trail.shift();}
+  if(hero.trail&&hero.trail.length&&!hero.dead){hero.trail.forEach((g,i)=>{ui.globalAlpha=.10+.07*i;draw(Object.assign({},hero,g,{hurtT:0,sq:0,lsq:0,slideT:0}),ch().sc||1.7,g.face*({nero:-1,hamo:1,shadow:-1}[S.char||'nero']||1)<0);});ui.globalAlpha=1;}
+  const wf=hero.wingT>0,gl=(hero.glide||0)>0;
+  if(wf||gl){const hx=hero.x-cam-hero.face*4,hy=hero.y-62,fl=wf?Math.sin((26-hero.wingT)*.55):Math.sin(tick*.25)*.12,sp=wf?(.35+.55*Math.abs(fl)):(.25+.5*(hero.glide/10)),al=wf?Math.min(1,hero.wingT/10):hero.glide/10;
+   ui.save();ui.globalCompositeOperation='lighter';ui.lineCap='round';
+   for(let sd=-1;sd<=1;sd+=2){for(let k=0;k<6;k++){const ang=-1.9+ (wf?fl*.8:fl)+k*sp*.32,len=58-k*5+(k===0?10:0);
+    const ex=hx+sd*Math.cos(Math.PI/2+ang*sd*-1)*0+sd*(10+Math.cos(ang+.9)*len),ey=hy+Math.sin(ang+.9)*len*(wf?1:.6)-(wf?0:-18)+(wf?0:0);
+    ui.strokeStyle='rgba('+(wf?'235,225,255':'190,170,255')+','+(.5*al).toFixed(3)+')';ui.lineWidth=7-k*.8;
+    ui.beginPath();ui.moveTo(hx+sd*3,hy);ui.quadraticCurveTo(hx+sd*(8+len*.5),hy-14+k*3*(wf?1:-1),ex,ey);ui.stroke();}}
+   ui.restore();}
+  if(hero.wingT>0)hero.wingT--; }
  {ui.globalAlpha=(hero.hurtT>0&&tick%8<4?.45:hero.hurtT>30?.8:1)*(hero.y>FLOOR+20&&groundY(hero.x)===Infinity?Math.max(0,1-(hero.y-FLOOR-20)/130):1);draw(hero,ch().sc||1.7,hero.face*({nero:-1,hamo:1,shadow:-1}[S.char||'nero']||1)<0);ui.globalAlpha=1;}
  // Ghurab the gatekeeper spirit (Mist Gate only)
  if(zone===0&&!inSub){ghurab.y=groundY(ghurab.x)===Infinity?FLOOR:groundY(ghurab.x);stepAnim(ghurab);

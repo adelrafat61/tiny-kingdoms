@@ -92,3 +92,4 @@ Added two ungated two-way shortcuts so the zone graph has loops without relics: 
 - GRAVE OOZE enemy: OpenGameArt "2D Platformer Enemies" slime sheet (CC0, https://opengameart.org/content/2d-platformer-enemies), re-palettised from pink to muted green and darkened (modified). Saved as assets/pe_ooze.png.
 - Zombie sheets (CC0 cethiel) reduced to a 2x pixel grid with an 18-20 colour palette to match the pixel-art world (modified). Originals not shipped.
 - Slope stairs (original): stair steps are now continuous ramps (hero height interpolated across each tread, drawn as a sloped polygon), replacing the 38px snap. Walk cycle: hero procedural leg-split removed, animation rate tied to speed (24 fps cycle at walk speed), frame timer carries its remainder so frame timing is even.
+- Relic visuals (original): double-jump wing flap + feather burst, glide spread wings, dash afterimage trail.
