@@ -2099,7 +2099,7 @@ function render(){
   {const hy_=e.hopY||0;e.y-=hy_;
    if(e.kind==='zomb'){ui.save();if(e.buried){ui.restore();e.y+=hy_;continue;}
     if(e.riseT>0){const k=1-e.riseT/64;ui.beginPath();ui.rect(e.x-cam-80,e.y-(d.h*d.sc+40)*k,160,(d.h*d.sc+40)*k+4);ui.clip();}
-    ui.filter='hue-rotate(75deg) saturate(.75) brightness(.8)';draw(e,d.sc,e.face<0);ui.filter='none';ui.restore();}
+    ui.filter='sepia(1) hue-rotate(45deg) saturate(3.2) brightness(.75)';draw(e,d.sc,e.face<0);ui.filter='none';ui.restore();}
    else{bossDeco(e,d,false);draw(e,d.sc,e.face<0);bossDeco(e,d,true);}
    e.y+=hy_;}
   ui.globalAlpha=1;
