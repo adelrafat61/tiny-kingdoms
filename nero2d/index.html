@@ -370,23 +370,6 @@ if(NEWLOOK)Object.assign(SHEETS,{
  nero_Hit:{src:`assets/${NP}_Hit.png`,cw:128,ch:64,n:3,fps:12},nero_Roll:{src:`assets/${NP}_Roll.png`,cw:128,ch:64,n:6,fps:16},nero_Drink:{src:`assets/${NP}_Drink.png`,cw:128,ch:64,n:12,fps:18},
  nero_Death:{src:`assets/${NP}_Death.png`,cw:128,ch:64,n:12,fps:11},nero_Block:{src:`assets/${NP}_Block.png`,cw:128,ch:64,n:6,fps:10},nero_Crouch:{src:`assets/${NP}_Crouch.png`,cw:128,ch:64,n:6,fps:10},
 });
-// v24: hamo and shadow use the same script-drawn rig as nero, recoloured, so the cast matches
-Object.assign(SHEETS,{
- hamo_Idle:{src:'assets/hamo2_Idle.png',cw:128,ch:64,n:12,fps:10},hamo_Run:{src:'assets/hamo2_Run.png',cw:128,ch:64,n:12,fps:16},
- hamo_Jump:{src:'assets/hamo2_Jump.png',cw:128,ch:64,n:3,fps:8},hamo_Fall:{src:'assets/hamo2_Fall.png',cw:128,ch:64,n:3,fps:8},
- hamo_Attack:{src:'assets/hamo2_Attack.png',cw:160,ch:64,n:8,fps:20},hamo_Attack2:{src:'assets/hamo2_Attack2.png',cw:160,ch:64,n:8,fps:22},
- hamo_Hit:{src:'assets/hamo2_Hit.png',cw:128,ch:64,n:3,fps:12},hamo_Roll:{src:'assets/hamo2_Roll.png',cw:128,ch:64,n:6,fps:16},
- hamo_Block:{src:'assets/hamo2_Block.png',cw:128,ch:64,n:6,fps:10},hamo_Crouch:{src:'assets/hamo_Crouch.png',cw:128,ch:64,n:6,fps:10},
- hamo_Drink:{src:'assets/hamo2_Drink.png',cw:128,ch:64,n:12,fps:18},hamo_Death:{src:'assets/hamo2_Death.png',cw:128,ch:64,n:12,fps:11},
- hamo_SP1:{src:'assets/hamo2_Attack2.png',cw:160,ch:64,n:8,fps:18},hamo_SP2:{src:'assets/hamo2_Block.png',cw:128,ch:64,n:6,fps:6},hamo_SP3:{src:'assets/hamo2_Attack.png',cw:160,ch:64,n:8,fps:18},
- shadow_Idle:{src:'assets/shadow_Idle.png',cw:128,ch:64,n:12,fps:10},shadow_Run:{src:'assets/shadow_Run.png',cw:128,ch:64,n:12,fps:16},
- shadow_Jump:{src:'assets/shadow_Jump.png',cw:128,ch:64,n:3,fps:8},shadow_Fall:{src:'assets/shadow_Fall.png',cw:128,ch:64,n:3,fps:8},
- shadow_Attack:{src:'assets/shadow_Attack.png',cw:160,ch:64,n:8,fps:20},shadow_Attack2:{src:'assets/shadow_Attack2.png',cw:160,ch:64,n:8,fps:22},
- shadow_Hit:{src:'assets/shadow_Hit.png',cw:128,ch:64,n:3,fps:12},shadow_Roll:{src:'assets/shadow_Roll.png',cw:128,ch:64,n:6,fps:16},
- shadow_Crouch:{src:'assets/shadow_Crouch.png',cw:128,ch:64,n:6,fps:10},shadow_Block:{src:'assets/shadow_Block.png',cw:128,ch:64,n:6,fps:10},
- shadow_Drink:{src:'assets/shadow_Drink.png',cw:128,ch:64,n:12,fps:18},shadow_Death:{src:'assets/shadow_Death.png',cw:128,ch:64,n:12,fps:11},
- shadow_SP1:{src:'assets/shadow_Attack2.png',cw:160,ch:64,n:8,fps:26},shadow_SP2:{src:'assets/shadow_Crouch.png',cw:128,ch:64,n:6,fps:4},shadow_SP3:{src:'assets/shadow_Roll.png',cw:128,ch:64,n:6,fps:28},
-});
 // Hamo v20: CraftPix 'Converted Vampire' (free freebie license: commercial OK, no attribution)
 Object.assign(SHEETS,{
  hamo_Idle:{src:'assets/hamo2_Idle.png',cw:128,ch:128,n:8,fps:8},
@@ -639,6 +622,23 @@ SHEETS.dc_vine1v={src:'assets/dc_vine1v.png',cw:100,ch:146,n:1,fps:1};
 for(const _k in SHEETS){if(SHEETS[_k].src&&IMGDATA[SHEETS[_k].src])SHEETS[_k].src=IMGDATA[SHEETS[_k].src];}
 let loaded=0,started=false;const total=Object.keys(SHEETS).length;
 setTimeout(()=>{if(!started){loaded=total;start();}},4000);
+// v24: hamo and shadow use the same script-drawn rig as nero, recoloured, so the cast matches
+Object.assign(SHEETS,{
+ hamo_Idle:{src:'assets/hamo2_Idle.png',cw:128,ch:64,n:12,fps:10},hamo_Run:{src:'assets/hamo2_Run.png',cw:128,ch:64,n:12,fps:16},
+ hamo_Jump:{src:'assets/hamo2_Jump.png',cw:128,ch:64,n:3,fps:8},hamo_Fall:{src:'assets/hamo2_Fall.png',cw:128,ch:64,n:3,fps:8},
+ hamo_Attack:{src:'assets/hamo2_Attack.png',cw:160,ch:64,n:8,fps:20},hamo_Attack2:{src:'assets/hamo2_Attack2.png',cw:160,ch:64,n:8,fps:22},
+ hamo_Hit:{src:'assets/hamo2_Hit.png',cw:128,ch:64,n:3,fps:12},hamo_Roll:{src:'assets/hamo2_Roll.png',cw:128,ch:64,n:6,fps:16},
+ hamo_Block:{src:'assets/hamo2_Block.png',cw:128,ch:64,n:6,fps:10},hamo_Crouch:{src:'assets/hamo_Crouch.png',cw:128,ch:64,n:6,fps:10},
+ hamo_Drink:{src:'assets/hamo2_Drink.png',cw:128,ch:64,n:12,fps:18},hamo_Death:{src:'assets/hamo2_Death.png',cw:128,ch:64,n:12,fps:11},
+ hamo_SP1:{src:'assets/hamo2_Attack2.png',cw:160,ch:64,n:8,fps:18},hamo_SP2:{src:'assets/hamo2_Block.png',cw:128,ch:64,n:6,fps:6},hamo_SP3:{src:'assets/hamo2_Attack.png',cw:160,ch:64,n:8,fps:18},
+ shadow_Idle:{src:'assets/shadow_Idle.png',cw:128,ch:64,n:12,fps:10},shadow_Run:{src:'assets/shadow_Run.png',cw:128,ch:64,n:12,fps:16},
+ shadow_Jump:{src:'assets/shadow_Jump.png',cw:128,ch:64,n:3,fps:8},shadow_Fall:{src:'assets/shadow_Fall.png',cw:128,ch:64,n:3,fps:8},
+ shadow_Attack:{src:'assets/shadow_Attack.png',cw:160,ch:64,n:8,fps:20},shadow_Attack2:{src:'assets/shadow_Attack2.png',cw:160,ch:64,n:8,fps:22},
+ shadow_Hit:{src:'assets/shadow_Hit.png',cw:128,ch:64,n:3,fps:12},shadow_Roll:{src:'assets/shadow_Roll.png',cw:128,ch:64,n:6,fps:16},
+ shadow_Crouch:{src:'assets/shadow_Crouch.png',cw:128,ch:64,n:6,fps:10},shadow_Block:{src:'assets/shadow_Block.png',cw:128,ch:64,n:6,fps:10},
+ shadow_Drink:{src:'assets/shadow_Drink.png',cw:128,ch:64,n:12,fps:18},shadow_Death:{src:'assets/shadow_Death.png',cw:128,ch:64,n:12,fps:11},
+ shadow_SP1:{src:'assets/shadow_Attack2.png',cw:160,ch:64,n:8,fps:26},shadow_SP2:{src:'assets/shadow_Crouch.png',cw:128,ch:64,n:6,fps:4},shadow_SP3:{src:'assets/shadow_Roll.png',cw:128,ch:64,n:6,fps:28},
+});
 for(const k in SHEETS){const im=new Image();im.onload=()=>{const sh=SHEETS[k];const rn=Math.floor(im.naturalWidth/sh.cw);if(rn>=1&&rn<sh.n)sh.n=rn;if(sh.tint){const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const cx=cv.getContext('2d');cx.filter=sh.tint;cx.drawImage(im,0,0);cv.complete=true;IMG[k]=cv;}loaded++;if(loaded>=total)start();};im.onerror=()=>{loaded++;if(loaded>=total)start();};im.src=SHEETS[k].src;IMG[k]=im;}
 // ---------- state ----------
 const SAVE_KEY='nero2d_save';
