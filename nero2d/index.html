@@ -1119,10 +1119,10 @@ addEventListener('keydown',e=>{if(e.key.toLowerCase()==='n'&&!e.repeat)setMute(!
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 function btnHit(x,y){const bs=btns();for(const b of bs)if(Math.hypot(x-b.x,y-b.y)<b.r)return b.id;return null;}
 function btns(){return[
- {id:'L',x:58,y:H-62,r:48},{id:'R',x:172,y:H-62,r:48},{id:'U',x:262,y:H-146,r:40},{id:'D',x:262,y:H-52,r:36},
- {id:'A',x:W-60,y:H-62,r:50},{id:'SH',x:W-164,y:H-58,r:40},{id:'DG',x:W-112,y:H-150,r:38},
- {id:'S1',x:W-46,y:H-208,r:32},{id:'S2',x:W-122,y:H-224,r:32},{id:'S3',x:W-198,y:H-208,r:32},
- {id:'B',x:W-214,y:H-130,r:38},{id:'PT',x:W-262,y:H-54,r:34},{id:'MU',x:W-26,y:H-300,r:20},{id:'BU',x:W-300,y:H-118,r:28},{id:'BI',x:W-330,y:H-176,r:28},{id:'BO',x:W-372,y:H-120,r:26}];}
+ {id:'L',x:64,y:H-62,r:48},{id:'R',x:178,y:H-62,r:48},{id:'U',x:268,y:H-142,r:40},{id:'D',x:268,y:H-30,r:36},
+ {id:'A',x:W-60,y:H-62,r:50},{id:'SH',x:W-86,y:H-148,r:34},{id:'DG',x:W-160,y:H-148,r:36},
+ {id:'S1',x:W-60,y:H-240,r:30},{id:'S2',x:W-114,y:H-268,r:30},{id:'S3',x:W-168,y:H-240,r:30},
+ {id:'B',x:W-154,y:H-62,r:38},{id:'PT',x:W-220,y:H-148,r:32},{id:'MU',x:W-30,y:H-318,r:20},{id:'BU',x:W-218,y:H-278,r:26},{id:'BI',x:W-260,y:H-240,r:26},{id:'BO',x:W-284,y:H-188,r:26}];}
 const touchMap={};
 function setFlag(b,down){
  if(b==='BU')touchS1b=down;if(b==='BI')touchS2b=down;if(b==='BO')touchAx=down;if(b==='S1')touchS1=down;if(b==='S2')touchS2=down;if(b==='S3')touchS3=down;
