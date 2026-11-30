@@ -1687,7 +1687,7 @@ function update(){
   if(hero.hurtT>30)setAnim(hero,'Hit');
   else if(hero.rollT>0)setAnim(hero,'Roll');
   else if(hero.atkT<=0&&hero.spT<=0){
-   if(!hero.onGround){if(!(hero.hurtT>0&&hero.anim===A('Hit')))setAnim(hero,hero.vy<0?'Jump':'Fall');}
+   if(!hero.onGround){if(!(hero.hurtT>0&&hero.anim===((S.char||'nero')+'_Hit')))setAnim(hero,hero.vy<0?'Jump':'Fall');}
    else if(hero.drinkT>0)setAnim(hero,'Drink');
    else if(hero.block)setAnim(hero,'Block');
    else if(hero.slideT>0)setAnim(hero,'Crouch');
