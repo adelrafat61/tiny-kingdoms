@@ -2210,7 +2210,7 @@ function render(){
  // hero (cape behind, bats for Hamo)
  if(S.char==='shadow')drawCape(hero.x-cam,hero.y,ch().cape,hero.face,ch().sc,0);
  {const wi=(ITEMS[S.equip.weapon]||{}).icon;
-  if(wi&&IMG[wi]&&IMG[wi].complete&&!hero.dead&&S.char==='nero'&&(hero.atkT>0||hero.spT>0)){ // equipped weapon HELD IN HAND (Nero only - Hamo/Shadow have weapons baked into their sprites)
+  if(wi&&IMG[wi]&&IMG[wi].complete&&!hero.dead&&S.char==='nero'&&!NEWLOOK&&(hero.atkT>0||hero.spT>0)){ // equipped weapon HELD IN HAND (Nero only - Hamo/Shadow have weapons baked into their sprites)
    const ws=1+itemAtk()/60; // heavier weapons read bigger
    let hx=hero.x-cam+hero.face*21,hy=hero.y-54,ang=hero.face*0.55; // idle carry: low guard
    if(hero.anim.includes('Run')){hy+=Math.sin(tick*.3)*3;ang=hero.face*0.8;}
