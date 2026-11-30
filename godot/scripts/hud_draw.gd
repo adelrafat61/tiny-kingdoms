@@ -97,3 +97,31 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		_panel(350, 4, 260, 42)
 		_t(banner_name.to_upper(), 350, 28, 22, Color(GOLDL, a), HORIZONTAL_ALIGNMENT_CENTER, 260)
+
+	_goal(h)
+
+func _goal(h) -> void:
+	if h.hp <= 0 or main.cam == null:
+		return
+	var boss: bool = main.arena_on or main.boss_ref != null
+	var ex: float = main.world.width - 62.0
+	var txt := "DEFEAT THE BOSS TO BREAK THE SEAL" if boss else "GOAL: reach the EXIT >> %d m" % maxi(0, roundi(absf(ex - h.global_position.x) / 10.0))
+	var f := get_theme_default_font()
+	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 24.0
+	draw_rect(Rect2(480.0 - tw / 2.0, 50, tw, 22), Color(0.031, 0.016, 0.063, 0.62))
+	draw_string(f, Vector2(480.0 - tw / 2.0, 65), txt, HORIZONTAL_ALIGNMENT_CENTER, tw, 13, Color("#ffe29a"))
+	if boss:
+		return
+	var cl: float = main.cam.get_screen_center_position().x - 480.0
+	var sx := ex - cl
+	var pul := sin(Time.get_ticks_msec() * 0.12 / 16.0) * 6.0
+	if sx > 900.0 or sx < 60.0:
+		var right := sx > 480.0
+		var ax := (960.0 - 44.0 + pul) if right else (44.0 - pul)
+		var ay := 240.0
+		var dr := 1.0 if right else -1.0
+		draw_colored_polygon(PackedVector2Array([Vector2(ax + dr * 22, ay), Vector2(ax - dr * 8, ay - 20), Vector2(ax - dr * 8, ay + 20)]), Color(1, 0.82, 0.43, 0.9))
+		draw_string(f, Vector2(ax - 20, ay + 38), "EXIT", HORIZONTAL_ALIGNMENT_CENTER, 40, 11, Color("#ffe29a"))
+	else:
+		var fy: float = 470.0 - main.cam.get_screen_center_position().y + 270.0
+		draw_colored_polygon(PackedVector2Array([Vector2(sx, fy - 150 + pul), Vector2(sx - 14, fy - 176 + pul), Vector2(sx + 14, fy - 176 + pul)]), Color(1, 0.82, 0.43, 0.9))
