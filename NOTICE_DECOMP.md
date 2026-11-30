@@ -99,3 +99,6 @@ Added two ungated two-way shortcuts so the zone graph has loops without relics: 
 
 ## Hero walk (13:27)
 Upright walk uses our own Nero Idle frames (dh_Idle) with the engine procedural leg stride; the leaning Run sheet only above speed 7.5. No new external assets.
+
+## Hero run frames (13:32)
+Hero uses original dh_Run sheet; frame index = distance travelled / 17px (8-frame cycle), no procedural leg split for the hero. No new assets.
