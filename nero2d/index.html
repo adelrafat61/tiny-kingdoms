@@ -1504,8 +1504,13 @@ function update(){
   if(hero.block)hero.stam=Math.max(0,hero.stam-.32);
   else if(hero.atkT<=0&&hero.rollT<=0&&hero.drinkT<=0&&hero.spT<=0)hero.stam=Math.min(hero.maxstam,hero.stam+.85*(S.surv.hunger<25?.5:1));
   S.surv.hunger=Math.max(0,S.surv.hunger-.0046);S.surv.thirst=Math.max(0,S.surv.thirst-.006);
-  if(S.surv.thirst<25&&tick%240===0)hero.hp=Math.max(1,hero.hp-1);
-  if(S.surv.hunger<=0&&tick%180===0)hero.hp=Math.max(1,hero.hp-1);
+  {const _fl=Math.ceil(hero.maxhp*.25);
+   if(S.surv.thirst<25&&tick%240===0)hero.hp=Math.max(_fl,hero.hp-1);
+   if(S.surv.hunger<=0&&tick%180===0)hero.hp=Math.max(_fl,hero.hp-1);}
+  if(!S._warnT&&S.surv.thirst<25){S._warnT=1;msg='THIRSTY - drink or you lose HP';msgT=150;}
+  if(S.surv.thirst>45)S._warnT=0;
+  if(!S._warnF&&S.surv.hunger<25){S._warnF=1;msg='HUNGRY - eat or your stamina sags';msgT=150;}
+  if(S.surv.hunger>45)S._warnF=0;
   if(hero.brT>0){hero.brT--;hero.vx=0;setAnim(hero,'Hit');}
   const exhausted=hero.brT>0;
   if(hero.drinkT>0){hero.drinkT--;hero.vx=0;
@@ -2621,7 +2626,7 @@ function render(){
  gPanel(8,6,238,62);
  gBar(72,12,166,14,hero.hp/hero.maxhp,'#ff7a66','#8e1414');
  if(hero.hp>0&&hero.hp<hero.maxhp*.3){const pu=.5+.5*Math.sin(tick*.2);ui.save();ui.globalAlpha=.10+.12*pu;const vg=ui.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.85);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'#c01020');ui.fillStyle=vg;ui.fillRect(0,0,W,H);ui.restore();}
- {const hpT=Math.max(0,Math.ceil(hero.hp))+' / '+hero.maxhp;ui.textAlign='center';ui.font='11px "Grenze Gotisch",monospace';ui.lineWidth=3;ui.strokeStyle='rgba(0,0,0,.9)';ui.strokeText(hpT,155,22);ui.fillStyle=BONE;ui.fillText(hpT,155,22);}
+ {const hpT=Math.max(0,Math.ceil(hero.hp))+' / '+hero.maxhp;ui.textAlign='center';ui.font='11px "Grenze Gotisch",monospace';ui.lineWidth=2;ui.strokeStyle='rgba(0,0,0,.85)';ui.strokeText(hpT,155,22);ui.fillStyle=BONE;ui.fillText(hpT,155,22);}
  gBar(72,31,80,7,hero.stam/hero.maxstam,hero.stam<20?'#e8c85a':'#b8d468',hero.stam<20?'#8a6a1a':'#5e7a1e');
  gBar(158,31,80,7,(hero.mp==null?1:hero.mp/hero.maxmp),'#7aa0ff','#1e3a8a');
  gBar(72,42,166,5,Math.min(1,S.xp/(S.level*60)),'#f0c860','#8a6a10');
@@ -2634,8 +2639,10 @@ function render(){
  gBar(34,79,52,7,S.surv.hunger/100,'#e8a85a','#8a5a1a');
  gBar(106,79,52,7,S.surv.thirst/100,'#5ac8e8','#1a6a8a');
  gBar(178,79,52,7,S.surv.blood/100,'#e85a7a','#8a1a30');
- ui.fillStyle=DIM;ui.font='9px "Grenze Gotisch",monospace';ui.textAlign='left';
- ui.fillText('FD',16,85);ui.fillText('WT',88,85);ui.fillText('BL',160,85);
+ ui.font='10px "Grenze Gotisch",monospace';ui.textAlign='left';
+ ui.fillStyle=S.surv.hunger<25?'#ffa060':'#a89c86';ui.fillText('FD',16,85);
+ ui.fillStyle=S.surv.thirst<25?'#7fd8ff':'#a89c86';ui.fillText('WT',88,85);
+ ui.fillStyle=S.surv.blood<25?'#ff8fa8':'#a89c86';ui.fillText('BL',160,85);
  drawMini();
  {const rl=S.relics||{};[['dj','120,255,200'],['ad','255,170,80'],['gl','190,140,255']].forEach((q,i)=>{const gx=22+i*18,gy=98,on=rl[q[0]];ui.save();ui.translate(gx,gy);ui.beginPath();ui.moveTo(0,-6);ui.lineTo(5,0);ui.lineTo(0,6);ui.lineTo(-5,0);ui.closePath();ui.fillStyle=on?'rgb('+q[1]+')':'rgba(70,64,90,.7)';ui.fill();ui.strokeStyle=on?'#fff':'#2a2438';ui.lineWidth=1;ui.stroke();ui.restore();});}
  const wname=(ITEMS[S.equip.weapon]||{}).name||'';
