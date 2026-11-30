@@ -260,7 +260,7 @@ func take_hit(dmg: int, from_dir: int) -> void:
 			die()
 		return
 	hp -= dmg
-	invuln = 0.75
+	invuln = 1.17
 	velocity.x = from_dir * 210.0
 	velocity.y = -160.0
 	hurt_t = 0.38

@@ -403,8 +403,12 @@ func _survival(delta: float) -> void:
 func _near(x: float, r := 70.0) -> bool:
 	return absf(hero.global_position.x - x) < r
 
+var e_tap := false
+
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo:
+		if ev.keycode == KEY_E and not ui.is_open():
+			e_tap = true
 		if ev.keycode == KEY_I or ev.keycode == KEY_ESCAPE:
 			if ui.panel.visible:
 				ui.close_panel()
@@ -431,7 +435,8 @@ func _interact() -> void:
 	near_hint = ""
 	if ui.is_open():
 		return
-	var press := Input.is_key_pressed(KEY_E) or TouchState.take("interact")
+	var press := Input.is_key_pressed(KEY_E) or e_tap or TouchState.take("interact")
+	e_tap = false
 	for n in npcs:
 		if _near(n["x"], 80.0):
 			near_hint = "[E] TALK"
@@ -591,6 +596,7 @@ func _give(loot: String) -> void:
 func _bar(layer: CanvasLayer, pos: Vector2, col: Color) -> ProgressBar:
 	var b := ProgressBar.new()
 	b.position = pos
+	b.custom_minimum_size = Vector2(80, 8)
 	b.size = Vector2(80, 8)
 	b.show_percentage = false
 	b.max_value = 100.0
