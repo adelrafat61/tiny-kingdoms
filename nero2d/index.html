@@ -397,9 +397,9 @@ SHEETS.pe_rib={src:'assets/pe_rib.png',cw:138,ch:138,n:4,fps:7};
 SHEETS.gsk_idle={src:'assets/gsk_idle.png',cw:32,ch:32,n:7,fps:8};
 // villager recolours: same sheets, hue-shifted so the crowd does not read as clones of the
 // three quest NPCs (PIP/HESTA/DORAN used to be vgirl/war/countess at identical colours)
-SHEETS.vg_idle_b={src:'assets/vgirl_idle.png',cw:128,ch:128,n:5,fps:8,tint:'hue-rotate(140deg) saturate(.75) brightness(.92)'};
-SHEETS.war_idle_b={src:'assets/war_idle.png',cw:128,ch:128,n:7,fps:8,tint:'hue-rotate(190deg) saturate(.8) brightness(.95)'};
-SHEETS.countess_idle_b={src:'assets/countess_idle.png',cw:128,ch:128,n:5,fps:8,tint:'hue-rotate(45deg) saturate(.85) brightness(.9)'};
+SHEETS.vg_idle_b={src:SHEETS.vgirl_idle.src,cw:128,ch:128,n:5,fps:8,tint:'hue-rotate(140deg) saturate(.75) brightness(.92)'};
+SHEETS.war_idle_b={src:SHEETS.war_idle.src,cw:128,ch:128,n:7,fps:8,tint:'hue-rotate(190deg) saturate(.8) brightness(.95)'};
+SHEETS.countess_idle_b={src:SHEETS.countess_idle.src,cw:128,ch:128,n:5,fps:8,tint:'hue-rotate(45deg) saturate(.85) brightness(.9)'};
 SHEETS.gsk_walk={src:'assets/gsk_walk.png',cw:32,ch:32,n:8,fps:12};SHEETS.gsk_atk={src:'assets/gsk_atk.png',cw:32,ch:32,n:11,fps:16};SHEETS.gsk_hit={src:'assets/gsk_hit.png',cw:32,ch:32,n:3,fps:10};SHEETS.gsk_dead={src:'assets/gsk_dead.png',cw:32,ch:32,n:5,fps:8};SHEETS.wolf_idle={src:'assets/wolf_idle.png',cw:80,ch:64,n:4,fps:7,tint:'brightness(1.9) saturate(1.1)'};SHEETS.wolf_walk={src:'assets/wolf_walk.png',cw:80,ch:64,n:4,fps:12,tint:'brightness(1.9) saturate(1.1)'};SHEETS.wolf_atk={src:'assets/wolf_atk.png',cw:80,ch:64,n:5,fps:14,tint:'brightness(1.9) saturate(1.1)'};SHEETS.wolf_hit={src:'assets/wolf_hit.png',cw:80,ch:64,n:3,fps:10,tint:'brightness(1.9) saturate(1.1)'};SHEETS.wolf_dead={src:'assets/wolf_dead.png',cw:80,ch:64,n:5,fps:7,tint:'brightness(1.9) saturate(1.1)'};SHEETS.bwolf_idle={src:'assets/bwolf_idle.png',cw:32,ch:64,n:6,fps:8};SHEETS.bwolf_run={src:'assets/bwolf_run.png',cw:32,ch:32,n:6,fps:14};SHEETS.bwolf_atk={src:'assets/bwolf_atk.png',cw:32,ch:64,n:6,fps:14};SHEETS.bwolf_hit={src:'assets/bwolf_hit.png',cw:32,ch:32,n:4,fps:10};SHEETS.bwolf_dead={src:'assets/bwolf_dead.png',cw:32,ch:64,n:6,fps:8};SHEETS.hawk_idle={src:'assets/hawk_idle.png',cw:32,ch:32,n:6,fps:8};SHEETS.hawk_fly={src:'assets/hawk_fly.png',cw:32,ch:32,n:6,fps:12};SHEETS.hawk_atk={src:'assets/hawk_atk.png',cw:32,ch:64,n:6,fps:14};SHEETS.hawk_hit={src:'assets/hawk_hit.png',cw:32,ch:32,n:4,fps:10};SHEETS.hawk_dead={src:'assets/hawk_dead.png',cw:32,ch:64,n:6,fps:8};
 const ZBG=[
  {layers:['mf0','mf1','mf2','mf3','mf4','mf5','mf6'],par:[0.03,0.08,0.14,0.22,0.32,0.44,0.58],sky:'#0b1218',tint:'rgba(70,120,130,.20)',kind:'mist'},
@@ -1423,7 +1423,7 @@ function stepAnim(o){const s=SHEETS[o.anim];if(!s)return;
  o.ft+=rate;
  if(o.ft>=60/s.fps){o.ft=0;o.frame++;if(o.frame>=s.n){if((o.hero&&(o.anim===A('Death')||o.anim===A('Attack')||o.anim===A('Attack2')))||o.dying||(o.state==='strike'&&o.anim!==o.runA))o.frame=s.n-1;else o.frame=0;}}}
 function draw(o,scale,flip,dx){
- const s=SHEETS[o.anim];if(!s||!IMG[o.anim].complete)return;
+ const s=SHEETS[o.anim];if(!s||!IMG[o.anim]||!IMG[o.anim].complete)return;
  const f=Math.min(o.frame,s.n-1);
  let bobY=0;
  if(o.kind&&ETYPES[o.kind]&&ETYPES[o.kind].fly&&!o.dying)bobY=Math.sin(tick*.09+o.x*.13)*4; // wing bob
