@@ -94,3 +94,4 @@ Added two ungated two-way shortcuts so the zone graph has loops without relics: 
 - Slope stairs (original): stair steps are now continuous ramps (hero height interpolated across each tread, drawn as a sloped polygon), replacing the 38px snap. Walk cycle: hero procedural leg-split removed, animation rate tied to speed (24 fps cycle at walk speed), frame timer carries its remainder so frame timing is even.
 - Relic visuals (original): double-jump wing flap + feather burst, glide spread wings, dash afterimage trail.
 - Rib Stalker re-palettised again (bright white/red to dull bone and dark maroon), scale 1.15 to 0.9; zombie scale 1.5 to 1.25 so both match the hero's size.
+- Terrain ramps (original): plateau/basin edges up to 125px are smoothed into ramps in groundY (average over +-64px); sheer cliffs (>125px) and pits unchanged, so the double-jump gate ledges stay gated.

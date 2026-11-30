@@ -651,10 +651,14 @@ function h1(x){let h=(x*2654435761)>>>0;h^=h>>>13;h=(h*2246822519)>>>0;h^=h>>>16
 function mkTerra(w,segs){const T={segs:[{x0:0,x1:w,y:FLOOR,dflt:true}],pits:[]};
  for(const s of (segs||[])){if(s.pit){const k0=Math.floor(s.x0/10);T.pits.push({x0:s.x0,x1:s.x0+[90,105,120,130][k0%4],sty:k0%3});}else T.segs.push({x0:s.x0,x1:s.x1,y:s.y});}
  return T;}
-function groundY(x){const T=STAGE.terra;if(!T)return FLOOR;
+function groundRaw(x){const T=STAGE.terra;if(!T)return FLOOR;
  for(const p of T.pits)if(x>=p.x0&&x<=p.x1)return Infinity;
  for(const s of T.segs){if(s.dflt)continue;if(x>=s.x0&&x<=s.x1)return s.y;}
  return FLOOR;}
+// plateau and basin edges up to 125px become 45-degree-ish ramps (average over +-64px); bigger cliffs and pits stay sheer
+function groundY(x){const r=groundRaw(x);if(r===Infinity||!STAGE.terra)return r;let sm=0;
+ for(let k=-8;k<=8;k++){let v=groundRaw(x+k*8);if(v===Infinity||Math.abs(v-r)>125)v=r;sm+=v;}
+ return sm/17;}
 function flattenTerra(){ // keep interactions on level ground: flatten around doors, chests, ladders, walls, Ghurab, boss homes
  if(!STAGE.terra||STAGE._flat)return;STAGE._flat=true;const pts=[ghurab.x];
  for(const d of (STAGE.doors||[]))pts.push(d.x);
