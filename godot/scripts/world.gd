@@ -222,7 +222,7 @@ func _build_backdrop(sub: bool) -> void:
 			hh = (tc.r - tc.g) / (mx - mn) + 4.0
 	var tgt := _hsl(hh / 6.0, 0.44, 0.46)
 	var sh := Shader.new()
-	sh.code = "shader_type canvas_item;\nuniform vec3 target;\nvoid fragment(){vec4 c=texture(TEXTURE,UV);float g=dot(c.rgb,vec3(.299,.587,.114));vec3 d=mix(c.rgb,vec3(g),.85);float tl=dot(target,vec3(.299,.587,.114));vec3 col=clamp(target+(g-tl),0.0,1.0);d=mix(d,col,.85);d*=mix(vec3(1.0),vec3(.408,.329,.518),.95);COLOR=vec4(d,c.a);}"
+	sh.code = "shader_type canvas_item;\nuniform vec3 target;\nvoid fragment(){vec4 c=texture(TEXTURE,UV);float g=dot(c.rgb,vec3(.299,.587,.114));vec3 d=mix(c.rgb,vec3(g),.85);float tl=dot(target,vec3(.299,.587,.114));vec3 col=clamp(target+(g-tl),0.0,1.0);d=mix(d,col,.85);d*=mix(vec3(1.0),vec3(.408,.329,.518),.95);COLOR=vec4(clamp(d*1.9,0.0,1.0),c.a);}"
 	grade_mat = ShaderMaterial.new()
 	grade_mat.shader = sh
 	grade_mat.set_shader_parameter("target", Vector3(tgt.r, tgt.g, tgt.b))
@@ -443,10 +443,14 @@ func _build_decor() -> void:
 		if absf(ground_y(rx - 30.0) - ground_y(rx)) > 2.0 or absf(ground_y(rx + 30.0) - ground_y(rx)) > 2.0:
 			continue
 		var near := false
-		for px in pts:
-			if absf(px - rx) < 110.0:
+		for pl in Z.get("plats", []):
+			if int(pl.get("st", 0)) != 0 and absf(float(pl["x"]) - rx) < float(pl["w"]) / 2.0 + 60.0:
 				near = true
-				break
+		for rm in Z.get("rooms", []):
+			var rx0: float = float(rm.get("x0", rm.get("x", 0)))
+			var rx1: float = float(rm.get("x1", rx0 + float(rm.get("w", 0))))
+			if rx > rx0 - 30.0 and rx < rx1 + 30.0:
+				near = true
 		if near:
 			continue
 		decor.append({"x": rx, "k": int((_h1(g * 31 + zone_idx) + 0.5) * 15.0), "g": g})
