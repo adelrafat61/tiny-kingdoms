@@ -1,5 +1,5 @@
 # Port checklist (JS v21-ui -> Godot). Status: V = verified live (screenshot/measurement), C = coded, headless-tested only, N = not ported.
-Updated 20:47.
+Updated 20:56.
 | System | Status | Note |
 |---|---|---|
 | Data tables (ZONES 15, ETYPES 45, ITEMS, SUBS 10, NPCS, INTRO, ALLWAYS, RECIPES, ZBG) | C | exported JSON in data/, loaded by Db |
@@ -7,7 +7,7 @@ Updated 20:47.
 | Zone loader, 15 zones + 10 sub-zones load headless | C | all load without errors |
 | Zone 3 render: parallax backdrop, terrain slope, urn, enemy, hero | V | screenshot 20:34 |
 | Terrain segs/pits/slope smoothing, stairs, one-way shelves | C/V partial | slope seen live; pits/stairs not eyeballed |
-| Ladders | N (drawn only, no climbing) | |
+| Ladders | C (drawn + W/S climb, untested live) | |
 | Enemies from ETYPES (patrol/chase/telegraphed melee/ranged/fly/buried) | C | generic AI, not frame-matched to JS |
 | Per-type special AI | N | |
 | Bosses: HP bar, phases, 3 simple moves | C | JS BM_TAB (wave, embers, rain, volley, charge, leap, spikes) only partly |
@@ -16,13 +16,14 @@ Updated 20:47.
 | Chests, urns, ores, loot | C | |
 | Doors to sub-zones and back, links between zones (need check) | C | |
 | Waystones (heal + attune) | C | fast-travel menu N |
-| Shrines, altars, relics, lore stones, walls | N | |
+| Shrines, altars (spawn wave, reward), relics, relic-gated links + bdoors, lore stones, breakable walls | C | none seen live |
+| Zone 1 render, enemies, NPC label (Teodor sprite not visible in shot, check) | V partial | screenshot 20:55 |
 | Zone 0 render, Ghurab NPC (sprite + name), waystone prop, enemies | V | screenshot 20:46 |
 | Gear panel (I key): equipped, ATK 16 = JS formula 10+2*lvl+weapon | V | screenshot 20:46 |
 | Items/equipment effects on hero stats (atk, hp, perks ls/crit) | C/V partial | ATK shown live; perks untested; reach/haste/kb/burn perks N |
 | Inventory/equip UI, shop, forge, crafting | C (gear panel V) | shop/forge buttons not clicked live |
 | NPCs (Marna, Teodor, Ilse), kill quests, Ghurab dialogue | C (Ghurab sprite V) | dialogue not seen live |
-| Intro text | N | |
+| Intro text (6 lines, first run) | V | screenshot 20:55, zone 1 |
 | Hero crit/back-attack/perks/stamina/block | N | |
 | Survival bars (hunger, thirst, blood) | N | |
 | Special moves SP1-3 | N | |
