@@ -1416,7 +1416,11 @@ function draw(o,scale,flip,dx){
  const f=Math.min(o.frame,s.n-1);
  let bobY=0;
  if(o.kind&&ETYPES[o.kind]&&ETYPES[o.kind].fly&&!o.dying)bobY=Math.sin(tick*.09+o.x*.13)*4; // wing bob
- ui.save();const HFOOT=o.hero?({nero:5,hamo:0,shadow:7})[S.char]||0:0;ui.translate(Math.round(o.x-cam+(dx||0)),Math.round(o.y+bobY+HFOOT));
+ ui.save();const HFOOT=o.hero?({nero:5,hamo:0,shadow:7})[S.char]||0:0;
+ // foot baseline: keep every hero state's lowest pixel on the idle baseline (values measured from the sheets)
+ const _fst=o.anim.slice(o.anim.lastIndexOf('_')+1),FADJ={Run:2.7,Walk:1.4,Hit:-1.1,Crouch:-2.4,Death:-1.9,Roll:-.7};
+ const FADJY=o.hero?((FADJ[_fst]||0)*scale):0;
+ ui.translate(Math.round(o.x-cam+(dx||0)),Math.round(o.y+bobY+HFOOT+FADJY));
  if(flip)ui.scale(-1,1);
  if(o.hero&&o.anim===A('Run')&&!o.dead)ui.rotate(0.05);
  const an=o.anim.toLowerCase();
