@@ -347,6 +347,7 @@ for(const c in CHARS){
 Object.assign(SHEETS,{
  nero_Idle:{src:'assets/dh_Idle.png',cw:128,ch:64,n:8,fps:8},
  nero_Run:{src:'assets/dh_Run.png',cw:128,ch:64,n:8,fps:16},
+ nero_Walk:{src:'assets/dh_Idle.png',cw:128,ch:64,n:8,fps:8},
  nero_Jump:{src:'assets/dh_Jump.png',cw:128,ch:64,n:3,fps:8},
  nero_Fall:{src:'assets/dh_Fall.png',cw:128,ch:64,n:3,fps:8},
  nero_Attack:{src:'assets/dh_Attack.png',cw:160,ch:64,n:8,fps:30},
@@ -1636,7 +1637,7 @@ function update(){
    else if(hero.block)setAnim(hero,'Block');
    else if(hero.slideT>0)setAnim(hero,'Crouch');
    else if(hero.crouch)setAnim(hero,'Crouch');
-   else if(hero.vx!==0){setAnim(hero,'Run');hero.arate=Math.min(1.6,Math.max(.65,Math.abs(hero.vx)/4.6));
+   else if(hero.vx!==0){const fast=Math.abs(hero.vx)>7.5||(S.char||'nero')!=='nero';setAnim(hero,fast?'Run':'Walk');hero.arate=fast?Math.min(1.6,Math.max(.65,Math.abs(hero.vx)/4.6)):1;
     if(hero.onGround&&tick%7===0)parts.push({x:hero.x-hero.face*14,y:hero.y-4,vx:-hero.face*(0.4+Math.random()),vy:-0.5-Math.random(),l:20,max:20,col:'#8a7f70',r:2,grav:.02});}
    else setAnim(hero,'Idle');
   }

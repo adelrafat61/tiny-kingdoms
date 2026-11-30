@@ -96,3 +96,6 @@ Added two ungated two-way shortcuts so the zone graph has loops without relics: 
 - Rib Stalker re-palettised again (bright white/red to dull bone and dark maroon), scale 1.15 to 0.9; zombie scale 1.5 to 1.25 so both match the hero's size.
 - Terrain ramps (original): plateau/basin edges up to 125px are smoothed into ramps in groundY (average over +-64px); sheer cliffs (>125px) and pits unchanged, so the double-jump gate ledges stay gated.
 - Attack timing (original): slash effects and hit now land together on the swing frame (6-7 ticks) instead of the slash appearing before the sprite swings.
+
+## Hero walk (13:27)
+Upright walk uses our own Nero Idle frames (dh_Idle) with the engine procedural leg stride; the leaning Run sheet only above speed 7.5. No new external assets.
