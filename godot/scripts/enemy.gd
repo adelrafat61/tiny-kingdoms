@@ -28,6 +28,9 @@ var phase := 1
 var bob := 0.0
 var aggro := false
 var buried := false
+var leap_x0 := 0.0
+var leap_y0 := 0.0
+var leap_tx := 0.0
 
 func setup(k: String, x: float, y: float) -> void:
 	kind = k
@@ -117,6 +120,51 @@ func _physics_process(delta: float) -> void:
 	if hero != null and dist < aggro_r and absf(hero.global_position.y - global_position.y) < 360.0:
 		aggro = true
 	var reach := bw * 0.5 + (70.0 if boss else 46.0)
+	if state == "charge_w":
+		st_t -= delta
+		velocity.x = 0.0
+		if st_t <= 0.0:
+			state = "charging"
+			st_t = 0.57
+			struck = false
+		move_and_slide()
+		return
+	if state == "charging":
+		st_t -= delta
+		velocity.x = dir * 510.0
+		_play("attack")
+		move_and_slide()
+		if hero != null and not struck and absf(hero.global_position.x - global_position.x) < (bw + 40.0) * 0.5 and absf(hero.global_position.y - global_position.y) < 90.0:
+			struck = true
+			hero.take_hit(int(d.get("atk", 8) * 1.1), dir)
+		if st_t <= 0.0 or is_on_wall():
+			state = "recover"
+			st_t = 0.6
+		sprite.flip_h = dir > 0
+		return
+	if state == "leap_w":
+		st_t -= delta
+		velocity.x = 0.0
+		if st_t <= 0.0:
+			state = "leaping"
+			st_t = 0.57
+			leap_x0 = global_position.x
+			leap_y0 = global_position.y
+		move_and_slide()
+		return
+	if state == "leaping":
+		st_t -= delta
+		var pp := 1.0 - maxf(st_t, 0.0) / 0.57
+		global_position.x = leap_x0 + (leap_tx - leap_x0) * pp
+		global_position.y = leap_y0 - 110.0 * sin(PI * pp)
+		velocity = Vector2.ZERO
+		_play("run")
+		if st_t <= 0.0:
+			global_position.y = leap_y0
+			get_tree().get_first_node_in_group("main").shockwave(self)
+			state = "recover"
+			st_t = 0.6
+		return
 	match state:
 		"patrol":
 			if aggro and hero != null:
@@ -157,7 +205,7 @@ func _physics_process(delta: float) -> void:
 						_play("idle")
 				if boss and cd <= 0.0 and state == "chase" and dist > 120.0 and hero != null:
 					cd = 3.2
-					get_parent().boss_move(self)
+					get_tree().get_first_node_in_group("main").boss_move(self)
 		"windup":
 			velocity.x = 0.0
 			st_t -= delta
@@ -169,7 +217,7 @@ func _physics_process(delta: float) -> void:
 			if not struck:
 				struck = true
 				if shoots:
-					get_parent().spawn_proj("arrow", global_position + Vector2(dir * 30.0, -bh * 0.6), Vector2(dir * 330.0, 0.0), int(d.get("atk", 8)))
+					get_tree().get_first_node_in_group("main").spawn_proj("arrow", global_position + Vector2(dir * 30.0, -bh * 0.6), Vector2(dir * 330.0, 0.0), int(d.get("atk", 8)))
 				elif hero != null and dist < reach + 26.0 and absf(hero.global_position.y - global_position.y) < bh + 30.0:
 					hero.take_hit(int(d.get("atk", 8)) + (4 if phase > 1 else 0), 1 if dx > 0.0 else -1)
 			if st_t <= 0.0:
@@ -209,7 +257,7 @@ func take_hit(dmg: int, from_dir: int) -> void:
 			phase = np
 			var ph: Array = d.get("ph", [])
 			if ph.size() >= phase - 1 and phase >= 2:
-				get_parent().say(String(ph[mini(phase - 2, ph.size() - 1)]))
+				get_tree().get_first_node_in_group("main").say(String(ph[mini(phase - 2, ph.size() - 1)]))
 	sprite.modulate = Color(2.2, 2.2, 2.4)
 	var tw := create_tween()
 	tw.tween_property(sprite, "modulate", Color(1, 1, 1), 0.12)

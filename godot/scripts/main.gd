@@ -24,6 +24,7 @@ var npcs: Array = []
 
 
 func _ready() -> void:
+	add_to_group("main")
 	Db.load_all()
 	G.load_save()
 	hero = preload("res://scripts/hero.gd").new()
@@ -185,29 +186,69 @@ func say(t: String, secs := 3.0) -> void:
 		msg_t = secs
 
 func spawn_proj(kind: String, pos: Vector2, vel: Vector2, dmg: int) -> void:
+	_proj("arrow", pos, vel, dmg)
+
+const BM_TAB := {4: ["wave", "embers", "charge"], 5: ["leap", "spikes", "wave"], 6: ["charge", "rain", "volley"], 7: ["spikes", "leap", "embers"], 8: ["volley", "charge", "rain"], 9: ["volley", "rain", "leap"], 10: ["embers", "volley", "spikes"], 11: ["charge", "wave", "leap"], 12: ["rain", "spikes", "charge"], 13: ["leap", "volley", "wave"], 14: ["spikes", "rain", "volley"]}
+
+func _proj(kind: String, pos: Vector2, vel: Vector2, dmg: int, life := 4.0) -> void:
 	var p := Node2D.new()
 	p.set_script(preload("res://scripts/proj.gd"))
+	p.kind = kind
 	p.position = pos
 	p.vel = vel
 	p.dmg = dmg
+	p.life = life
 	p.add_to_group("proj")
 	world.add_child(p)
 
+func shockwave(b) -> void:
+	shake_t = 0.3
+	for dd in [-1, 1]:
+		_proj("wave", Vector2(b.global_position.x + dd * 50.0, 458.0), Vector2(dd * 336.0, 0), int(b.d.get("atk", 12) * 0.7), 2.0)
+
 func boss_move(b) -> void:
-	# simplified BM_TAB: volley / rain / charge picked by phase
+	var kn := String(b.kind).replace("boss", "")
+	var n := int(kn) if kn.is_valid_int() else 4
+	var tab: Array = BM_TAB.get(n, ["wave", "embers", "charge"])
+	var mv := String(tab[b.spn % 3])
+	b.spn += 1
 	var h = hero
 	var dir := 1 if h.global_position.x > b.global_position.x else -1
-	var pick := randi() % 3
-	if pick == 0:
-		for i in 3 + b.phase:
-			spawn_proj("arrow", b.global_position + Vector2(0, -80), Vector2(dir * (230.0 + i * 40.0), -60.0 + i * 55.0), int(b.d.get("atk", 12)))
-	elif pick == 1:
-		for i in 4 + b.phase:
-			spawn_proj("rain", Vector2(h.global_position.x + randf_range(-180, 180), h.global_position.y - 420.0 - i * 40.0), Vector2(0, 260.0), int(b.d.get("atk", 12)))
-	else:
-		b.velocity.x = dir * 340.0
-		b.knock = dir * 340.0
-		b.hurt_t = 0.5
+	b.dir = dir
+	var dmg := int(b.d.get("atk", 12))
+	match mv:
+		"wave":
+			_proj("wave", Vector2(b.global_position.x + dir * 60.0, 458.0), Vector2(dir * 312.0, 0), dmg, 3.0)
+			say("SHOCKWAVE - JUMP", 1.2)
+		"embers":
+			for k in range(-2, 3):
+				_proj("ember", Vector2(h.global_position.x + k * 95.0 + randf_range(-15, 15), -20.0 - absf(k) * 40.0), Vector2(0, 204.0), int(dmg * 0.8), 3.4)
+			say("EMBERS FALL", 1.2)
+		"rain":
+			for k in range(-4, 5):
+				_proj("ember", Vector2(h.global_position.x + k * 85.0, -20.0 - float(((k + 4) * 37) % 150)), Vector2(0, 186.0), int(dmg * 0.7), 4.0)
+			say("THE CEILING WEEPS FIRE", 1.2)
+		"volley":
+			var px: float = b.global_position.x + dir * 40.0
+			var py: float = b.global_position.y - b.bh * 0.6
+			var t := maxf(20.0, absf(h.global_position.x - px) / 4.4)
+			for k in range(-1, 2):
+				_proj("eye", Vector2(px, py), Vector2(dir * 264.0, ((h.global_position.y - 50.0 - py) / t + k * 0.9) * 60.0), int(dmg * 0.6), 3.4)
+			say("BOLT VOLLEY - DUCK OR BLOCK", 1.2)
+		"charge":
+			b.state = "charge_w"
+			b.st_t = 0.37
+			say("IT CHARGES - ROLL THROUGH", 1.2)
+		"leap":
+			b.state = "leap_w"
+			b.st_t = 0.33
+			b.leap_tx = clampf(h.global_position.x, 80.0, world.width - 100.0)
+			say("IT LEAPS - STEP BACK", 1.2)
+		"spikes":
+			for k in range(-1, 2):
+				var sx: float = h.global_position.x + k * 110.0
+				_proj("spike", Vector2(sx, world.surface_y(sx)), Vector2.ZERO, int(dmg * 1.1), 1.8)
+			say("SPIKES RISE - MOVE", 1.2)
 
 func _on_enemy_died(e) -> void:
 	var d: Dictionary = e.d

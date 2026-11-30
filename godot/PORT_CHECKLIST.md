@@ -1,5 +1,5 @@
 # Port checklist (JS v21-ui -> Godot). Status: V = verified live (screenshot/measurement), C = coded, headless-tested only, N = not ported.
-Updated 20:56.
+Updated 21:03.
 | System | Status | Note |
 |---|---|---|
 | Data tables (ZONES 15, ETYPES 45, ITEMS, SUBS 10, NPCS, INTRO, ALLWAYS, RECIPES, ZBG) | C | exported JSON in data/, loaded by Db |
@@ -10,7 +10,7 @@ Updated 20:56.
 | Ladders | C (drawn + W/S climb, untested live) | |
 | Enemies from ETYPES (patrol/chase/telegraphed melee/ranged/fly/buried) | C | generic AI, not frame-matched to JS |
 | Per-type special AI | N | |
-| Bosses: HP bar, phases, 3 simple moves | C | JS BM_TAB (wave, embers, rain, volley, charge, leap, spikes) only partly |
+| Bosses: HP bar, phase lines, all 7 BM_TAB moves (wave, embers, rain, volley, charge, leap, spikes) per boss table | C (headless-run no errors, not seen live) | boss5 spawn y looked off headless, check |
 | Boss arenas / gates / bdoors | N | |
 | XP / level / gold / vessel / heal-on-kill | C | formulas from JS |
 | Chests, urns, ores, loot | C | |
