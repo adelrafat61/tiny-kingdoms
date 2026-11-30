@@ -446,12 +446,10 @@ func _build_decor() -> void:
 	for c in chests: pts.append(float(c["x"]))
 	for bd in Z.get("bdoors", []): pts.append(float(bd["x"]))
 	for g in int(width / 230.0):
-		var rx := float(g * 230 + int(_h1(g * 7 + zone_idx * 131) * 160.0))
+		var rx := float(g * 230 + floori(_h1(g * 7 + zone_idx * 131) * 160.0))
 		if rx < 200.0 or rx > width - 300.0:
 			continue
 		if ground_y(rx) == INF or ground_y(rx - 30.0) == INF or ground_y(rx + 30.0) == INF:
-			continue
-		if absf(ground_y(rx - 30.0) - ground_y(rx)) > 2.0 or absf(ground_y(rx + 30.0) - ground_y(rx)) > 2.0:
 			continue
 		var near := false
 		for pl in Z.get("plats", []):
