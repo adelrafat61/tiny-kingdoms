@@ -2175,6 +2175,12 @@ function render(){
  for(const e of enemies){const d=ETYPES[e.kind];
   ui.globalAlpha=e.dying?1-e.dead/26:(e.hurtT>5?.5:1);
   {const hy_=e.hopY||0;e.y-=hy_;
+  if(e.state==='windup'&&e.hp>0){ // telegraph glow drawn UNDER the body so the sprite stays readable
+   ui.globalCompositeOperation='lighter';
+   ui.globalAlpha=.20+.24*Math.abs(Math.sin(tick*.45));
+   ui.fillStyle=e.ak==='heavy'?'#ff5030':'#fff0c0';
+   ui.beginPath();ui.arc(e.x-cam,e.y-(d.h*d.sc)/2,14*d.sc,0,7);ui.fill();
+   ui.globalCompositeOperation='source-over';ui.globalAlpha=1;}
    if(e.kind==='zomb'){ui.save();if(e.buried){ui.restore();e.y+=hy_;continue;}
     if(e.riseT>0){const k=1-e.riseT/64;ui.beginPath();ui.rect(e.x-cam-80,e.y-(d.h*d.sc+40)*k,160,(d.h*d.sc+40)*k+4);ui.clip();}
     draw(e,d.sc,e.face>0);ui.restore();}
@@ -2186,12 +2192,7 @@ function render(){
   if(e.burnT>0){ui.globalCompositeOperation='lighter';ui.globalAlpha=.18+.1*Math.sin(tick*.5);
    ui.fillStyle='#ff6a20';ui.beginPath();ui.ellipse(e.x-cam,e.y-e.h/2,e.w*.5,e.h*.55,0,0,7);ui.fill();
    ui.globalCompositeOperation='source-over';ui.globalAlpha=1;}
-  if(e.state==='windup'&&e.hp>0){ // readable telegraph flash
-   ui.globalCompositeOperation='lighter';
-   ui.globalAlpha=.22+.28*Math.abs(Math.sin(tick*.45));
-   ui.fillStyle=e.ak==='heavy'?'#ff5030':'#fff0c0';
-   ui.beginPath();ui.arc(e.x-cam,e.y-(d.h*d.sc)/2,14*d.sc,0,7);ui.fill();
-   ui.globalCompositeOperation='source-over';ui.globalAlpha=1;}}
+ }
  // hero (cape behind, bats for Hamo)
  if(S.char==='shadow')drawCape(hero.x-cam,hero.y,ch().cape,hero.face,ch().sc,0);
  {const wi=(ITEMS[S.equip.weapon]||{}).icon;
