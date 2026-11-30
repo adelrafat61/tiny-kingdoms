@@ -89,3 +89,4 @@ Added two ungated two-way shortcuts so the zone graph has loops without relics: 
 - Hard landing (6FDF8.c, vy > 6.875 = 16.5): 14-frame control lock, camera shake. Lock length is my estimate, the decomp gives only the threshold and the call to the landing step.
 - Village calm: no ambient layout enemies in zone 0 x600-1500 (original design); raid event still spawns its own.
 - Death launch (decomp: vy -3.25, vx -1.25 x2.4 scale): applied on death; the arc integration is original (gravity 0.5).
+- GRAVE OOZE enemy: OpenGameArt "2D Platformer Enemies" slime sheet (CC0, https://opengameart.org/content/2d-platformer-enemies), re-palettised from pink to muted green and darkened (modified). Saved as assets/pe_ooze.png.
