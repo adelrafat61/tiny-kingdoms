@@ -1068,7 +1068,7 @@ ZONES[6].layout.push(['crow',3700],['crow',14900]);ZONES[6].layout.sort((p,q)=>p
 ZONES[11].layout.push(['crow',1900],['crow',8000]);ZONES[11].layout.sort((p,q)=>p[1]-q[1]);
 ZONES[13].layout.push(['crow',5900]);ZONES[13].layout.sort((p,q)=>p[1]-q[1]);
 const ALLWAYS=[];ZONES.forEach((Z,zi)=>Z.ways.forEach(w=>ALLWAYS.push({zi,x:w.x,id:w.id})));
-function spawn(){window._zoneT=tick;
+function spawn(){window._zoneT=tick;window._H=hero;window._E=()=>enemies;
  flattenTerra();
  if(S.introSeen!==3){S.introSeen=3;save();introI=0;}
  if(!S.spSeen&&!S.hinted){S.hinted=1;save();msg='SPECIAL MOVES: tap the 3 fang buttons (top right)';msgT=220;}
