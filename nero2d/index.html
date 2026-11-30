@@ -1587,13 +1587,13 @@ function update(){
    const pk2=itemPerk(),reach=80+(pk2.reach||0);
    hero.atkT=hero.combo?22:15;hero.atkCd=Math.max(10,(hero.combo?30:20)-(pk2.haste||0));
    const scol=(ITEMS[S.equip.weapon]||{}).tint||'#ffd54f';
-   fx.push({t:'slash',x:hero.x+hero.face*(46+reach*.6),y:hero.y-56,face:hero.face,l:12,max:12,col:scol,wsc:1+itemAtk()/38+(pk2.reach?0.25:0)});
-   fx.push({t:'slash',x:hero.x+hero.face*(20+reach*.4),y:hero.y-48,face:hero.face,l:16,max:16,col:scol,wsc:0.8});
-   fx.push({t:'slash',x:hero.x+hero.face*(72+reach*.8),y:hero.y-64,face:hero.face,l:16,max:16,col:scol,wsc:0.7});
-   hero.hitPend={n:hero.combo?5:4,reach:reach+14,mul:hero.combo?1.15:1};
+   const _sf=hero._sf=[];_sf.push({t:'slash',x:hero.x+hero.face*(46+reach*.6),y:hero.y-56,face:hero.face,l:12,max:12,col:scol,wsc:1+itemAtk()/38+(pk2.reach?0.25:0)});
+   _sf.push({t:'slash',x:hero.x+hero.face*(20+reach*.4),y:hero.y-48,face:hero.face,l:16,max:16,col:scol,wsc:0.8});
+   _sf.push({t:'slash',x:hero.x+hero.face*(72+reach*.8),y:hero.y-64,face:hero.face,l:16,max:16,col:scol,wsc:0.7});
+   hero.hitPend={n:hero.combo?7:6,reach:reach+14,mul:hero.combo?1.15:1};
    if(hero.onGround&&!(L||R))hero.vx+=hero.face*2.2; // small lunge into the swing
    }}
-  if(hero.hitPend){const hp0=hero.hitPend;if(--hp0.n<=0){hero.hitPend=null;
+  if(hero.hitPend){const hp0=hero.hitPend;if(--hp0.n<=0){hero.hitPend=null;if(hero._sf){for(const f of hero._sf)fx.push(f);hero._sf=null;}
    for(const e of enemies){if(e.hp>0&&Math.abs(e.x-(hero.x+hero.face*62))<hp0.reach&&(e.y-e.h)<hero.y+10&&e.y>(hero.y-140))
     hitEnemy(e,Math.round((heroAtk()+Math.floor(Math.random()*4))*hp0.mul),hero.face);}
    smashAt(hero.x+hero.face*62,hp0.reach);}}
