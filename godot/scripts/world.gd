@@ -222,7 +222,14 @@ func _build_backdrop(sub: bool) -> void:
 			hh = (tc.r - tc.g) / (mx - mn) + 4.0
 	var tgt := _hsl(hh / 6.0, 0.44, 0.46)
 	var sh := Shader.new()
-	sh.code = "shader_type canvas_item;\nuniform vec3 target;\nvoid fragment(){vec4 c=texture(TEXTURE,UV);float g=dot(c.rgb,vec3(.299,.587,.114));vec3 d=mix(c.rgb,vec3(g),.85);float tl=dot(target,vec3(.299,.587,.114));vec3 col=clamp(target+(g-tl),0.0,1.0);d=mix(d,col,.85);d*=mix(vec3(1.0),vec3(.408,.329,.518),.95);COLOR=vec4(clamp(d*1.9,0.0,1.0),c.a);}"
+	sh.code = "shader_type canvas_item;\nuniform vec3 target;\nvoid fragment(){vec4 c=texture(TEXTURE,UV);float g=dot(c.rgb,vec3(.299,.587,.114));vec3 d=mix(c.rgb,vec3(g),.85);float tl=dot(target,vec3(.299,.587,.114));vec3 col=clamp(target+(g-tl),0.0,1.0);d=mix(d,col,.85);d*=mix(vec3(1.0),vec3(.408,.329,.518),.95);COLOR=vec4(clamp(d*1.5,0.0,1.0),c.a);}"
+	var sk := r.color
+	var skg := 0.299 * sk.r + 0.587 * sk.g + 0.114 * sk.b
+	var skd := Color(sk.r, sk.g, sk.b).lerp(Color(skg, skg, skg), 0.85)
+	var tll := 0.299 * tgt.r + 0.587 * tgt.g + 0.114 * tgt.b
+	var skc := Color(clampf(tgt.r + skg - tll, 0, 1), clampf(tgt.g + skg - tll, 0, 1), clampf(tgt.b + skg - tll, 0, 1))
+	skd = skd.lerp(skc, 0.85)
+	r.color = Color(skd.r * 0.408, skd.g * 0.329, skd.b * 0.518)
 	grade_mat = ShaderMaterial.new()
 	grade_mat.shader = sh
 	grade_mat.set_shader_parameter("target", Vector3(tgt.r, tgt.g, tgt.b))
