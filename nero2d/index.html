@@ -2357,16 +2357,19 @@ function render(){
  for(const p2 of (STAGE.plats||[])){const px=p2.x-cam;if(p2.sl)continue;
   {const _pw=Math.round(Math.max(p2.w+16,80)),_x0=Math.round(px-_pw/2),_y0=Math.round(p2.y-6);
    // stone shelf drawn in code: the shipped slab texture is near-black and reads as a hole in bright rooms
-   ui.fillStyle='#2e2644';ui.fillRect(_x0+1,_y0+3,_pw-2,20);
-   ui.fillStyle='#241d36';ui.fillRect(_x0+1,_y0+13,_pw-2,10);
-   ui.fillStyle='#191228';for(let bx=_x0+2;bx<_x0+_pw-2;bx+=23)ui.fillRect(bx,_y0+8,1,12);
-   ui.fillStyle='#4c4166';ui.fillRect(_x0+1,_y0+2,_pw-2,4);
-   ui.fillStyle='#6b5c8c';ui.fillRect(_x0+2,_y0+1,_pw-4,2);
-   ui.fillStyle='rgba(255,240,214,.20)';ui.fillRect(_x0+3,_y0,_pw-6,1);
-   ui.fillStyle='#120d1e';
-   for(let bx=_x0+2,bi=0;bx<_x0+_pw-2;bx+=11,bi++){const hh=1+((bi*7)%3);ui.fillRect(bx,_y0+21,Math.min(10,_x0+_pw-2-bx),hh);}
+   ui.fillStyle='#332a3e';ui.fillRect(_x0+1,_y0+3,_pw-2,18);
+   ui.fillStyle='#282033';ui.fillRect(_x0+1,_y0+12,_pw-2,9);
+   ui.fillStyle='#4e4258';ui.fillRect(_x0+1,_y0+2,_pw-2,5);
+   ui.fillStyle='#77688f';ui.fillRect(_x0+2,_y0+1,_pw-4,2);
+   ui.fillStyle='rgba(255,240,214,.22)';ui.fillRect(_x0+3,_y0,_pw-6,1);
+   ui.fillStyle='#1c1628';ui.fillRect(_x0+1,_y0+13,_pw-2,1);
+   for(let bx=_x0+3;bx<_x0+_pw-3;bx+=26)ui.fillRect(bx,_y0+6,1,15);
+   {const hsh=(n)=>{const v=Math.sin(n*12.9898)*43758.5453;return v-Math.floor(v);};
+    for(let bx=_x0+5;bx<_x0+_pw-7;bx+=13){const r=hsh((p2.x+bx)*.37);if(r<.42){ui.fillStyle='rgba(130,114,166,'+(0.10+0.10*r).toFixed(2)+')';ui.fillRect(bx,_y0+7+Math.floor(r*7),6,2);}}
+    ui.fillStyle='#120d1e';
+    for(let bx=_x0+7;bx<_x0+_pw-7;bx+=29){const r=hsh((p2.x+bx)*.71);if(r<.62)ui.fillRect(bx,_y0+21,3,1+Math.floor(r*3));}}
    ui.fillStyle='rgba(6,4,12,.45)';ui.fillRect(_x0+1,_y0+23,_pw-2,2);
-   ui.fillStyle='#191228';ui.fillRect(_x0,_y0+2,2,21);ui.fillRect(_x0+_pw-2,_y0+2,2,21);}}
+   ui.fillStyle='#1c1628';ui.fillRect(_x0,_y0+2,2,21);ui.fillRect(_x0+_pw-2,_y0+2,2,21);}}
  // ladders
  for(const ld of (STAGE.ladders||[])){const lx=ld.x-cam;
   ui.fillStyle='#5a4426';ui.fillRect(lx-14,ld.y1-12,6,ld.y0-ld.y1+12);ui.fillRect(lx+8,ld.y1-12,6,ld.y0-ld.y1+12);
