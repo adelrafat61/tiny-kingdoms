@@ -12,6 +12,7 @@ var home := 0.0
 var hurt_t := 0.0
 var knock := 0.0
 var aggro := false
+var atk_cd := 0.0
 
 func _ready() -> void:
 	add_to_group("enemy")
@@ -66,6 +67,12 @@ func _physics_process(delta: float) -> void:
 			sprite.play("run")
 	move_and_slide()
 	sprite.flip_h = dir > 0
+	atk_cd = max(0.0, atk_cd - delta)
+	if hero != null and atk_cd <= 0.0 and not hero.dead:
+		var d: Vector2 = hero.global_position - global_position
+		if absf(d.x) < 46.0 and absf(d.y) < 60.0:
+			atk_cd = 1.1
+			hero.take_hit(9, 1 if d.x > 0.0 else -1)
 
 func take_hit(dmg: int, from_dir: int) -> void:
 	if dead:
