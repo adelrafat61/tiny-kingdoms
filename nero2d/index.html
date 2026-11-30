@@ -1396,6 +1396,7 @@ function draw(o,scale,flip,dx){
  if(o.kind&&ETYPES[o.kind]&&ETYPES[o.kind].fly&&!o.dying)bobY=Math.sin(tick*.09+o.x*.13)*4; // wing bob
  ui.save();const HFOOT=o.hero?({nero:5,hamo:0,shadow:7})[S.char]||0:0;ui.translate(Math.round(o.x-cam+(dx||0)),Math.round(o.y+bobY+HFOOT));
  if(flip)ui.scale(-1,1);
+ if(o.hero&&o.anim===A('Run')&&!o.dead)ui.rotate(0.05);
  const an=o.anim.toLowerCase();
  if(an.includes('idle')&&!(o.hero&&(o.atkT>0||o.spT>0))){const br=1+Math.sin(tick*.07+o.x*.1)*.022;ui.scale(1,br);} // breathing
  if(o.hero&&!o.dead){if(!o.onGround&&o.rollT<=0){const k=Math.min(.14,Math.abs(o.vy)*.011);ui.scale(1-k*.6,1+k);}
@@ -1550,7 +1551,7 @@ function update(){
    if(hero.jb>0&&hero.coy>0){hero.slideT=0;hero.vy=-11.7;hero.onGround=false;hero.coy=0;hero.jb=0;hero.jumpHeld=1;sfx('jump');burst(hero.x,hero.y-2,5,'#8a7f70',1.8,1,.05,2);}
   }
   else if(hero.atkT<=0&&hero.spT<=0){
-   {const og=hero.onGround,acc=99,fr=og?99:.15,tg=hero.crouch?0:(L?-spd:R?spd:0);
+   {const og=hero.onGround,acc=og?.46:.3,fr=og?.52:.15,tg=hero.crouch?0:(L?-spd:R?spd:0);
     if(tg){if(Math.sign(hero.vx)===-Math.sign(tg)&&Math.abs(hero.vx)>2.4&&og&&tick%3===0)burst(hero.x,hero.y-2,2,'#8a7f70',1.2,.8,.04,2);
      hero.vx+=Math.max(-acc,Math.min(acc,tg-hero.vx));hero.face=tg<0?-1:1;}
     else hero.vx=Math.abs(hero.vx)<=fr?0:hero.vx-Math.sign(hero.vx)*fr;}
