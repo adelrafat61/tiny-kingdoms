@@ -1114,15 +1114,15 @@ function drawParts(){for(const p of parts){ui.globalAlpha=Math.min(1,p.l/20);ui.
  ui.fillRect(Math.round(p.x-cam-p.r),Math.round(p.y-p.r),p.r*2,p.r*2);}ui.globalAlpha=1;}
 function savePlaced(){const pk2=inSub||('z'+zone);S.placed[pk2]=placedCur.map(b=>({x:b.x,y:b.y}));save();}
 // ---------- input ----------
-const keys={};let touchL=false,touchR=false,touchA=false,touchB=false,touchU=false,touchD=false,touchSH=false,touchDG=false,touchPT=false,touchS1=false,touchS2=false,touchS3=false,touchS1b=false,touchS2b=false,touchAx=false,buPrev=false,biPrev=false,boPrev=false;let anyTap=false;let touchRun=false;const padTouches={};
+const keys={};let touchL=false,touchR=false,touchA=false,touchB=false,touchU=false,touchD=false,touchSH=false,touchDG=false,touchPT=false,touchS1=false,touchS2=false,touchS3=false,touchS1b=false,touchS2b=false,touchAx=false,buPrev=false,biPrev=false,boPrev=false;let anyTap=false;let anyTouchT=0;let touchRun=false;const padTouches={};
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='n'&&!e.repeat)setMute(!MUTED);keys[e.key.toLowerCase()]=true;if(['arrowleft','arrowright','arrowup',' '].includes(e.key.toLowerCase()))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 function btnHit(x,y){const bs=btns();for(const b of bs)if(Math.hypot(x-b.x,y-b.y)<b.r)return b.id;return null;}
 function btns(){return[
  {id:'L',x:64,y:H-62,r:48},{id:'R',x:178,y:H-62,r:48},{id:'U',x:268,y:H-142,r:40},{id:'D',x:268,y:H-44,r:36},
  {id:'A',x:W-60,y:H-62,r:50},{id:'SH',x:W-86,y:H-148,r:34},{id:'DG',x:W-160,y:H-148,r:36},
- {id:'S1',x:W-60,y:H-240,r:30},{id:'S2',x:W-120,y:H-262,r:30},{id:'S3',x:W-180,y:H-240,r:30},
- {id:'B',x:W-154,y:H-62,r:38},{id:'PT',x:W-232,y:H-124,r:32},{id:'MU',x:W-30,y:H-318,r:20},{id:'BU',x:W-224,y:H-282,r:26},{id:'BI',x:W-272,y:H-240,r:26},{id:'BO',x:W-292,y:H-186,r:26}];}
+ {id:'S1',x:W-60,y:H-236,r:27},{id:'S2',x:W-116,y:H-256,r:27},{id:'S3',x:W-172,y:H-236,r:27},
+ {id:'B',x:W-154,y:H-62,r:38},{id:'PT',x:W-236,y:H-118,r:30},{id:'MU',x:W-28,y:H-306,r:18},{id:'BU',x:W-220,y:H-278,r:23},{id:'BI',x:W-264,y:H-238,r:23},{id:'BO',x:W-286,y:H-186,r:23}];}
 const touchMap={};
 function setFlag(b,down){
  if(b==='BU')touchS1b=down;if(b==='BI')touchS2b=down;if(b==='BO')touchAx=down;if(b==='S1')touchS1=down;if(b==='S2')touchS2=down;if(b==='S3')touchS3=down;
@@ -1133,12 +1133,12 @@ function padMag(t){const r=cv.getBoundingClientRect();const x=(t.clientX-r.left)
  if(!best||bd>best.r*1.55)return null;return {id:best.id,f:Math.min(1,bd/best.r)};}
 function padRefresh(){let rn=false;for(const k in padTouches)if(padTouches[k].f>0.72)rn=true;touchRun=rn;}
 function btnAt(t){const r=cv.getBoundingClientRect();const x=(t.clientX-r.left)*W/r.width,y=(t.clientY-r.top)*H/r.height;return btnHit(x,y);}
-cv.addEventListener('pointerdown',()=>{anyTap=true;});
-cv.addEventListener('touchstart',e=>{e.preventDefault();
+cv.addEventListener('pointerdown',()=>{anyTap=true;anyTouchT=tick;});
+cv.addEventListener('touchstart',e=>{e.preventDefault();anyTouchT=tick;
  for(const t of e.changedTouches){const pm=padMag(t);
   if(pm){touchMap[t.identifier]='PAD';padTouches[t.identifier]=pm;setFlag(pm.id,true);padRefresh();continue;}
   const b=btnAt(t);if(b){touchMap[t.identifier]=b;setFlag(b,true);}}},{passive:false});
-cv.addEventListener('touchmove',e=>{e.preventDefault();
+cv.addEventListener('touchmove',e=>{e.preventDefault();anyTouchT=tick;
  for(const t of e.changedTouches){
   if(touchMap[t.identifier]==='PAD'){const pm=padMag(t);
    setFlag('L',false);setFlag('R',false);
@@ -2624,7 +2624,9 @@ function render(){
    ui.font='9px "Grenze Gotisch",monospace';ui.fillStyle=ok?'#b0a6c0':'#5a5470';
    ui.fillText(sp.cost+'st',b.x,b.y+b.r+10);
    continue;}
-  ui.globalAlpha=.72;ui.fillStyle=b.id==='A'?'#4a0e22':'#221030';
+  const _core=(b.id==='L'||b.id==='R'||b.id==='U'||b.id==='D'||b.id==='A');
+  const _idle=!anyTouchT||(tick-anyTouchT>150);
+  ui.globalAlpha=_core?.72:(_idle?.34:.72);ui.fillStyle=b.id==='A'?'#4a0e22':'#221030';
   ui.beginPath();ui.arc(b.x,b.y,b.r,0,7);ui.fill();
   {const bg=ui.createRadialGradient(b.x,b.y-b.r*.4,2,b.x,b.y,b.r);bg.addColorStop(0,'rgba(255,215,120,.14)');bg.addColorStop(1,'rgba(0,0,0,0)');ui.fillStyle=bg;ui.beginPath();ui.arc(b.x,b.y,b.r,0,7);ui.fill();}
   ui.globalAlpha=.95;ui.strokeStyle=GOLD;ui.lineWidth=2.5;ui.stroke();
