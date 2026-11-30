@@ -3,6 +3,7 @@ extends CharacterBody2D
 signal hit_landed(pos: Vector2, dmg: int, crit: bool)
 signal died
 
+const SC := 1.55
 const GRAV := 1250.0
 const MAX_FALL := 640.0
 const WALK := 106.0
@@ -55,15 +56,16 @@ func _ready() -> void:
 	sprite.sprite_frames = sf
 	sprite.centered = true
 	sprite.offset = Vector2(0, -27)
+	sprite.scale = Vector2(SC, SC)
 	add_child(sprite)
 	sprite.animation_finished.connect(_on_anim_done)
 	sprite.frame_changed.connect(_on_frame)
 	sprite.play("idle")
 	var cs := CollisionShape2D.new()
 	var sh := RectangleShape2D.new()
-	sh.size = Vector2(22, 52)
+	sh.size = Vector2(26, 76)
 	cs.shape = sh
-	cs.position = Vector2(0, -26)
+	cs.position = Vector2(0, -38)
 	add_child(cs)
 	collision_layer = 1
 	collision_mask = 1
@@ -180,9 +182,9 @@ func _physics_process(delta: float) -> void:
 		_set_state(S.IDLE)
 
 func _land() -> void:
-	sprite.scale = Vector2(1.08, 0.9)
+	sprite.scale = Vector2(SC * 1.08, SC * 0.9)
 	var tw := create_tween()
-	tw.tween_property(sprite, "scale", Vector2.ONE, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "scale", Vector2(SC, SC), 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _start_attack() -> void:
 	hits.clear()
@@ -194,6 +196,8 @@ func _on_frame() -> void:
 	if st == S.ATTACK:
 		var f := sprite.frame
 		atk_active = f >= 3 and f <= 5
+		if f == 3:
+			velocity.x = facing * 150.0
 
 func _on_anim_done() -> void:
 	if st == S.ATTACK:
@@ -225,7 +229,7 @@ func _check_hits() -> void:
 		if e.dead or hits.has(e):
 			continue
 		var d: Vector2 = e.global_position - global_position
-		if absf(d.y) < 54.0 and d.x * facing > -16.0 and d.x * facing < 64.0:
+		if absf(d.y) < 80.0 and d.x * facing > -20.0 and d.x * facing < 96.0:
 			hits[e] = true
 			var crit := randf() < 0.15
 			var dmg := 10 + randi() % 6
@@ -256,3 +260,9 @@ func die() -> void:
 
 func _process(_d: float) -> void:
 	sprite.flip_h = facing > 0
+	var lean := 0.0
+	if st == S.RUN:
+		lean = 0.10
+	elif st == S.WALK:
+		lean = 0.03
+	sprite.rotation = lerpf(sprite.rotation, lean * facing, 0.2)
