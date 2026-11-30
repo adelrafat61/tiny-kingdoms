@@ -65,7 +65,18 @@ func _t(s: String, x: float, y: float, sz: int, col: Color, align := HORIZONTAL_
 	draw_string_outline(f, Vector2(x, y), s, align, w, sz, 3, Color(0, 0, 0, 0.8))
 	draw_string(f, Vector2(x, y), s, align, w, sz, col)
 
+func _motes() -> void:
+	var t := Time.get_ticks_msec() / 16.0
+	for i in 46:
+		var r1 := fposmod(sin(i * 12.9898) * 43758.5453, 1.0)
+		var r2 := fposmod(sin(i * 78.233) * 12345.6, 1.0)
+		var px := fposmod(r1 * 960.0 + sin(t * 0.01 + i) * 14.0, 960.0)
+		var py := 480.0 - fposmod(r2 * 540.0 + t * (0.35 + r1 * 0.5), 440.0)
+		var sz := 1.5 + r1 * 2.5
+		draw_rect(Rect2(px, py, sz, sz), Color(0.47, 0.78, 1.0, 0.22))
+
 func _draw() -> void:
+	_motes()
 	if main == null or main.get("hero") == null:
 		return
 	var h = main.hero
