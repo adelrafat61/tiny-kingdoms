@@ -5,8 +5,10 @@ rm -rf build && mkdir -p build
 /tmp/godot/bin/Godot_v4.5-stable_linux.x86_64 --headless --path . --export-release "Web" build/index.html >/dev/null 2>&1
 cd build
 gzip -9 -c index.wasm > index.wasm.gz
+SIZE=$(stat -c%s index.wasm)
 rm -f index.wasm
-cat > sw.js <<'SW'
+cat > sw.js <<SW
+var SIZE = __SIZE__;
 self.addEventListener('install', function(e){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){ e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', function(event){
@@ -17,11 +19,12 @@ self.addEventListener('fetch', function(event){
       var res = await fetch(gz, {cache: 'force-cache'});
       if (!res.ok || !res.body) return new Response('wasm missing', {status: 404});
       var stream = res.body.pipeThrough(new DecompressionStream('gzip'));
-      return new Response(stream, {headers: {'Content-Type': 'application/wasm'}});
+      return new Response(stream, {headers: {'Content-Type': 'application/wasm', 'Content-Length': String(SIZE)}});
     })());
   }
 });
 SW
+sed -i "s/__SIZE__/$SIZE/" sw.js
 python3 - <<'PY'
 s = open('index.html', encoding='utf-8').read()
 patch = """<script>
