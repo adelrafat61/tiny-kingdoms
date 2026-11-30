@@ -2437,7 +2437,7 @@ function render(){
  // chests
  for(const c of chests){const cx=c.x-cam,cy2=c.y||(groundY(c.x)===Infinity?FLOOR:groundY(c.x));
   c.ot=c.open?Math.min(20,(c.ot||0)+1):0;const oa=c.ot/20;
-  const ZCHEST=[0,1,2,3,4,5,6,7,8,9,10,3,7,11,6];const ck='pr_ch'+ZCHEST[Math.min(14,zone)];const cfr=c.open?Math.min(SHEETS[ck].n-1,Math.floor(oa*SHEETS[ck].n)):0;ui.drawImage(IMG[ck],cfr*48,0,48,32,Math.round(cx-26),Math.round(cy2-38),52,36);
+  const ZCHEST=[0,1,2,3,4,5,6,7,8,9,10,3,7,11,6];const ck='pr_ch'+ZCHEST[Math.min(14,zone)];const cfr=c.open?Math.min(SHEETS[ck].n-1,Math.floor(oa*SHEETS[ck].n)):0;const scw=SHEETS[ck].cw,sch=SHEETS[ck].ch,dh=36,dw=Math.round(scw*dh/sch);ui.drawImage(IMG[ck],cfr*scw,0,scw,sch,Math.round(cx-dw/2),Math.round(cy2-38),dw,dh);
   if(c.open&&c.ot<20){ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(255,220,120,'+(0.35*(1-oa)).toFixed(3)+')';ui.fillRect(cx-16,cy2-26-60*oa,32,60*oa);ui.restore();}
   if(!c.open){ui.fillStyle='#ffd54f';ui.fillRect(cx-3,cy2-30,6,10);const gs=((tick*.6+c.x*.1)%140);if(gs<44){ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(255,240,170,.6)';ui.fillRect(cx-22+gs,cy2-30,3,26);ui.restore();}}
   if(!c.open&&Math.abs(hero.x-c.x)<60&&Math.abs(cy2-hero.y)<60&&!panel){ui.font='11px monospace';ui.textAlign='center';ui.fillStyle='#ffd54f';ui.fillText('▲ UP: OPEN',cx,cy2-44);}}
