@@ -21,6 +21,8 @@ var lores: Array = []
 var ladders: Array = []
 var terrain_draw: Node2D
 var props: Node2D
+var decor: Array = []
+var _pt := 0.0
 var sky_layer: CanvasLayer
 
 func _col(s: String, fallback := Color(0, 0, 0, 0)) -> Color:
@@ -113,6 +115,7 @@ func build(zi: int, data: Dictionary, sub: bool = false) -> void:
 		cols[i] = ground_y(i * 8.0 + 4.0)
 	_build_collision()
 	_build_backdrop(sub)
+	_build_decor()
 	terrain_draw = Node2D.new()
 	terrain_draw.z_index = -6
 	terrain_draw.draw.connect(_draw_terrain)
@@ -296,8 +299,96 @@ func _draw_terrain() -> void:
 			terrain_draw.draw_rect(Rect2(l["x"] - 14, ry, 28, 4), Color("#7a5c34"))
 			ry += 18.0
 
+func _h1(x: int) -> float:
+	var h := (x * 2654435761) & 0xFFFFFFFF
+	h ^= h >> 13
+	h = (h * 2246822519) & 0xFFFFFFFF
+	h ^= h >> 16
+	return float(h) / 4294967296.0
+
+func _spr(key: String, cx: float, gy: float, ox: float, up: float, w: float, h: float, fr := 0, alpha := 1.0) -> void:
+	var t: Texture2D = Db.tex(key)
+	if t == null:
+		return
+	var c := Db.sheet_cell(key)
+	props.draw_texture_rect_region(t, Rect2(cx + ox, gy - up, w, h), Rect2(fr * c.x, 0, c.x, c.y), Color(1, 1, 1, alpha))
+
+func _build_decor() -> void:
+	# JS decor props (statues, wells, graves, crates...) placed with the same grid rule; rocks on the floor.
+	decor = []
+	var pts: Array = []
+	for d in doors: pts.append(float(d["x"]))
+	for l in links: pts.append(float(l["x"]))
+	for w in ways: pts.append(float(w["x"]))
+	for a in altars: pts.append(float(a["x"]))
+	for sh in shrines: pts.append(float(sh["x"]))
+	for lr in lores: pts.append(float(lr["x"]))
+	for l in ladders: pts.append(float(l["x"]))
+	for wl in Z.get("walls", []): pts.append(float(wl["x"]))
+	for c in chests: pts.append(float(c["x"]))
+	for bd in Z.get("bdoors", []): pts.append(float(bd["x"]))
+	for g in int(width / 230.0):
+		var rx := float(g * 230 + int(_h1(g * 7 + zone_idx * 131) * 160.0))
+		var r := _h1(g * 13 + zone_idx * 977)
+		if r > 0.62 or rx < 200.0 or rx > width - 300.0:
+			continue
+		if ground_y(rx) == INF or ground_y(rx - 30.0) == INF or ground_y(rx + 30.0) == INF:
+			continue
+		var near := false
+		for px in pts:
+			if absf(px - rx) < 110.0:
+				near = true
+				break
+		if near:
+			continue
+		decor.append({"x": rx, "k": int((_h1(g * 31 + zone_idx) + 0.5) * 15.0), "g": g})
+	for i in int(width / 16.0):
+		var hs := _h1(i * 3 + zone_idx * 17)
+		if hs > 0.795 and hs <= 0.86:
+			var x := i * 16.0
+			var ga := ground_y(x)
+			if ga != INF and absf(ga - ground_y(x + 16.0)) < 1.0:
+				decor.append({"x": x, "k": -1, "g": i})
+
+func _draw_decor() -> void:
+	var tk := Time.get_ticks_msec() / 16
+	for d in decor:
+		var x: float = d["x"]
+		var gy := surface_y(x)
+		var k: int = d["k"]
+		var zi := zone_idx
+		match k:
+			-1:
+				if (_h1(int(d["g"]) * 7 + 3) + 0.5) < 0.5:
+					_spr("rock_0", x, gy, -14, 34, 52, 50)
+				else:
+					_spr("rock_3", x, gy, -6, 42, 34, 50)
+			7: _spr("vp_statue", x, gy, -24, 77, 47, 77)
+			8: _spr("vp_graves", x, gy, -34, 35, 68, 35)
+			9: _spr("vp_scare", x, gy, -40, 60, 80, 60)
+			10: _spr("vp_well", x, gy, -35, 73, 70, 73)
+			11: _spr("vp_pump", x, gy, -24, 25, 48, 25)
+			12: _spr("vp_logs", x, gy, -38, 52, 76, 52)
+			13:
+				_spr("fd_0", x, gy, -34, 66, 68, 66)
+				_spr("vp_flame", x + 10.0, gy, -9, 60, 18, 24, (tk / 2) % 34)
+			14: _spr("fd_1", x, gy, -34, 64, 68, 64)
+			_:
+				var ck := "pr_crateG" if zi % 3 == 1 else ("pr_crateB" if zi % 3 == 2 else "pr_crate")
+				_spr(ck, x, gy, -17, 34, 34, 34)
+				_spr(ck, x, gy, 6, 56, 22, 22)
+
+func _process(_d: float) -> void:
+	if props != null:
+		_pt += _d
+		if _pt > 0.09:
+			_pt = 0.0
+			props.queue_redraw()
+
 func _draw_props() -> void:
+	_draw_decor()
 	var f := ThemeDB.fallback_font
+	var tk6 := (Time.get_ticks_msec() / 100) % 9
 	for d in doors:
 		var gy := surface_y(d["x"])
 		props.draw_rect(Rect2(d["x"] - 66, gy - 172, 132, 172), Color("#161022"))
@@ -306,6 +397,7 @@ func _draw_props() -> void:
 	for w in ways:
 		var gy := surface_y(w["x"])
 		var on: bool = G.ways.has(String(w["id"]))
+		_spr("portal_blue" if on else "portal_grey", w["x"], gy, -46, 142, 92, 92, tk6, 0.95 if on else 0.45)
 		props.draw_rect(Rect2(w["x"] - 14, gy - 52, 28, 52), Color("#3a3050"))
 		props.draw_rect(Rect2(w["x"] - 8, gy - 62, 16, 12), Color("#5a4c80"))
 		props.draw_circle(Vector2(w["x"], gy - 70), 7.0, Color(0.5, 1.0, 0.9, 0.9) if on else Color(0.4, 0.4, 0.55, 0.7))
@@ -320,6 +412,7 @@ func _draw_props() -> void:
 		props.draw_circle(Vector2(s["x"], gy - 40), 7.0 if not s.get("used", false) else 4.0, Color(1.0, 0.25, 0.3, 0.85) if not s.get("used", false) else Color(0.35, 0.25, 0.3, 0.5))
 	for l in links:
 		var gy := surface_y(l["x"])
+		_spr("gate", l["x"], gy, -110, 92, 220, 92)
 		props.draw_rect(Rect2(l["x"] - 20, gy - 70, 40, 70), Color("#0b0716"))
 		props.draw_rect(Rect2(l["x"] - 20, gy - 70, 40, 4), Color("#6a5a98"))
 		if f:
@@ -363,6 +456,8 @@ func _draw_props() -> void:
 		var cc2 := Color("#78ffc8") if bd["need"] == "dj" else (Color("#ffaa50") if bd["need"] == "ad" else Color("#be8cff"))
 		cc2.a = 0.9 if G.relics.has(bd["need"]) else 0.35
 		props.draw_rect(Rect2(bd["x"] - 24, gy - 120, 48, 120), cc2)
+		if G.relics.has(bd["need"]):
+			_spr("portal_crimson", bd["x"], gy, -26, 100, 52, 88, tk6, 0.85)
 	for lr in lores:
 		var gy := surface_y(lr["x"])
 		props.draw_rect(Rect2(lr["x"] - 8, gy - 40, 16, 40), Color("#2a2238"))
