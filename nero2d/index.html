@@ -2435,6 +2435,7 @@ function render(){
  ui.fillStyle=GOLDL;ui.fillText('Lv '+S.level,16,25);
  ui.fillStyle=DIM;ui.font='10px "Grenze Gotisch",monospace';ui.fillText('XP '+S.xp+'/'+(S.level*60),16,38);
  gBar(64,39,164,6,(hero.mp==null?1:hero.mp/hero.maxmp),'#7aa0ff','#1e3a8a');
+ ui.fillStyle='rgba(0,0,0,.55)';ui.fillRect(64,47,164,3);ui.fillStyle='#d8b050';ui.fillRect(64,47,164*Math.min(1,S.xp/(S.level*60)),3);
  ui.fillStyle=GOLDL;ui.font='11px "Grenze Gotisch",monospace';ui.fillText('GOLD '+S.gold,16,60);
  ui.fillStyle='#ff8fa8';ui.fillText('HEARTS '+(S.hearts==null?10:S.hearts),160,60);
  ui.fillStyle='#8fd48a';ui.fillText('POTIONS '+S.potions,84,60);
