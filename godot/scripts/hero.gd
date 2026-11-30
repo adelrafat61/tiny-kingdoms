@@ -236,10 +236,15 @@ func _check_hits() -> void:
 		var d: Vector2 = e.global_position - global_position
 		if absf(d.y) < 80.0 and d.x * facing > -20.0 and d.x * facing < 96.0:
 			hits[e] = true
-			var crit := randf() < 0.15
-			var dmg := 10 + randi() % 6
+			var pk: Dictionary = G.perk()
+			var crit := randf() < 0.08 + float(pk.get("crit", 0.0))
+			var dmg := int(G.atk() * randf_range(0.92, 1.1))
 			if crit:
-				dmg = int(dmg * 1.8)
+				dmg = int(dmg * (2.0 if pk.has("crit") else 1.75))
+			if (e.global_position.x - global_position.x) * e.dir > 0.0 and not e.boss:
+				dmg = int(dmg * 1.25)
+			if pk.has("ls"):
+				hp = mini(max_hp, hp + maxi(1, int(dmg * float(pk["ls"]))))
 			e.take_hit(dmg, facing)
 			hit_landed.emit(e.global_position + Vector2(0, -46), dmg, crit)
 

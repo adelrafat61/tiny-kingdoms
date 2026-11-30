@@ -19,6 +19,9 @@ var bossbar: ProgressBar
 var boss_ref = null
 var W = preload("res://scripts/world.gd")
 var E = preload("res://scripts/enemy.gd")
+var ui
+var npcs: Array = []
+
 
 func _ready() -> void:
 	Db.load_all()
@@ -38,6 +41,11 @@ func _ready() -> void:
 	cam.make_current()
 	_build_hud()
 	_build_touch()
+	ui = preload("res://scripts/ui.gd").new()
+	ui.main = self
+	add_child(ui)
+	ui.closed.connect(func(): hero.set_physics_process(true))
+	sync_stats()
 	var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('zone')") if OS.has_feature("web") else null
 	var z: int = int(q) if q != null else G.zone
 	load_zone(clampi(z, 0, Db.zones().size() - 1), -1.0)
@@ -67,6 +75,7 @@ func load_zone(zi: int, x: float, sub: String = "") -> void:
 	hero.velocity = Vector2.ZERO
 	boss_ref = null
 	_spawn_layout(data)
+	_spawn_npcs()
 	say(String(data.get("name", "")), 2.5)
 
 func _spawn_layout(data: Dictionary) -> void:
@@ -77,6 +86,79 @@ func _spawn_layout(data: Dictionary) -> void:
 			_spawn("zomb", x, true)
 		for x in [3600.0, 5400.0]:
 			_spawn("garg", x)
+
+func sync_stats() -> void:
+	hero.max_hp = G.max_hp()
+	hero.hp = mini(hero.hp, hero.max_hp) if hero.hp > 0 else hero.max_hp
+
+func _mk_npc(key: String, x: float, sc: float, id: String, nm: String, y := -1.0) -> void:
+	var s := AnimatedSprite2D.new()
+	var sf := SpriteFrames.new()
+	sf.remove_animation("default")
+	Db.add_anim(sf, "i", key, true)
+	s.sprite_frames = sf
+	s.scale = Vector2(sc, sc)
+	var ch := float(Db.sheet_cell(key).y)
+	s.offset = Vector2(0, -ch * 0.5)
+	var gy: float = world.surface_y(x) if y < 0.0 else y
+	s.position = Vector2(x, gy)
+	s.z_index = -1
+	world.add_child(s)
+	s.play("i")
+	var l := Label.new()
+	l.text = nm
+	l.position = Vector2(-70, -ch * sc - 8)
+	l.size = Vector2(140, 16)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_color_override("font_color", Color("#ffd54f"))
+	s.add_child(l)
+	npcs.append({"id": id, "x": x, "sprite": s})
+
+func _spawn_npcs() -> void:
+	npcs = []
+	if cur_sub != "":
+		return
+	if cur_zone == 0:
+		_mk_npc("ghost", 340.0, 1.6, "ghurab", "GHURAB")
+	for n in Db.D["NPCS"]:
+		if int(n["zone"]) == cur_zone:
+			_mk_npc(String(n["anim"]), float(n["x"]), float(n.get("sc", 1.0)), String(n["id"]), String(n["name"]), float(n["y"]) if n.has("y") else -1.0)
+
+func _talk(id: String) -> void:
+	hero.set_physics_process(false)
+	var done := func(): hero.set_physics_process(true)
+	if id == "ghurab":
+		if not G.flags.has("ghMet"):
+			ui.say("GHURAB", Db.D["GH"], func():
+				G.flags["ghMet"] = true
+				done.call())
+		else:
+			hero.set_physics_process(false)
+			ui.open_panel("shop")
+		return
+	for n in Db.D["NPCS"]:
+		if n["id"] != id:
+			continue
+		var qk := "q_" + id
+		var need := int(n.get("need", 0))
+		if not G.flags.has(qk):
+			ui.say(String(n["name"]), n["hi"], func():
+				G.flags[qk] = G.kills
+				done.call())
+		elif G.flags.get(qk + "_done", false):
+			ui.say(String(n["name"]), [String(n["after"])], done)
+		elif need > 0 and G.kills - int(G.flags[qk]) < need:
+			ui.say(String(n["name"]), [String(n["rem"])], done)
+		else:
+			ui.say(String(n["name"]), n["ok"], func():
+				G.flags[qk + "_done"] = true
+				G.gold += int(n.get("rew", 0))
+				G.hearts += int(n.get("hearts", 0))
+				say("+%d GOLD" % int(n.get("rew", 0)))
+				G.save()
+				done.call())
+		return
 
 func _spawn(kind: String, x: float, buried := false) -> void:
 	if not Db.D["ETYPES"].has(kind):
@@ -179,9 +261,33 @@ func _process(delta: float) -> void:
 func _near(x: float, r := 70.0) -> bool:
 	return absf(hero.global_position.x - x) < r
 
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo:
+		if ev.keycode == KEY_I or ev.keycode == KEY_ESCAPE:
+			if ui.panel.visible:
+				ui.close_panel()
+			else:
+				hero.set_physics_process(false)
+				ui.open_panel("gear")
+		elif ev.keycode == KEY_Q and G.potions > 0 and hero.hp < hero.max_hp:
+			G.potions -= 1
+			hero.hp = mini(hero.max_hp, hero.hp + 45)
+			say("POTION +45 HP", 1.5)
+		elif ui.box.visible and (ev.keycode == KEY_E or ev.keycode == KEY_J or ev.keycode == KEY_ENTER or ev.keycode == KEY_SPACE):
+			ui.advance()
+			get_viewport().set_input_as_handled()
+
 func _interact() -> void:
 	near_hint = ""
+	if ui.is_open():
+		return
 	var press := Input.is_key_pressed(KEY_E) or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or TouchState.take("interact")
+	for n in npcs:
+		if _near(n["x"], 80.0):
+			near_hint = "[E] TALK"
+			if press:
+				_talk(String(n["id"]))
+				return
 	for d in world.doors:
 		if _near(d["x"]):
 			near_hint = "[E] ENTER"
