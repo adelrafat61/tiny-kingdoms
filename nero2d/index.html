@@ -2730,7 +2730,7 @@ function start(){if(started)return;started=true;
  // late sweep: sheet overrides defined after the loader loop still need an Image, or those
  // enemies/bosses draw nothing at all. draw() already guards on .complete.
  for(const k in SHEETS){if(IMG[k])continue;const sh=SHEETS[k];if(!sh||!sh.src)continue;const im=new Image();
-  im.onload=()=>{const rn=Math.floor(im.naturalWidth/sh.cw);if(rn>=1&&rn<sh.n)sh.n=rn;};im.src=sh.src;IMG[k]=im;}
+  im.onload=()=>{const rn=Math.floor(im.naturalWidth/sh.cw);if(rn>=1&&rn<sh.n)sh.n=rn;};if(window.IMGDATA&&IMGDATA[sh.src])sh.src=IMGDATA[sh.src];im.src=sh.src;IMG[k]=im;}
  document.getElementById('load').style.display='none';
  if(mode==='select'){requestAnimationFrame(selectLoop);return;}
  hero.maxhp=Math.round((100+levelHp()+itemHp())*ch().hp);hero.hp=hero.maxhp;
