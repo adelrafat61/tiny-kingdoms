@@ -1114,7 +1114,7 @@ function drawParts(){for(const p of parts){ui.globalAlpha=Math.min(1,p.l/20);ui.
  ui.fillRect(Math.round(p.x-cam-p.r),Math.round(p.y-p.r),p.r*2,p.r*2);}ui.globalAlpha=1;}
 function savePlaced(){const pk2=inSub||('z'+zone);S.placed[pk2]=placedCur.map(b=>({x:b.x,y:b.y}));save();}
 // ---------- input ----------
-const keys={};let touchL=false,touchR=false,touchA=false,touchB=false,touchU=false,touchD=false,touchSH=false,touchDG=false,touchPT=false,touchS1=false,touchS2=false,touchS3=false,touchS1b=false,touchS2b=false,touchAx=false,buPrev=false,biPrev=false,boPrev=false;let anyTap=false;
+const keys={};let touchL=false,touchR=false,touchA=false,touchB=false,touchU=false,touchD=false,touchSH=false,touchDG=false,touchPT=false,touchS1=false,touchS2=false,touchS3=false,touchS1b=false,touchS2b=false,touchAx=false,buPrev=false,biPrev=false,boPrev=false;let anyTap=false;let touchRun=false;const padTouches={};
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='n'&&!e.repeat)setMute(!MUTED);keys[e.key.toLowerCase()]=true;if(['arrowleft','arrowright','arrowup',' '].includes(e.key.toLowerCase()))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 function btnHit(x,y){const bs=btns();for(const b of bs)if(Math.hypot(x-b.x,y-b.y)<b.r)return b.id;return null;}
@@ -1128,15 +1128,28 @@ function setFlag(b,down){
  if(b==='BU')touchS1b=down;if(b==='BI')touchS2b=down;if(b==='BO')touchAx=down;if(b==='S1')touchS1=down;if(b==='S2')touchS2=down;if(b==='S3')touchS3=down;
  if(b==='L')touchL=down;if(b==='R')touchR=down;if(b==='A')touchA=down;if(b==='B')touchB=down;
  if(b==='U')touchU=down;if(b==='D')touchD=down;if(b==='SH')touchSH=down;if(b==='DG')touchDG=down;if(b==='PT')touchPT=down;if(b==='MU'&&down)setMute(!MUTED);}
+function padMag(t){const r=cv.getBoundingClientRect();const x=(t.clientX-r.left)*W/r.width,y=(t.clientY-r.top)*H/r.height;
+ let best=null,bd=1e9;for(const b of btns()){if(b.id!=='L'&&b.id!=='R')continue;const d=Math.hypot(x-b.x,y-b.y);if(d<bd){bd=d;best=b;}}
+ if(!best||bd>best.r*1.55)return null;return {id:best.id,f:Math.min(1,bd/best.r)};}
+function padRefresh(){let rn=false;for(const k in padTouches)if(padTouches[k].f>0.72)rn=true;touchRun=rn;}
 function btnAt(t){const r=cv.getBoundingClientRect();const x=(t.clientX-r.left)*W/r.width,y=(t.clientY-r.top)*H/r.height;return btnHit(x,y);}
 cv.addEventListener('pointerdown',()=>{anyTap=true;});
 cv.addEventListener('touchstart',e=>{e.preventDefault();
- for(const t of e.changedTouches){const b=btnAt(t);if(b){touchMap[t.identifier]=b;setFlag(b,true);}}},{passive:false});
+ for(const t of e.changedTouches){const pm=padMag(t);
+  if(pm){touchMap[t.identifier]='PAD';padTouches[t.identifier]=pm;setFlag(pm.id,true);padRefresh();continue;}
+  const b=btnAt(t);if(b){touchMap[t.identifier]=b;setFlag(b,true);}}},{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault();
- for(const t of e.changedTouches){const old=touchMap[t.identifier];const b=btnAt(t);
+ for(const t of e.changedTouches){
+  if(touchMap[t.identifier]==='PAD'){const pm=padMag(t);
+   setFlag('L',false);setFlag('R',false);
+   if(pm){padTouches[t.identifier]=pm;setFlag(pm.id,true);}else{delete padTouches[t.identifier];delete touchMap[t.identifier];}
+   padRefresh();continue;}
+  const old=touchMap[t.identifier];const b=btnAt(t);
   if(old!==b){if(old)setFlag(old,false);if(b){touchMap[t.identifier]=b;setFlag(b,true);}else delete touchMap[t.identifier];}}},{passive:false});
 function endTouch(e){e.preventDefault();
- for(const t of e.changedTouches){const old=touchMap[t.identifier];if(old){setFlag(old,false);delete touchMap[t.identifier];}}}
+ for(const t of e.changedTouches){const old=touchMap[t.identifier];
+  if(old==='PAD'){delete padTouches[t.identifier];delete touchMap[t.identifier];setFlag('L',false);setFlag('R',false);padRefresh();continue;}
+  if(old){setFlag(old,false);delete touchMap[t.identifier];}}}
 cv.addEventListener('touchend',endTouch,{passive:false});
 cv.addEventListener('touchcancel',endTouch,{passive:false});
 function ptr(e,down){const r=cv.getBoundingClientRect();
@@ -1434,8 +1447,8 @@ function update(){
   if(mapOpen){tick++;return;}
   const J=keys['w']||touchB||touchU,A=keys['z']||keys['j']||keys[' ']||touchA;
   const UP=keys['arrowup']||touchU,DOWN=keys['arrowdown']||keys['s']||touchD;
-  const SH=keys['k']||touchSH,DG=keys['l']||keys['shift']||touchDG,PT=keys['p']||touchPT;
-  const RUNH=(keys['shift']||touchDG)&&(L||R)&&hero.rollT<=0&&hero.onGround;
+  const SH=keys['k']||touchSH,DG=keys['l']||touchDG,PT=keys['p']||touchPT;
+  const RUNH=(keys['shift']||touchRun)&&(L||R)&&hero.rollT<=0&&hero.onGround;
   const spd=(3.6+itemSpd())*ch().spd*(RUNH?1.8:1); // SotN walk 1.5px/f x2.4 scale
   // MP pool + hearts + fang bolt (U) + power slash (I)
   if(hero.mp==null){hero.maxmp=levelMp();hero.mp=hero.maxmp;}
@@ -2617,6 +2630,9 @@ function render(){
   ui.globalAlpha=.95;ui.strokeStyle=GOLD;ui.lineWidth=2.5;ui.stroke();
   ui.globalAlpha=.35;ui.strokeStyle='#000';ui.lineWidth=3;ui.beginPath();ui.arc(b.x,b.y,b.r-6,0,7);ui.stroke();
   ui.globalAlpha=.95;drawIcon(b.id,b.x,b.y,b.r);
+  if(b.id==='L'||b.id==='R'){const on=touchRun&&((b.id==='L'&&touchL)||(b.id==='R'&&touchR));
+   ui.globalAlpha=on?.95:.3;ui.strokeStyle=on?'#ffd54f':'#8a7fa8';ui.lineWidth=2;
+   ui.beginPath();ui.arc(b.x,b.y,b.r*.86,0,7);ui.stroke();}
   ui.globalAlpha=1;
  }
  if(introI>=0)drawIntro();
