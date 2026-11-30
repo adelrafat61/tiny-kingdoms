@@ -1334,6 +1334,7 @@ function heroHit(dmg){
   }}
  else shake(6);
  hero.hp-=dmg;hero.hurtT=70;hero.sq=7;sfx('hurt');
+ if(!hero.block&&!hero.dead){let ne=null,nd=1e9;for(const e of enemies){if(e.dying||e.buried)continue;const d=Math.abs(e.x-hero.x);if(d<nd){nd=d;ne=e;}}const kd=ne&&nd<400?(hero.x>=ne.x?1:-1):-hero.face;const cr=hero.crouch;hero.vx=kd*(cr?6:4);hero.vy=cr?0:-9.6;if(!cr)hero.onGround=false;hero.hsT=60;hero.atkT=0;hero.slideT=0;} // SotN AlucardHandleDamage: vx 5/3 (x2.4=4), vy -4 (x2.4=-9.6); crouched: vx 2.5 (6), vy 0
  fx.push({t:'num',x:hero.x,y:hero.y-100,v:dmg,l:44,c:'#ff5252'});
  if(hero.hp<=0){hero.dead=1;const deathX=hero.x;setAnim(hero,'Death');msg='YOU DIED - the mist takes you back';msgT=200;sfx('die');
   setTimeout(()=>{hero.hp=hero.maxhp=Math.round((100+levelHp()+itemHp())*ch().hp);hero.x=120;{const dx=hero.x;const wy=(STAGE.ways||[]).filter(w=>S.ways&&S.ways[w.id]&&w.x<=deathX+200).sort((p,q)=>q.x-p.x)[0];if(wy&&!inSub)hero.x=wy.x+70;}hero.dead=0;S.gold=Math.floor(S.gold*.8);spawn();hero.y=groundY(hero.x)===Infinity?FLOOR:groundY(hero.x);cam=Math.max(0,hero.x-W*0.42);if(hero.x>200)msg='THE WAYSTONE PULLS YOU BACK';save();},2600);}
@@ -1496,6 +1497,7 @@ function update(){
   if(hero.slideT>0){hero.slideT--;hero.vx*=hero.onGround?.965:.99;if(Math.abs(hero.vx)<2||!hero.onGround)hero.slideT=0;
    if(tick%2===0)parts.push({x:hero.x-hero.face*10,y:hero.y-3,vx:-hero.face*(0.5+Math.random()*1.2),vy:-0.4-Math.random()*.6,l:16,max:16,col:'#9a8f80',r:2.4,grav:.02});}
   if(hero.rollT>0){hero.rollT--;hero.vx=(hero.rdir||hero.face)*(hero.rdir&&hero.rdir!==hero.face?6.5:7.5);if(tick%2===0){const air=!hero.onGround;burst(hero.x-hero.face*14,hero.y-44,2,air?'#ffb060':'#a0c8ff',.6,.1,0,3.2);}}
+  else if(hero.hsT>0){hero.hsT--;if(hero.onGround&&hero.vy>=0&&hero.hsT<56){hero.hsT=0;hero.vx=0;}hero.coy=0;}
   else if(hero.block||hero.drinkT>0){hero.vx=0;}
   else if(hero.slideT>0&&hero.atkT<=0&&hero.spT<=0){
    hero.coy=hero.onGround?7:Math.max(0,(hero.coy||0)-1);
