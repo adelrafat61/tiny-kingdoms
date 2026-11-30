@@ -1198,7 +1198,7 @@ function drawMini(){if(panel||mapOpen||mode!=='game')return;
  for(let i=1;i<MAIN;i++)edge(i-1,i);
  for(let i=MAIN;i<ZONES.length;i++)edge(ZONES[i].parent,i);
  for(const n of N){const cur=n.zi===zone,seen=S.seen[n.zi]||n.zi<=zone;
-  if(!seen&&!cur)continue;
+  if(!seen&&!cur){const nb=n.zi<MAIN?[n.zi-1,n.zi+1]:[ZONES[n.zi].parent];if(nb.some(j=>j>=0&&j<ZONES.length&&sz(j))||(n.zi>=MAIN?false:false)||ZONES.some((z,j)=>j>=MAIN&&z.parent===n.zi&&sz(j))){ui.fillStyle='rgba(170,150,220,.55)';ui.font='9px monospace';ui.textAlign='center';ui.fillText('?',px(n.cx),py(n.cy)+3);}continue;}
   ui.fillStyle=cur?'#ffd54f':seen?'#6cc98a':'#241d38';
   ui.fillRect(px(n.cx)-4,py(n.cy)-3.5,8,7);}
  const cn=N[zone],pu=.5+.5*Math.sin(tick*.1);
