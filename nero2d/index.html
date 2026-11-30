@@ -1386,7 +1386,7 @@ function stepAnim(o){const s=SHEETS[o.anim];if(!s)return;
  if(o.hero)o._lx=o.x;
  let rate=o.arate||1;
  if(o.hero&&(o.anim===A('Attack')||o.anim===A('Attack2'))){
-  rate=o.frame<1?.5:(o.frame>=s.n-2?.7:1.5);} // anticipation - strike - recovery
+  rate=o.frame<=1?.45:(o.frame>=s.n-2?.6:2.2);} // anticipation - strike - recovery
  o.ft+=rate;
  if(o.ft>=60/s.fps){o.ft=0;o.frame++;if(o.frame>=s.n){if((o.hero&&(o.anim===A('Death')||o.anim===A('Attack')||o.anim===A('Attack2')))||o.dying||(o.state==='strike'&&o.anim!==o.runA))o.frame=s.n-1;else o.frame=0;}}}
 function draw(o,scale,flip,dx){
