@@ -102,3 +102,6 @@ Upright walk uses our own Nero Idle frames (dh_Idle) with the engine procedural 
 
 ## Hero run frames (13:32)
 Hero uses original dh_Run sheet; frame index = distance travelled / 17px (8-frame cycle), no procedural leg split for the hero. No new assets.
+
+## Hero rim light (13:50)
+Soft cool shadowBlur glow on the hero so he stays readable on dark backgrounds. No assets.
