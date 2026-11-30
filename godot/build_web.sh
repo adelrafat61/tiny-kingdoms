@@ -29,23 +29,23 @@ python3 - <<'PY'
 s = open('index.html', encoding='utf-8').read()
 patch = """<script>
 (function(){
-  window.__swReady = new Promise(function(resolve){
-    if (!('serviceWorker' in navigator) || !('DecompressionStream' in window)) { resolve(); return; }
-    navigator.serviceWorker.register('sw.js', {scope: './'}).then(function(){
-      if (navigator.serviceWorker.controller) { resolve(); return; }
-      navigator.serviceWorker.addEventListener('controllerchange', function(){ resolve(); });
-      navigator.serviceWorker.ready.then(function(){ setTimeout(function(){ resolve(); }, 1800); });
-    }).catch(function(){ resolve(); });
-  });
-  if (window.Engine && Engine.prototype.startGame) {
-    var _s = Engine.prototype.startGame;
-    Engine.prototype.startGame = function(o){ var self = this; return window.__swReady.then(function(){ return _s.call(self, o); }); };
-  }
+  var SIZE = __SIZE__;
+  var of = window.fetch;
+  window.fetch = function(u, o){
+    var url = (typeof u === 'string') ? u : (u && u.url) || '';
+    if (/index\\.wasm(\\?|$)/.test(url)) {
+      return of(url.replace(/index\\.wasm/, 'index.wasm.gz')).then(function(r){
+        var st = r.body.pipeThrough(new DecompressionStream('gzip'));
+        return new Response(st, {status:200, headers:{'Content-Type':'application/wasm','Content-Length':String(SIZE)}});
+      });
+    }
+    return of.apply(this, arguments);
+  };
 })();
 </script>
 """
-i = s.rfind('<script>')
-assert i > 0, 'no script tag'
+i = s.find('<script src="index.js">')
+assert i > 0
 s = s[:i] + patch + s[i:]
 open('index.html', 'w', encoding='utf-8').write(s)
 print('index.html patched')
@@ -59,4 +59,6 @@ if 'window.__log' not in s:
     open('index.html','w',encoding='utf-8').write(s)
     print('log hook added')
 PY2
+sed -i "s/__SIZE__/$SIZE/" index.html
+rm -f sw.js
 ls -l
