@@ -1220,7 +1220,7 @@ function panelTap(x,y){
      msg='BOUGHT: '+it.name.toUpperCase();msgT=90;sfx('buy');save();}
     else{msg='NOT ENOUGH GOLD';msgT=60;}}});
  }else{
-  S.inv.slice(0,6).forEach((id,i)=>{const col=i%2,row=(i-col)/2,ix=44+col*((W-88)/2),iw=(W-88)/2-10,y0=252+row*26;
+  S.inv.slice(0,6).forEach((id,i)=>{const col=i%2,row=(i-col)/2,ix=44+col*((W-88)/2),iw=(W-88)/2-10,y0=220+row*26;
    if(x>=ix&&x<ix+iw&&y>=y0&&y<y0+23){const it=ITEMS[id];
     if(it.type==='weapon'||it.type==='armor'||it.type==='relic'){S.equip[it.type]=id;msg='EQUIPPED: '+it.name.toUpperCase();msgT=90;
      hero.maxhp=Math.round((100+levelHp()+itemHp())*ch().hp);hero.hp=Math.min(hero.hp,hero.maxhp);save();}}});
@@ -1229,7 +1229,6 @@ function panelTap(x,y){
 cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect();
  const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
  if(mapOpen){mapTap(x,y);return;}
- if(y<30&&x>W-242&&x<=W-178&&!panel){S.fps=S.fps===90?60:90;save();return;}
  if(y<30&&x>W-242&&x<=W-178&&!panel){S.fps=S.fps===90?60:90;save();return;}
  if(y<30&&x>W-178&&x<=W-122&&!panel){mapOpen=true;return;}
  if(y<30&&x>W-120&&x<W-64&&!panel){panel='gear';return;}
@@ -2616,7 +2615,7 @@ function render(){
    // full inventory, two columns
    ui.font='bold 11px "Grenze Gotisch",monospace';ui.fillStyle=GOLDL;ui.fillText('CARRIED ('+S.inv.length+') - tap to equip',W/2,200);
    S.inv.slice(0,6).forEach((id,i)=>{const it=ITEMS[id];if(!it)return;
-    const col=i%2,row=(i-col)/2,ix=44+col*((W-88)/2),iw=(W-88)/2-10,y0=252+row*26;
+    const col=i%2,row=(i-col)/2,ix=44+col*((W-88)/2),iw=(W-88)/2-10,y0=220+row*26;
     const on=S.equip[it.type]===id;
     ui.fillStyle=on?'rgba(28,46,30,.95)':'rgba(34,27,54,.95)';ui.fillRect(ix,y0,iw,23);
     ui.strokeStyle=on?'#8fd48a':'#2c2440';ui.lineWidth=1;ui.strokeRect(ix,y0,iw,23);
@@ -2624,7 +2623,7 @@ function render(){
     ui.textAlign='left';ui.font='bold 11px "Grenze Gotisch",monospace';ui.fillStyle=on?'#8fd48a':BONE;
     ui.fillText((on?'[E] ':'')+it.name,ix+27,y0+11);
     ui.font='9px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText(it.type+' · '+it.desc.slice(0,34),ix+27,y0+21);});
-   if(!S.inv.length){ui.textAlign='center';ui.fillStyle=DIM;ui.font='12px "Grenze Gotisch",monospace';ui.fillText('No gear yet - buy from Ghurab or open chests',W/2,240);}
+   if(!S.inv.length){ui.textAlign='center';ui.fillStyle=DIM;ui.font='12px "Grenze Gotisch",monospace';ui.fillText('No gear yet - buy from Ghurab or open chests',W/2,222);}
   }
   ui.textAlign='center';ui.font='12px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText('tap below to close',W/2,306);
   ui.restore();
