@@ -2140,6 +2140,9 @@ function render(){
   ui.fillStyle='rgba(140,220,120,'+(0.28*bandA).toFixed(3)+')';
   for(let i=0;i<Math.round(16*bandA);i++){const sx=((i*173-tick*0.3)%W+W)%W;ui.fillRect(sx,40+((i*97+tick*0.8)%400),2,3);}
   ui.fillStyle='rgba(30,60,30,.18)';ui.fillRect(-8,-8,W+16,H+16);}
+ // backdrop scrim: the parallax plates are busy and bright, so push them back behind the
+ // playfield. Everything from the terrain down draws after this and keeps full contrast.
+ ui.fillStyle='rgba(6,5,14,.26)';ui.fillRect(-8,-260,W+16,H+520);
  // terrain: per-column ground with edge highlight, speckles, props and pit voids
  for(let cx2=Math.floor(cam/16)*16;cx2<cam+W+16;cx2+=16){
   const gy2=groundY(cx2+8),sx2=Math.round(cx2-cam);
