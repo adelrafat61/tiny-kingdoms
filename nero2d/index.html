@@ -2296,7 +2296,7 @@ function render(){
    const tg0=groundY(tx)===Infinity?FLOOR:groundY(tx);
    ui.fillStyle='#463c52';ui.fillRect(gx-2,tg0-190,4,190);ui.fillStyle='#4a3a2a';ui.fillRect(gx-6,tg0-196,12,8);ui.fillStyle='#38304a';ui.fillRect(gx-9,tg0-4,18,4);
    ui.save();ui.globalCompositeOperation='lighter';ui.fillStyle='rgba(255,'+(120+fl*60|0)+',40,'+(0.55+fl*.3).toFixed(3)+')';ui.beginPath();ui.moveTo(gx-5,tg0-196);ui.quadraticCurveTo(gx-7,tg0-212-fl*5,gx,tg0-224-fl2*6);ui.quadraticCurveTo(gx+7,tg0-212-fl*5,gx+5,tg0-196);ui.fill();
-   ui.fillStyle='rgba(255,150,60,'+(0.07+0.05*fl).toFixed(3)+')';ui.beginPath();ui.arc(gx,tg0-206,95+fl*8,0,6.3);ui.fill();ui.restore();}
+   const _tr=95+fl*8,_ta=0.10+0.06*fl,_tgr=ui.createRadialGradient(gx,tg0-206,6,gx,tg0-206,_tr);_tgr.addColorStop(0,'rgba(255,178,96,'+_ta.toFixed(3)+')');_tgr.addColorStop(.55,'rgba(255,142,56,'+(_ta*0.42).toFixed(3)+')');_tgr.addColorStop(1,'rgba(255,120,30,0)');ui.fillStyle=_tgr;ui.beginPath();ui.arc(gx,tg0-206,_tr,0,6.3);ui.fill();ui.restore();}
   for(let tx=Math.floor((cam-300)/900)*900;tx<cam+W+300;tx+=900){const h2=h1(tx*3+zone);if(h2<.4)continue;const gx=tx+Math.floor(h2*200)-cam*.9;
    ui.save();ui.globalCompositeOperation='lighter';const _sa=(0.045+0.025*Math.sin(tick*.02+tx)).toFixed(3);const _sg=ui.createLinearGradient(0,0,0,FLOOR);_sg.addColorStop(0,'rgba(200,190,255,0)');_sg.addColorStop(.3,'rgba(200,190,255,'+_sa+')');_sg.addColorStop(.85,'rgba(200,190,255,'+_sa+')');_sg.addColorStop(1,'rgba(200,190,255,0)');ui.fillStyle=_sg;ui.beginPath();ui.moveTo(gx,0);ui.lineTo(gx+60,0);ui.lineTo(gx+170,FLOOR);ui.lineTo(gx+70,FLOOR);ui.fill();ui.restore();}}
  // lore stones + echo shrines
