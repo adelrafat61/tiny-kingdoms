@@ -1289,7 +1289,7 @@ function killCheck(e){
 const FXHIT=new Image();FXHIT.src='assets/fx_hit.png';
 function hitEnemy(e,dmg,dir){
  if(e.buried||e.riseT>0)return;
- fx.push({t:'hitspark',x:e.x+(Math.random()*14-7)-dir*8,y:e.y-e.h*.55+(Math.random()*16-8),l:16,max:16,flip:dir<0,rot:(Math.random()-.5)*.8,sz:e.kind&&ETYPES[e.kind]&&ETYPES[e.kind].boss?170:110});
+ fx.push({t:'hitspark',x:e.x+(Math.random()*14-7)-dir*8,y:e.y-e.h*.55+(Math.random()*16-8),l:16,max:16,flip:dir<0,rot:(Math.random()-.5)*.8,sz:e.kind&&ETYPES[e.kind]&&ETYPES[e.kind].boss?240:160});
  const pk=itemPerk();let crit=false;
  if(Math.random()<(pk.crit||0)+.08){dmg*=(pk.crit?2:1.75);crit=true;}
  if(e.face===hero.face&&e.hp>0&&!ETYPES[e.kind].boss)dmg*=1.25; // back-attack bonus
