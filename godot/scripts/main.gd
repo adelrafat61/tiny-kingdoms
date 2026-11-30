@@ -302,6 +302,12 @@ func _process(delta: float) -> void:
 		bossbar.value = boss_ref.hp
 	else:
 		bossbar.visible = false
+	if TouchState.take("potion"):
+		_potion()
+	if TouchState.take("gear"):
+		_toggle_panel("gear")
+	if TouchState.take("map"):
+		_toggle_panel("map")
 	_survival(delta)
 	_subweapons(delta)
 	_interact()
@@ -332,6 +338,21 @@ func _need_names(need: String) -> String:
 func _boss_alive() -> bool:
 	return boss_ref != null and is_instance_valid(boss_ref) and not boss_ref.dead
 
+func _potion() -> void:
+	if G.potions > 0 and hero.hp < hero.max_hp:
+		G.potions -= 1
+		hero.hp = mini(hero.max_hp, hero.hp + 45)
+		G.thirst = minf(100.0, G.thirst + 15.0)
+		G.hunger = minf(100.0, G.hunger + 5.0)
+		say("POTION +45 HP", 1.5)
+
+func _toggle_panel(mode: String) -> void:
+	if ui.panel.visible:
+		ui.close_panel()
+	else:
+		hero.set_physics_process(false)
+		ui.open_panel(mode)
+
 func _hproj(kind: String, pos: Vector2, vel: Vector2, dmg: int, life: float) -> void:
 	var p := Node2D.new()
 	p.set_script(preload("res://scripts/hproj.gd"))
@@ -348,18 +369,18 @@ func _subweapons(delta: float) -> void:
 		return
 	var f: int = hero.facing
 	var hp: Vector2 = hero.global_position
-	if Input.is_key_pressed(KEY_U) and not _u and G.mp >= 25.0:
+	if (TouchState.take("bolt") or (Input.is_key_pressed(KEY_U) and not _u)) and G.mp >= 25.0:
 		G.mp -= 25.0
 		_hproj("bolt", hp + Vector2(f * 40.0, -64.0), Vector2(f * 660.0, 0), int(G.atk() * 1.2), 1.2)
 	if Input.is_key_pressed(KEY_I) and not _i and G.hearts >= 3 and false:
 		pass
-	if Input.is_key_pressed(KEY_O) and not _o and G.hearts >= 2:
+	if (TouchState.take("axe") or (Input.is_key_pressed(KEY_O) and not _o)) and G.hearts >= 2:
 		G.hearts -= 2
 		_hproj("axe", hp + Vector2(f * 30.0, -90.0), Vector2(f * 330.0, -540.0), int(G.atk() * 1.5), 1.25)
 	_u = Input.is_key_pressed(KEY_U)
 	_o = Input.is_key_pressed(KEY_O)
 	_i2 = Input.is_key_pressed(KEY_P)
-	if Input.is_key_pressed(KEY_P) and not _i2_prev and G.hearts >= 3:
+	if (TouchState.take("cross") or (Input.is_key_pressed(KEY_P) and not _i2_prev)) and G.hearts >= 3:
 		G.hearts -= 3
 		for e in get_tree().get_nodes_in_group("enemy"):
 			if not e.dead and absf(e.global_position.x - (hp.x + f * 60.0)) < 120.0 and e.global_position.y > hp.y - 150.0 and e.global_position.y - e.bh < hp.y:
@@ -679,6 +700,11 @@ func _tbtn(parent: Control, label: String, pos: Vector2, act: String, radius: fl
 		b.button_down.connect(func(): TouchState.press("dash"))
 	elif act == "interact":
 		b.button_down.connect(func(): TouchState.press("interact"))
+	elif act in ["bolt", "axe", "cross", "potion", "gear", "map", "block"]:
+		b.button_down.connect(func(): TouchState.press(act))
+		if act == "block":
+			b.button_up.connect(func(): TouchState.blocking = false)
+			b.button_down.connect(func(): TouchState.blocking = true)
 	else:
 		match act:
 			"left":
@@ -706,6 +732,13 @@ func _build_touch() -> void:
 	_tbtn(root, "^", Vector2(846, 300), "jump", 72)
 	_tbtn(root, "D", Vector2(742, 416), "dash", 66)
 	_tbtn(root, "E", Vector2(742, 330), "interact", 58)
+	_tbtn(root, "U", Vector2(668, 420), "bolt", 52)
+	_tbtn(root, "O", Vector2(668, 362), "axe", 52)
+	_tbtn(root, "P", Vector2(668, 304), "cross", 52)
+	_tbtn(root, "K", Vector2(610, 420), "block", 52)
+	_tbtn(root, "Q", Vector2(880, 12), "potion", 44)
+	_tbtn(root, "I", Vector2(830, 12), "gear", 44)
+	_tbtn(root, "M", Vector2(780, 12), "map", 44)
 
 func _on_hero_died() -> void:
 	hitstop(160)

@@ -251,7 +251,7 @@ func _check_hits() -> void:
 func take_hit(dmg: int, from_dir: int) -> void:
 	if dead or invuln > 0.0:
 		return
-	if Input.is_key_pressed(KEY_K) and is_on_floor() and from_dir == -facing:
+	if (Input.is_key_pressed(KEY_K) or TouchState.blocking) and is_on_floor() and from_dir == -facing:
 		hp -= maxi(1, int(ceil(dmg * 0.25)))
 		invuln = 0.3
 		velocity.x = from_dir * 120.0

@@ -28,7 +28,7 @@ Updated 21:38.
 | Intro text (6 lines, first run) | V | screenshot 20:55, zone 1 |
 | Hero crit/back-attack/perks/stamina/block | N | |
 | Survival: hunger/thirst drain, HP loss, warnings, HUD bars, potion restores | C (not seen live) | blood meter N |
-| Sub-weapons: bolt (U, 25 MP), axe (O, 2 hearts), cross slash (P here, JS uses I; Godot I = gear) + MP regen | C (not seen live) | no touch buttons yet |
+| Sub-weapons: bolt (U, 25 MP), axe (O, 2 hearts), cross slash (P here, JS uses I; Godot I = gear) + MP regen; touch buttons U/O/P/K/Q/I/M | C (not seen live) | |
 | Hero back-dash (dash with no direction) | V in clip earlier (roll/dash) | |
 | Block (K, 25% damage when facing attacker; no stamina cost, no block anim) | C | |
 | Hero SP1-3 sheet specials, crouch, slide, stamina bar | N | |
