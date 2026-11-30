@@ -72,7 +72,7 @@ func _ready() -> void:
 	cs.position = Vector2(0, -38)
 	add_child(cs)
 	collision_layer = 1
-	collision_mask = 1
+	collision_mask = 8
 
 func _in_dir() -> float:
 	var d := 0.0

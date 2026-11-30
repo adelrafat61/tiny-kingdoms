@@ -1,0 +1,351 @@
+extends Node2D
+# Builds one zone (or sub-zone) from the JS ZONES data: terrain, platforms, backdrop, props.
+const FLOOR := 470.0
+
+var Z: Dictionary = {}
+var zone_idx := 0
+var width := 3000.0
+var segs: Array = []
+var pits: Array = []
+var plats: Array = []
+var cols: PackedFloat32Array = PackedFloat32Array()
+var chests: Array = []
+var urns: Array = []
+var ores: Array = []
+var links: Array = []
+var doors: Array = []
+var ways: Array = []
+var altars: Array = []
+var shrines: Array = []
+var lores: Array = []
+var ladders: Array = []
+var terrain_draw: Node2D
+var props: Node2D
+var sky_layer: CanvasLayer
+
+func _col(s: String, fallback := Color(0, 0, 0, 0)) -> Color:
+	if s.begins_with("#"):
+		return Color(s)
+	if s.begins_with("rgba") or s.begins_with("rgb"):
+		var inner := s.substr(s.find("(") + 1, s.rfind(")") - s.find("(") - 1).split(",")
+		if inner.size() >= 3:
+			var a := float(inner[3]) if inner.size() > 3 else 1.0
+			return Color(float(inner[0]) / 255.0, float(inner[1]) / 255.0, float(inner[2]) / 255.0, a)
+	return fallback
+
+func ground_raw(x: float) -> float:
+	for p in pits:
+		if x >= p["x0"] and x <= p["x1"]:
+			return INF
+	for s in segs:
+		if s.get("dflt", false):
+			continue
+		if x >= s["x0"] and x <= s["x1"]:
+			return float(s["y"])
+	return FLOOR
+
+func ground_y(x: float) -> float:
+	var r := ground_raw(x)
+	if r == INF:
+		return INF
+	var sm := 0.0
+	for k in range(-8, 9):
+		var v := ground_raw(x + k * 8.0)
+		if v == INF or absf(v - r) > 125.0:
+			v = r
+		sm += v
+	return sm / 17.0
+
+func surface_y(x: float) -> float:
+	# ground or stair surface, whichever is higher (used to place NPCs/props)
+	var g := ground_y(x)
+	if g == INF:
+		return FLOOR
+	for p in plats:
+		if p.has("sl") and x >= p["x"] - p["w"] / 2.0 and x <= p["x"] + p["w"] / 2.0:
+			var t = (x - (p["x"] - p["w"] / 2.0)) / p["w"]
+			var yy: float = p["y"] + 38.0 * ((1.0 - t) if p["sl"] > 0 else t)
+			g = minf(g, yy)
+	return g
+
+func build(zi: int, data: Dictionary, sub: bool = false) -> void:
+	zone_idx = zi
+	Z = data
+	width = float(Z.get("w", 3000))
+	var T = Z.get("terra", null)
+	segs = []
+	pits = []
+	if T != null:
+		segs = (T["segs"] as Array).duplicate(true)
+		pits = (T["pits"] as Array).duplicate(true)
+	else:
+		segs = [{"x0": 0, "x1": width, "y": FLOOR, "dflt": true}]
+	plats = Z.get("plats", [])
+	chests = (Z.get("chests", []) as Array).duplicate(true)
+	urns = []
+	for u in Z.get("urns", []):
+		urns.append({"x": float(u[0]), "loot": String(u[1]), "dead": false})
+	ores = []
+	for o in Z.get("ores", []):
+		ores.append({"x": float(o[0]), "kind": String(o[1]), "hp": 2})
+	links = Z.get("links", [])
+	doors = Z.get("doors", [])
+	ways = Z.get("ways", [])
+	altars = Z.get("altars", [])
+	shrines = Z.get("shrines", [])
+	lores = Z.get("lore", [])
+	ladders = Z.get("ladders", [])
+	# flatten around interaction points like the JS build
+	var pts: Array = []
+	for d in doors: pts.append(float(d["x"]))
+	for l in ladders: pts.append(float(l["x"]))
+	for w in Z.get("walls", []): pts.append(float(w["x"]))
+	for e in Z.get("layout", []):
+		var et := Db.etype(String(e[0]))
+		if et.get("boss", false): pts.append(float(e[1]))
+	for px in pts:
+		segs.append({"x0": px - 90.0, "x1": px + 90.0, "y": FLOOR})
+	segs.sort_custom(func(a, b): return a["x0"] < b["x0"])
+	cols = PackedFloat32Array()
+	var n := int(width / 8.0) + 2
+	cols.resize(n)
+	for i in n:
+		cols[i] = ground_y(i * 8.0 + 4.0)
+	_build_collision()
+	_build_backdrop(sub)
+	terrain_draw = Node2D.new()
+	terrain_draw.z_index = -6
+	terrain_draw.draw.connect(_draw_terrain)
+	add_child(terrain_draw)
+	props = Node2D.new()
+	props.z_index = -3
+	props.draw.connect(_draw_props)
+	add_child(props)
+	terrain_draw.queue_redraw()
+
+func _build_collision() -> void:
+	var body := StaticBody2D.new()
+	body.collision_layer = 8
+	body.collision_mask = 0
+	var sg := PackedVector2Array()
+	var i := 0
+	var n := cols.size()
+	while i < n:
+		if cols[i] == INF:
+			i += 1
+			continue
+		var j := i
+		while j + 1 < n and cols[j + 1] != INF:
+			j += 1
+		# surface polyline i..j
+		for k in range(i, j):
+			sg.append(Vector2(k * 8.0 + 4.0, cols[k]))
+			sg.append(Vector2((k + 1) * 8.0 + 4.0, cols[k + 1]))
+		# vertical edge walls
+		var xl := i * 8.0 + 4.0
+		var xr := j * 8.0 + 4.0
+		if i > 0:
+			sg.append(Vector2(xl, cols[i])); sg.append(Vector2(xl, FLOOR + 420.0))
+		if j < n - 1:
+			sg.append(Vector2(xr, cols[j])); sg.append(Vector2(xr, FLOOR + 420.0))
+		i = j + 1
+	# pit floors
+	for p in pits:
+		sg.append(Vector2(p["x0"], FLOOR + 420.0)); sg.append(Vector2(p["x1"], FLOOR + 420.0))
+	# world edges
+	sg.append(Vector2(0, -400)); sg.append(Vector2(0, FLOOR + 420.0))
+	sg.append(Vector2(width, -400)); sg.append(Vector2(width, FLOOR + 420.0))
+	# stairs and solid steps
+	for p in plats:
+		var x0: float = p["x"] - p["w"] / 2.0
+		var x1: float = p["x"] + p["w"] / 2.0
+		if p.has("sl"):
+			var yl: float = p["y"] + (38.0 if p["sl"] > 0 else 0.0)
+			var yr: float = p["y"] + (0.0 if p["sl"] > 0 else 38.0)
+			sg.append(Vector2(x0, yl)); sg.append(Vector2(x1, yr))
+		elif p.has("st"):
+			sg.append(Vector2(x0, p["y"])); sg.append(Vector2(x1, p["y"]))
+			sg.append(Vector2(x0, p["y"])); sg.append(Vector2(x0, FLOOR))
+			sg.append(Vector2(x1, p["y"])); sg.append(Vector2(x1, FLOOR))
+	var cs := CollisionShape2D.new()
+	var sh := ConcavePolygonShape2D.new()
+	sh.segments = sg
+	cs.shape = sh
+	body.add_child(cs)
+	add_child(body)
+	# one-way shelves
+	for p in plats:
+		if p.has("sl") or p.has("st"):
+			continue
+		var b := StaticBody2D.new()
+		b.collision_layer = 8
+		b.collision_mask = 0
+		b.position = Vector2(p["x"], p["y"] + 4.0)
+		var c2 := CollisionShape2D.new()
+		var r := RectangleShape2D.new()
+		r.size = Vector2(maxf(p["w"] + 16.0, 80.0), 8.0)
+		c2.shape = r
+		c2.one_way_collision = true
+		b.add_child(c2)
+		add_child(b)
+
+func _build_backdrop(sub: bool) -> void:
+	var zb: Dictionary
+	if sub:
+		var zbg: Dictionary = Db.D["ZBG"][int(Z.get("zbg", 1))]
+		zb = {"layers": Z.get("sublayers", zbg["layers"]), "par": Z.get("subpar", zbg["par"]), "sky": Z.get("sky", "#0a0a14"), "tint": Z.get("tint", "rgba(10,10,30,.5)")}
+	else:
+		zb = Db.D["ZBG"][zone_idx]
+	sky_layer = CanvasLayer.new()
+	sky_layer.layer = -10
+	var r := ColorRect.new()
+	r.color = _col(String(zb.get("sky", "#0a0a14")), Color("#0a0a14"))
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sky_layer.add_child(r)
+	add_child(sky_layer)
+	var layers: Array = zb["layers"]
+	var par: Array = zb["par"]
+	for i in layers.size():
+		var key := String(layers[i])
+		var t: Texture2D = Db.tex(key)
+		if t == null:
+			continue
+		var pl := Parallax2D.new()
+		pl.scroll_scale = Vector2(float(par[i]), 0.25)
+		pl.repeat_size = Vector2(1152, 0)
+		pl.repeat_times = 3
+		pl.z_index = -20 + i
+		var sp := Sprite2D.new()
+		sp.texture = t
+		sp.centered = false
+		sp.position = Vector2(0, -100)
+		sp.scale = Vector2(1152.0 / t.get_width(), 648.0 / t.get_height())
+		pl.add_child(sp)
+		add_child(pl)
+	# zone tint + scrim so the playfield keeps contrast
+	var tl := CanvasLayer.new()
+	tl.layer = -5
+	var tr := ColorRect.new()
+	tr.color = _col(String(zb.get("tint", "rgba(0,0,0,0)")))
+	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tl.add_child(tr)
+	var sr := ColorRect.new()
+	sr.color = Color(0.024, 0.02, 0.055, 0.26)
+	sr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tl.add_child(sr)
+	add_child(tl)
+
+func _draw_terrain() -> void:
+	var fl := _col(String(Z.get("floor", "#1c1626")))
+	var fe := _col(String(Z.get("floorEdge", "#2a2238")))
+	var n := cols.size()
+	var i := 0
+	while i < n:
+		if cols[i] == INF:
+			i += 1
+			continue
+		var j := i
+		while j + 1 < n and cols[j + 1] != INF:
+			j += 1
+		var poly := PackedVector2Array()
+		for k in range(i, j + 1):
+			poly.append(Vector2(k * 8.0, cols[k]))
+		var top := poly.duplicate()
+		poly.append(Vector2(j * 8.0 + 8.0, FLOOR + 400.0))
+		poly.append(Vector2(i * 8.0, FLOOR + 400.0))
+		terrain_draw.draw_colored_polygon(poly, fl)
+		if top.size() > 1:
+			terrain_draw.draw_polyline(top, fe, 4.0)
+			var hl := PackedVector2Array()
+			for v in top:
+				hl.append(v + Vector2(0, 3))
+			terrain_draw.draw_polyline(hl, fl.lightened(0.14), 1.0)
+		i = j + 1
+	# pits
+	for p in pits:
+		terrain_draw.draw_rect(Rect2(p["x0"], FLOOR - 4, p["x1"] - p["x0"], 420), Color("#0a0614"))
+		var sty := int(p.get("sty", 0))
+		var gc := Color(1.0, 0.45, 0.1, 0.6) if sty == 1 else Color(0.5, 0.3, 0.8, 0.4)
+		terrain_draw.draw_rect(Rect2(p["x0"], FLOOR + 330, p["x1"] - p["x0"], 90), gc)
+	# stairs / shelves
+	for p in plats:
+		var x0: float = p["x"] - p["w"] / 2.0
+		if p.has("sl"):
+			var yl: float = p["y"] + (38.0 if p["sl"] > 0 else 0.0)
+			var yr: float = p["y"] + (0.0 if p["sl"] > 0 else 38.0)
+			terrain_draw.draw_colored_polygon(PackedVector2Array([Vector2(x0, yl), Vector2(x0 + p["w"], yr), Vector2(x0 + p["w"], FLOOR), Vector2(x0, FLOOR)]), Color("#231b36"))
+			terrain_draw.draw_line(Vector2(x0, yl), Vector2(x0 + p["w"], yr), Color("#4c4166"), 3.0)
+		elif p.has("st"):
+			terrain_draw.draw_rect(Rect2(x0, p["y"], p["w"], FLOOR - p["y"]), Color("#241d36"))
+			terrain_draw.draw_rect(Rect2(x0, p["y"], p["w"], 3), Color("#4c4166"))
+		else:
+			var pw := maxf(p["w"] + 16.0, 80.0)
+			var xs: float = p["x"] - pw / 2.0
+			var y0: float = p["y"]
+			terrain_draw.draw_rect(Rect2(xs, y0, pw, 18), Color("#332a3e"))
+			terrain_draw.draw_rect(Rect2(xs, y0, pw, 5), Color("#4e4258"))
+			terrain_draw.draw_rect(Rect2(xs + 1, y0, pw - 2, 2), Color("#77688f"))
+			terrain_draw.draw_rect(Rect2(xs, y0 + 17, pw, 2), Color(0.02, 0.016, 0.047, 0.45))
+	for l in ladders:
+		terrain_draw.draw_rect(Rect2(l["x"] - 14, l["y1"] - 12, 6, l["y0"] - l["y1"] + 12), Color("#5a4426"))
+		terrain_draw.draw_rect(Rect2(l["x"] + 8, l["y1"] - 12, 6, l["y0"] - l["y1"] + 12), Color("#5a4426"))
+		var ry: float = l["y1"] + 8
+		while ry < l["y0"] - 4:
+			terrain_draw.draw_rect(Rect2(l["x"] - 14, ry, 28, 4), Color("#7a5c34"))
+			ry += 18.0
+
+func _draw_props() -> void:
+	var f := ThemeDB.fallback_font
+	for d in doors:
+		var gy := surface_y(d["x"])
+		props.draw_rect(Rect2(d["x"] - 66, gy - 172, 132, 172), Color("#161022"))
+		props.draw_rect(Rect2(d["x"] - 22, gy - 96, 44, 96), Color("#07040e"))
+		props.draw_rect(Rect2(d["x"] - 22, gy - 96, 44, 4), Color("#4a3f66"))
+	for w in ways:
+		var gy := surface_y(w["x"])
+		var on: bool = G.ways.has(String(w["id"]))
+		props.draw_rect(Rect2(w["x"] - 14, gy - 52, 28, 52), Color("#3a3050"))
+		props.draw_rect(Rect2(w["x"] - 8, gy - 62, 16, 12), Color("#5a4c80"))
+		props.draw_circle(Vector2(w["x"], gy - 70), 7.0, Color(0.5, 1.0, 0.9, 0.9) if on else Color(0.4, 0.4, 0.55, 0.7))
+	for a in altars:
+		var gy := surface_y(a["x"])
+		props.draw_rect(Rect2(a["x"] - 24, gy - 26, 48, 26), Color("#3a1a24"))
+		props.draw_circle(Vector2(a["x"], gy - 40), 6.0, Color(1.0, 0.25, 0.3, 0.8))
+	for s in shrines:
+		var gy := surface_y(s["x"])
+		props.draw_rect(Rect2(s["x"] - 16, gy - 18, 32, 18), Color("#3a1a24"))
+		props.draw_rect(Rect2(s["x"] - 10, gy - 30, 20, 12), Color("#5a2434"))
+		props.draw_circle(Vector2(s["x"], gy - 40), 7.0 if not s.get("used", false) else 4.0, Color(1.0, 0.25, 0.3, 0.85) if not s.get("used", false) else Color(0.35, 0.25, 0.3, 0.5))
+	for l in links:
+		var gy := surface_y(l["x"])
+		props.draw_rect(Rect2(l["x"] - 20, gy - 70, 40, 70), Color("#0b0716"))
+		props.draw_rect(Rect2(l["x"] - 20, gy - 70, 40, 4), Color("#6a5a98"))
+		if f:
+			props.draw_string(f, Vector2(l["x"] - 60, gy - 80), String(l.get("label", "")), HORIZONTAL_ALIGNMENT_CENTER, 120, 11, Color("#c9bde8"))
+	for u in urns:
+		if u["dead"]:
+			continue
+		var gy := surface_y(u["x"])
+		var t: Texture2D = Db.tex("pr_urn")
+		if t:
+			props.draw_texture_rect(t, Rect2(u["x"] - 16, gy - 48, 32, 48), false)
+	for o in ores:
+		if o["hp"] <= 0:
+			continue
+		var gy := surface_y(o["x"])
+		var t: Texture2D = Db.tex("pr_ore" if o["kind"] == "ore" else "pr_stone")
+		if t:
+			props.draw_texture_rect(t, Rect2(o["x"] - 20, gy - 36, 40, 36), false)
+	for c in chests:
+		var gy: float = float(c["y"]) if c.has("y") else surface_y(c["x"])
+		var key := "pr_ch%d" % (zone_idx % 10)
+		var t: Texture2D = Db.tex(key)
+		if t:
+			var fr := 9 if c["open"] else 0
+			props.draw_texture_rect_region(t, Rect2(c["x"] - 36, gy - 48, 72, 48), Rect2(fr * 48, 0, 48, 32))
+	for lr in lores:
+		var gy := surface_y(lr["x"])
+		props.draw_rect(Rect2(lr["x"] - 8, gy - 40, 16, 40), Color("#2a2238"))
+		props.draw_circle(Vector2(lr["x"], gy - 46), 4.0, Color(0.8, 0.7, 1.0, 0.7))

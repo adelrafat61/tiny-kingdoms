@@ -1,92 +1,225 @@
 extends CharacterBody2D
+# Generic enemy driven by ETYPES data from the JS build.
+signal died(e)
 
 const GRAV := 1250.0
-
-var hp := 44
-var max_hp := 44
+var kind := "zomb"
+var d: Dictionary = {}
+var hp := 30
+var max_hp := 30
 var dead := false
+var boss := false
+var fly := false
+var shoots := false
+var bw := 44.0
+var bh := 60.0
 var sprite: AnimatedSprite2D
-var dir := -1
-var speed := 34.0
+var state := "patrol"
+var st_t := 0.0
 var home := 0.0
+var home_y := 0.0
+var dir := -1
 var hurt_t := 0.0
 var knock := 0.0
+var cd := 1.0
+var struck := false
+var spn := 0
+var phase := 1
+var bob := 0.0
 var aggro := false
-var atk_cd := 0.0
+var buried := false
+
+func setup(k: String, x: float, y: float) -> void:
+	kind = k
+	d = Db.etype(k)
+	hp = int(d.get("hp", 30))
+	max_hp = hp
+	boss = bool(d.get("boss", false))
+	fly = bool(d.get("fly", false))
+	shoots = bool(d.get("shoots", false))
+	var sc := float(d.get("sc", 1.0))
+	bw = float(d.get("w", 44)) * sc
+	bh = float(d.get("h", 60)) * sc
+	position = Vector2(x, y)
+	home = x
+	home_y = y
 
 func _ready() -> void:
 	add_to_group("enemy")
 	var sf := SpriteFrames.new()
 	sf.remove_animation("default")
-	SheetArt.add_anim(sf, "idle", "res://art/war_Idle.png", 128, 128, 8.0, true)
-	SheetArt.add_anim(sf, "run", "res://art/war_Run.png", 128, 128, 10.0, true)
-	SheetArt.add_anim(sf, "hurt", "res://art/war_Hurt.png", 128, 128, 8.0, false)
+	var idle_key := String(d.get("idle", ""))
+	Db.add_anim(sf, "idle", idle_key, true)
+	if not Db.add_anim(sf, "run", String(d.get("run", "")), true):
+		Db.add_anim(sf, "run", idle_key, true)
+	if not Db.add_anim(sf, "attack", String(d.get("attack", "")), false):
+		Db.add_anim(sf, "attack", idle_key, false)
+	Db.add_anim(sf, "death", String(d.get("death", "")), false)
+	if not Db.add_anim(sf, "hurt", String(d.get("hurt", "")), false):
+		Db.add_anim(sf, "hurt", idle_key, false)
 	sprite = AnimatedSprite2D.new()
 	sprite.sprite_frames = sf
-	sprite.centered = true
-	sprite.offset = Vector2(0, -58)
+	var ch := 128.0
+	if Db.has_sheet(idle_key):
+		ch = float(Db.sheet_cell(idle_key).y)
+	var sc := float(d.get("sc", 1.0))
+	sprite.scale = Vector2(sc, sc)
+	sprite.offset = Vector2(0, -ch * 0.45)
 	add_child(sprite)
 	sprite.play("idle")
 	var cs := CollisionShape2D.new()
 	var sh := RectangleShape2D.new()
-	sh.size = Vector2(26, 60)
+	sh.size = Vector2(minf(bw, 70.0), bh)
 	cs.shape = sh
-	cs.position = Vector2(0, -30)
+	cs.position = Vector2(0, -bh * 0.5)
 	add_child(cs)
 	collision_layer = 2
-	collision_mask = 1
-	home = global_position.x
+	collision_mask = 8
+	if buried:
+		sprite.visible = false
+
+func _play(a: String) -> void:
+	if sprite.animation != a and sprite.sprite_frames.has_animation(a):
+		sprite.play(a)
 
 func _physics_process(delta: float) -> void:
-	velocity.y = min(velocity.y + GRAV * delta, 640.0)
 	if dead:
+		if not fly:
+			velocity.y = minf(velocity.y + GRAV * delta, 640.0)
 		velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
 		move_and_slide()
 		return
+	var hero := get_tree().get_first_node_in_group("hero")
+	if hero == null or hero.dead:
+		hero = null
+	if buried:
+		if hero != null and absf(hero.global_position.x - global_position.x) < 140.0:
+			buried = false
+			sprite.visible = true
+			_play("idle")
+		return
+	if not fly:
+		velocity.y = minf(velocity.y + GRAV * delta, 640.0)
+	cd = maxf(0.0, cd - delta)
+	var spd := float(d.get("spd", 1.0)) * (62.0 + (14.0 if phase > 1 else 0.0))
 	if hurt_t > 0.0:
 		hurt_t -= delta
 		velocity.x = knock
 		knock = move_toward(knock, 0.0, 900.0 * delta)
 		move_and_slide()
 		return
-	var hero := get_tree().get_first_node_in_group("hero")
-	if hero != null and absf(hero.global_position.x - global_position.x) < 190.0:
+	var dx := 0.0
+	var dist := 9999.0
+	if hero != null:
+		dx = hero.global_position.x - global_position.x
+		dist = absf(dx)
+	var aggro_r := 640.0 if boss else 340.0
+	if hero != null and dist < aggro_r and absf(hero.global_position.y - global_position.y) < 360.0:
 		aggro = true
-	if aggro and hero != null:
-		dir = 1 if hero.global_position.x > global_position.x else -1
-		velocity.x = dir * speed * 2.0
-		if sprite.animation != "run":
-			sprite.play("run")
-	else:
-		if global_position.x > home + 90.0:
-			dir = -1
-		elif global_position.x < home - 90.0:
-			dir = 1
-		velocity.x = dir * speed
-		if sprite.animation != "run":
-			sprite.play("run")
+	var reach := bw * 0.5 + (70.0 if boss else 46.0)
+	match state:
+		"patrol":
+			if aggro and hero != null:
+				state = "chase"
+			else:
+				if global_position.x > home + 110.0:
+					dir = -1
+				elif global_position.x < home - 110.0:
+					dir = 1
+				velocity.x = dir * spd * 0.45
+				_play("run" if absf(velocity.x) > 2.0 else "idle")
+		"chase":
+			if hero == null:
+				state = "patrol"
+				aggro = false
+			else:
+				dir = 1 if dx > 0.0 else -1
+				if shoots and dist < 460.0 and dist > 150.0:
+					velocity.x = 0.0
+					_play("idle")
+					if cd <= 0.0:
+						cd = 2.2
+						state = "windup"
+						st_t = 0.45
+						struck = false
+						_play("attack")
+				elif dist > reach:
+					velocity.x = dir * spd
+					_play("run")
+				else:
+					velocity.x = 0.0
+					if cd <= 0.0:
+						state = "windup"
+						st_t = 0.42
+						struck = false
+						_play("attack")
+					else:
+						_play("idle")
+				if boss and cd <= 0.0 and state == "chase" and dist > 120.0 and hero != null:
+					cd = 3.2
+					get_parent().boss_move(self)
+		"windup":
+			velocity.x = 0.0
+			st_t -= delta
+			if st_t <= 0.0:
+				state = "strike"
+				st_t = 0.2
+		"strike":
+			st_t -= delta
+			if not struck:
+				struck = true
+				if shoots:
+					get_parent().spawn_proj("arrow", global_position + Vector2(dir * 30.0, -bh * 0.6), Vector2(dir * 330.0, 0.0), int(d.get("atk", 8)))
+				elif hero != null and dist < reach + 26.0 and absf(hero.global_position.y - global_position.y) < bh + 30.0:
+					hero.take_hit(int(d.get("atk", 8)) + (4 if phase > 1 else 0), 1 if dx > 0.0 else -1)
+			if st_t <= 0.0:
+				state = "recover"
+				st_t = 0.5
+		"recover":
+			velocity.x = 0.0
+			st_t -= delta
+			if st_t <= 0.0:
+				cd = 0.9 + (0.0 if not boss else 0.8)
+				state = "chase" if aggro else "patrol"
+	if fly:
+		bob += delta * 3.0
+		var ty: float = (hero.global_position.y - 70.0 if (hero != null and aggro) else home_y)
+		velocity.y = (ty + sin(bob) * 14.0 - global_position.y) * 2.0
 	move_and_slide()
 	sprite.flip_h = dir > 0
-	atk_cd = max(0.0, atk_cd - delta)
-	if hero != null and atk_cd <= 0.0 and not hero.dead:
-		var d: Vector2 = hero.global_position - global_position
-		if absf(d.x) < 46.0 and absf(d.y) < 60.0:
-			atk_cd = 1.1
-			hero.take_hit(9, 1 if d.x > 0.0 else -1)
 
 func take_hit(dmg: int, from_dir: int) -> void:
-	if dead:
+	if dead or buried:
 		return
 	hp -= dmg
-	hurt_t = 0.20
-	knock = from_dir * 190.0
-	sprite.play("hurt")
+	aggro = true
+	if state == "patrol":
+		state = "chase"
+	if not boss:
+		hurt_t = 0.2
+		knock = from_dir * 190.0
+		if state == "windup" or state == "strike":
+			state = "recover"
+			st_t = 0.3
+		_play("hurt")
+	else:
+		global_position.x += from_dir * 2.0
+		var np := 1 + (1 if hp < max_hp * 0.66 else 0) + (1 if hp < max_hp * 0.33 else 0)
+		if np > phase:
+			phase = np
+			var ph: Array = d.get("ph", [])
+			if ph.size() >= phase - 1 and phase >= 2:
+				get_parent().say(String(ph[mini(phase - 2, ph.size() - 1)]))
 	sprite.modulate = Color(2.2, 2.2, 2.4)
 	var tw := create_tween()
 	tw.tween_property(sprite, "modulate", Color(1, 1, 1), 0.12)
 	if hp <= 0:
 		dead = true
 		collision_layer = 0
+		emit_signal("died", self)
+		if sprite.sprite_frames.has_animation("death"):
+			sprite.play("death")
 		var tw2 := create_tween()
-		tw2.tween_property(sprite, "modulate:a", 0.0, 0.45)
+		tw2.tween_interval(0.5)
+		tw2.tween_property(sprite, "modulate:a", 0.0, 0.5)
 		tw2.tween_callback(queue_free)

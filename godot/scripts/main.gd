@@ -1,57 +1,291 @@
 extends Node2D
-
-const FLOOR_Y := 440.0
-const ROOM_W := 2400.0
-
+# Game controller: loads zones from Db, spawns enemies/props, handles loot, travel, HUD.
 var hero
 var cam: Camera2D
+var world: Node2D
 var shake_t := 0.0
 var stop_ms := 0
-var hp_label: Label
-var state_label: Label
-var hint: Label
+var hud_l: Label
+var hud_r: Label
+var msg_l: Label
+var msg_t := 0.0
+var cur_zone := 0
+var cur_sub := ""
+var ret_zone := 0
+var ret_x := 0.0
+var enemies_root: Node2D
+var near_hint := ""
+var bossbar: ProgressBar
+var boss_ref = null
+var W = preload("res://scripts/world.gd")
+var E = preload("res://scripts/enemy.gd")
 
 func _ready() -> void:
-	_build_room()
+	Db.load_all()
+	G.load_save()
 	hero = preload("res://scripts/hero.gd").new()
-	hero.position = Vector2(240, FLOOR_Y)
 	hero.add_to_group("hero")
-	add_child(hero)
 	hero.hit_landed.connect(_on_hit_landed)
 	hero.died.connect(_on_hero_died)
+	add_child(hero)
 	cam = Camera2D.new()
 	cam.zoom = Vector2(1.35, 1.35)
 	cam.position_smoothing_enabled = true
 	cam.position_smoothing_speed = 7.0
-	cam.limit_left = 0
-	cam.limit_right = int(ROOM_W)
 	cam.limit_top = -240
-	cam.limit_bottom = 540
+	cam.limit_bottom = 560
 	add_child(cam)
 	cam.make_current()
-	_build_enemies()
 	_build_hud()
 	_build_touch()
+	var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('zone')") if OS.has_feature("web") else null
+	var z: int = int(q) if q != null else G.zone
+	load_zone(clampi(z, 0, Db.zones().size() - 1), -1.0)
+
+func load_zone(zi: int, x: float, sub: String = "") -> void:
+	if world != null:
+		world.queue_free()
+		world = null
+	for n in get_tree().get_nodes_in_group("proj"):
+		n.queue_free()
+	cur_zone = zi
+	cur_sub = sub
+	var data: Dictionary
+	if sub != "":
+		data = Db.D["SUBS"][sub]
+	else:
+		data = Db.zones()[zi]
+		G.zone = zi
+	world = W.new()
+	add_child(world)
+	move_child(world, 0)
+	world.build(zi, data, sub != "")
+	enemies_root = world
+	cam.limit_left = 0
+	cam.limit_right = int(world.width)
+	hero.global_position = Vector2(x if x >= 0.0 else 220.0, world.surface_y(x if x >= 0.0 else 220.0) - 4.0)
+	hero.velocity = Vector2.ZERO
+	boss_ref = null
+	_spawn_layout(data)
+	say(String(data.get("name", "")), 2.5)
+
+func _spawn_layout(data: Dictionary) -> void:
+	for e in data.get("layout", []):
+		_spawn(String(e[0]), float(e[1]))
+	if cur_sub == "" and cur_zone == 0:
+		for x in [2500.0, 4300.0, 6200.0]:
+			_spawn("zomb", x, true)
+		for x in [3600.0, 5400.0]:
+			_spawn("garg", x)
+
+func _spawn(kind: String, x: float, buried := false) -> void:
+	if not Db.D["ETYPES"].has(kind):
+		return
+	var e = E.new()
+	e.buried = buried
+	e.setup(kind, x, 0.0)
+	var d: Dictionary = Db.etype(kind)
+	var gy: float = world.surface_y(x)
+	e.position.y = (gy - 120.0) if d.get("fly", false) else gy - 2.0
+	e.home_y = e.position.y
+	e.died.connect(_on_enemy_died)
+	world.add_child(e)
+	if d.get("boss", false):
+		boss_ref = e
+
+func say(t: String, secs := 3.0) -> void:
+	if msg_l != null:
+		msg_l.text = t
+		msg_t = secs
+
+func spawn_proj(kind: String, pos: Vector2, vel: Vector2, dmg: int) -> void:
+	var p := Node2D.new()
+	p.set_script(preload("res://scripts/proj.gd"))
+	p.position = pos
+	p.vel = vel
+	p.dmg = dmg
+	p.add_to_group("proj")
+	world.add_child(p)
+
+func boss_move(b) -> void:
+	# simplified BM_TAB: volley / rain / charge picked by phase
+	var h = hero
+	var dir := 1 if h.global_position.x > b.global_position.x else -1
+	var pick := randi() % 3
+	if pick == 0:
+		for i in 3 + b.phase:
+			spawn_proj("arrow", b.global_position + Vector2(0, -80), Vector2(dir * (230.0 + i * 40.0), -60.0 + i * 55.0), int(b.d.get("atk", 12)))
+	elif pick == 1:
+		for i in 4 + b.phase:
+			spawn_proj("rain", Vector2(h.global_position.x + randf_range(-180, 180), h.global_position.y - 420.0 - i * 40.0), Vector2(0, 260.0), int(b.d.get("atk", 12)))
+	else:
+		b.velocity.x = dir * 340.0
+		b.knock = dir * 340.0
+		b.hurt_t = 0.5
+
+func _on_enemy_died(e) -> void:
+	var d: Dictionary = e.d
+	G.kills += 1
+	G.gold += int(d.get("gold", 3))
+	G.xp += int(d.get("xp", 5))
+	while G.xp >= G.level * 60:
+		G.xp -= G.level * 60
+		G.level += 1
+		say("LEVEL UP  ->  %d" % G.level)
+		hero.max_hp = G.max_hp()
+		hero.hp = hero.max_hp
+	if e.boss:
+		G.vessels += 1
+		hero.max_hp = G.max_hp()
+		hero.hp = mini(hero.max_hp, hero.hp + int(hero.max_hp * 0.3))
+		say("BOSS SLAIN  -  VESSEL GAINED")
+		G.flags["boss%d" % cur_zone] = true
+	elif randf() < 0.35:
+		hero.hp = mini(hero.max_hp, hero.hp + 6)
+	G.save()
 
 func _process(delta: float) -> void:
-	if hero != null and cam != null:
-		cam.position = hero.global_position + Vector2(0, -46)
-		if shake_t > 0.0:
-			shake_t -= delta
-			var k := clampf(shake_t * 7.0, 0.0, 1.0)
-			cam.offset = Vector2(randf_range(-4.0, 4.0), randf_range(-3.0, 3.0)) * k
-		else:
-			cam.offset = Vector2.ZERO
-		if hp_label != null:
-			hp_label.text = "HP  %d / %d" % [hero.hp, hero.max_hp]
-		if state_label != null:
-			state_label.text = _state_name(hero.st)
+	if hero == null or cam == null or world == null:
+		return
+	cam.position = hero.global_position + Vector2(0, -46)
+	if shake_t > 0.0:
+		shake_t -= delta
+		var k := clampf(shake_t * 7.0, 0.0, 1.0)
+		cam.offset = Vector2(randf_range(-4.0, 4.0), randf_range(-3.0, 3.0)) * k
+	else:
+		cam.offset = Vector2.ZERO
+	hud_l.text = "HP %d / %d   LV %d  XP %d/%d   GOLD %d" % [hero.hp, hero.max_hp, G.level, G.xp, G.level * 60, G.gold]
+	hud_r.text = "%s  %s" % [String(world.Z.get("name", "")), near_hint]
+	if msg_t > 0.0:
+		msg_t -= delta
+		if msg_t <= 0.0:
+			msg_l.text = ""
 	if stop_ms > 0 and Time.get_ticks_msec() >= stop_ms:
 		stop_ms = 0
 		Engine.time_scale = 1.0
+	if boss_ref != null and is_instance_valid(boss_ref) and not boss_ref.dead:
+		bossbar.visible = true
+		bossbar.max_value = boss_ref.max_hp
+		bossbar.value = boss_ref.hp
+	else:
+		bossbar.visible = false
+	_interact()
+	# fell into a pit
+	if hero.global_position.y > 1000.0:
+		hero.take_hit(25, 1)
+		hero.global_position = Vector2(maxf(120.0, hero.global_position.x - 260.0), 200.0)
+		hero.velocity = Vector2.ZERO
 
-func _state_name(s: int) -> String:
-	return ["idle", "walk", "run", "jump", "fall", "attack", "hurt", "roll", "dead"][s]
+func _near(x: float, r := 70.0) -> bool:
+	return absf(hero.global_position.x - x) < r
+
+func _interact() -> void:
+	near_hint = ""
+	var press := Input.is_key_pressed(KEY_E) or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or TouchState.take("interact")
+	for d in world.doors:
+		if _near(d["x"]):
+			near_hint = "[E] ENTER"
+			if press:
+				ret_zone = cur_zone
+				ret_x = d["x"]
+				load_zone(cur_zone, 120.0, String(d["to"]))
+				return
+	for l in world.links:
+		if _near(l["x"]):
+			near_hint = "[E] " + String(l.get("label", "PASSAGE"))
+			if press:
+				var need := String(l.get("need", ""))
+				if need != "" and not G.relics.has(need) and not G.flags.has(need):
+					say("Sealed. Needs: " + need)
+				else:
+					load_zone(int(l["to"]), float(l["tx"]))
+				return
+	for w in world.ways:
+		if _near(w["x"]):
+			near_hint = "[E] WAYSTONE"
+			if press and not G.ways.has(w["id"]):
+				G.ways[w["id"]] = true
+				hero.hp = hero.max_hp
+				say("WAYSTONE ATTUNED - HEALED")
+				G.save()
+				world.props.queue_redraw()
+	for c in world.chests:
+		var open: bool = c["open"] == 1 or G.opened.has("%d_%d" % [cur_zone, int(c["x"])])
+		c["open"] = 1 if open else 0
+		if not open and _near(c["x"], 56.0):
+			near_hint = "[E] OPEN CHEST"
+			if press:
+				c["open"] = 1
+				G.opened["%d_%d" % [cur_zone, int(c["x"])]] = true
+				_give(String(c["loot"]))
+				world.props.queue_redraw()
+	for u in world.urns:
+		if not u["dead"] and hero.atk_active and absf(hero.global_position.x + hero.facing * 40.0 - u["x"]) < 44.0:
+			u["dead"] = true
+			_give(String(u["loot"]))
+			world.props.queue_redraw()
+	for o in world.ores:
+		if o["hp"] > 0 and hero.atk_active and absf(hero.global_position.x + hero.facing * 40.0 - o["x"]) < 44.0 and not o.get("hit", false):
+			o["hit"] = true
+			o["hp"] -= 1
+			if o["hp"] <= 0:
+				G.inv.append("ore" if o["kind"] == "ore" else "stone")
+				say("+ " + String(o["kind"]).to_upper())
+				world.props.queue_redraw()
+		if not hero.atk_active:
+			o["hit"] = false
+	if cur_sub != "" and hero.global_position.x < 60.0:
+		load_zone(ret_zone, ret_x)
+
+func _give(loot: String) -> void:
+	match loot:
+		"gold":
+			G.gold += 12
+			say("+12 GOLD")
+		"gold_big":
+			G.gold += 60
+			say("+60 GOLD")
+		"potion", "p_heal":
+			G.potions += 1
+			say("+1 POTION")
+		_:
+			if Db.D["ITEMS"].has(loot):
+				G.inv.append(loot)
+				say("FOUND: " + String(Db.item(loot).get("name", loot)))
+			else:
+				G.gold += 8
+				say("+8 GOLD")
+	G.save()
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	hud_l = Label.new()
+	hud_l.position = Vector2(18, 10)
+	hud_l.add_theme_font_size_override("font_size", 16)
+	hud_l.add_theme_color_override("font_color", Color("#ff8fa8"))
+	layer.add_child(hud_l)
+	hud_r = Label.new()
+	hud_r.position = Vector2(18, 34)
+	hud_r.add_theme_font_size_override("font_size", 13)
+	hud_r.add_theme_color_override("font_color", Color("#9a90b0"))
+	layer.add_child(hud_r)
+	msg_l = Label.new()
+	msg_l.position = Vector2(0, 90)
+	msg_l.size = Vector2(960, 30)
+	msg_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	msg_l.add_theme_font_size_override("font_size", 18)
+	msg_l.add_theme_color_override("font_color", Color("#f2ecff"))
+	msg_l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	msg_l.add_theme_constant_override("outline_size", 5)
+	layer.add_child(msg_l)
+	bossbar = ProgressBar.new()
+	bossbar.position = Vector2(280, 500)
+	bossbar.size = Vector2(400, 14)
+	bossbar.show_percentage = false
+	bossbar.visible = false
+	layer.add_child(bossbar)
 
 func hitstop(ms: int) -> void:
 	stop_ms = max(stop_ms, Time.get_ticks_msec() + ms)
@@ -75,97 +309,6 @@ func _on_hit_landed(pos: Vector2, dmg: int, crit: bool) -> void:
 	tw.tween_property(l, "modulate:a", 0.0, 0.55)
 	tw.chain().tween_callback(l.queue_free)
 
-func _on_hero_died() -> void:
-	hitstop(160)
-	shake_t = 0.4
-
-func _platform(pos: Vector2, size: Vector2, col: Color) -> void:
-	var body := StaticBody2D.new()
-	body.position = pos
-	var cs := CollisionShape2D.new()
-	var sh := RectangleShape2D.new()
-	sh.size = size
-	cs.shape = sh
-	body.add_child(cs)
-	var vis := ColorRect.new()
-	vis.color = col
-	vis.size = size
-	vis.position = -size * 0.5
-	vis.z_index = -2
-	body.add_child(vis)
-	var lip := ColorRect.new()
-	lip.color = col.lightened(0.22)
-	lip.size = Vector2(size.x, 3)
-	lip.position = Vector2(-size.x * 0.5, -size.y * 0.5)
-	lip.z_index = -1
-	body.add_child(lip)
-	add_child(body)
-
-func _build_room() -> void:
-	var gt := GradientTexture2D.new()
-	var g := Gradient.new()
-	g.set_color(0, Color("#453a66"))
-	g.set_color(1, Color("#120e1c"))
-	gt.gradient = g
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	gt.width = 8
-	gt.height = 256
-	var bg := TextureRect.new()
-	bg.texture = gt
-	bg.position = Vector2(-40, -300)
-	bg.size = Vector2(ROOM_W + 80, 900)
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.z_index = -20
-	add_child(bg)
-	for i in 16:
-		var col := ColorRect.new()
-		col.color = Color("#584a80") if i % 2 == 0 else Color("#4a3d6d")
-		col.position = Vector2(i * 160.0 - 20.0, -40.0)
-		col.size = Vector2(52, 470)
-		col.z_index = -19
-		add_child(col)
-		var cap := ColorRect.new()
-		cap.color = Color("#6b5c96")
-		cap.position = Vector2(i * 160.0 - 26.0, -46.0)
-		cap.size = Vector2(64, 10)
-		cap.z_index = -18
-		add_child(cap)
-	_platform(Vector2(ROOM_W * 0.5, FLOOR_Y + 32), Vector2(ROOM_W, 64), Color("#1a1428"))
-	_platform(Vector2(660, 336), Vector2(230, 18), Color("#4b3f70"))
-	_platform(Vector2(1080, 272), Vector2(190, 18), Color("#4b3f70"))
-	_platform(Vector2(1520, 340), Vector2(250, 18), Color("#4b3f70"))
-	_platform(Vector2(-24, 200), Vector2(48, 720), Color("#0d0a16"))
-	_platform(Vector2(ROOM_W + 24, 200), Vector2(48, 720), Color("#0d0a16"))
-
-func _build_enemies() -> void:
-	var E = preload("res://scripts/enemy.gd")
-	for x in [620.0, 980.0, 1420.0]:
-		var e = E.new()
-		e.position = Vector2(x, FLOOR_Y)
-		add_child(e)
-
-func _build_hud() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 5
-	add_child(layer)
-	hp_label = Label.new()
-	hp_label.position = Vector2(18, 12)
-	hp_label.add_theme_font_size_override("font_size", 18)
-	hp_label.add_theme_color_override("font_color", Color("#ff8fa8"))
-	layer.add_child(hp_label)
-	state_label = Label.new()
-	state_label.position = Vector2(18, 36)
-	state_label.add_theme_font_size_override("font_size", 13)
-	state_label.add_theme_color_override("font_color", Color("#9a90b0"))
-	layer.add_child(state_label)
-	hint = Label.new()
-	hint.position = Vector2(18, 512)
-	hint.add_theme_font_size_override("font_size", 12)
-	hint.add_theme_color_override("font_color", Color("#6f6688"))
-	hint.text = "A/D move  SHIFT run  SPACE jump  J attack  L dash/roll"
-	layer.add_child(hint)
-
 func _tbtn(parent: Control, label: String, pos: Vector2, act: String, radius: float) -> void:
 	var b := Button.new()
 	b.text = label
@@ -183,6 +326,8 @@ func _tbtn(parent: Control, label: String, pos: Vector2, act: String, radius: fl
 		b.button_down.connect(func(): TouchState.press("attack"))
 	elif act == "dash":
 		b.button_down.connect(func(): TouchState.press("dash"))
+	elif act == "interact":
+		b.button_down.connect(func(): TouchState.press("interact"))
 	else:
 		match act:
 			"left":
@@ -209,3 +354,17 @@ func _build_touch() -> void:
 	_tbtn(root, "A", Vector2(836, 400), "attack", 82)
 	_tbtn(root, "^", Vector2(846, 300), "jump", 72)
 	_tbtn(root, "D", Vector2(742, 416), "dash", 66)
+	_tbtn(root, "E", Vector2(742, 330), "interact", 58)
+
+func _on_hero_died() -> void:
+	hitstop(160)
+	shake_t = 0.4
+	say("YOU DIED - reloading", 2.0)
+	await get_tree().create_timer(2.2, true, false, true).timeout
+	Engine.time_scale = 1.0
+	hero.dead = false
+	hero.hp = G.max_hp()
+	hero.max_hp = G.max_hp()
+	hero.set_process(true)
+	hero._set_state(0)
+	load_zone(G.zone, 220.0)
