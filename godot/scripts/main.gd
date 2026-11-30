@@ -49,7 +49,8 @@ func _ready() -> void:
 	sync_stats()
 	var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('zone')") if OS.has_feature("web") else null
 	var z: int = int(q) if q != null else G.zone
-	load_zone(clampi(z, 0, Db.zones().size() - 1), -1.0)
+	var qx = JavaScriptBridge.eval("new URLSearchParams(location.search).get('x')") if OS.has_feature("web") else null
+	load_zone(clampi(z, 0, Db.zones().size() - 1), float(qx) if qx != null else -1.0)
 	if not G.intro_seen:
 		G.intro_seen = true
 		hero.set_physics_process(false)
