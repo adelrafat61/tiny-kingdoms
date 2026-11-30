@@ -2619,25 +2619,23 @@ function render(){
  }
  // HUD
  gPanel(8,6,238,62);
- gBar(64,14,164,12,hero.hp/hero.maxhp,'#ff7a66','#8e1414');
+ gBar(72,12,166,14,hero.hp/hero.maxhp,'#ff7a66','#8e1414');
  if(hero.hp>0&&hero.hp<hero.maxhp*.3){const pu=.5+.5*Math.sin(tick*.2);ui.save();ui.globalAlpha=.10+.12*pu;const vg=ui.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.85);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'#c01020');ui.fillStyle=vg;ui.fillRect(0,0,W,H);ui.restore();}
- ui.fillStyle=BONE;ui.font='11px "Grenze Gotisch",monospace';ui.textAlign='center';
- ui.fillText(Math.max(0,Math.ceil(hero.hp))+' / '+hero.maxhp,146,24);
- gBar(64,31,164,6,hero.stam/hero.maxstam,hero.stam<20?'#e8c85a':'#b8d468',hero.stam<20?'#8a6a1a':'#5e7a1e');
- ui.textAlign='left';ui.font='13px "Grenze Gotisch",monospace';
- ui.fillStyle=GOLDL;ui.fillText('Lv '+S.level,16,25);
- ui.fillStyle=DIM;ui.font='10px "Grenze Gotisch",monospace';ui.fillText('XP '+S.xp+'/'+(S.level*60),16,38);
- gBar(64,39,164,6,(hero.mp==null?1:hero.mp/hero.maxmp),'#7aa0ff','#1e3a8a');
- ui.fillStyle='rgba(0,0,0,.55)';ui.fillRect(64,47,164,3);ui.fillStyle='#d8b050';ui.fillRect(64,47,164*Math.min(1,S.xp/(S.level*60)),3);
- ui.fillStyle=GOLDL;ui.font='11px "Grenze Gotisch",monospace';ui.fillText('GOLD '+S.gold,16,60);
- ui.fillStyle='#ff8fa8';ui.fillText('HEARTS '+(S.hearts==null?10:S.hearts),160,60);
- ui.fillStyle='#8fd48a';ui.fillText('POTIONS '+S.potions,84,60);
+ {const hpT=Math.max(0,Math.ceil(hero.hp))+' / '+hero.maxhp;ui.textAlign='center';ui.font='11px "Grenze Gotisch",monospace';ui.lineWidth=3;ui.strokeStyle='rgba(0,0,0,.9)';ui.strokeText(hpT,155,22);ui.fillStyle=BONE;ui.fillText(hpT,155,22);}
+ gBar(72,31,80,7,hero.stam/hero.maxstam,hero.stam<20?'#e8c85a':'#b8d468',hero.stam<20?'#8a6a1a':'#5e7a1e');
+ gBar(158,31,80,7,(hero.mp==null?1:hero.mp/hero.maxmp),'#7aa0ff','#1e3a8a');
+ gBar(72,42,166,5,Math.min(1,S.xp/(S.level*60)),'#f0c860','#8a6a10');
+ ui.textAlign='left';ui.font='13px "Grenze Gotisch",monospace';ui.fillStyle=GOLDL;ui.fillText('Lv '+S.level,16,23);
+ ui.font='10px "Grenze Gotisch",monospace';ui.fillStyle=DIM;ui.fillText('XP '+S.xp+'/'+(S.level*60),16,41);
+ ui.font='11px "Grenze Gotisch",monospace';ui.fillStyle=GOLDL;ui.fillText('GOLD '+S.gold,16,60);
+ ui.fillStyle='#8fd48a';ui.fillText('POTIONS '+S.potions,88,60);
+ ui.textAlign='right';ui.fillStyle='#ff8fa8';ui.fillText('HEARTS '+(S.hearts==null?10:S.hearts),238,60);ui.textAlign='left';
  gPanel(8,72,238,22);
- gBar(42,79,56,6,S.surv.hunger/100,'#e8a85a','#8a5a1a');
- gBar(130,79,56,6,S.surv.thirst/100,'#5ac8e8','#1a6a8a');
- gBar(196,79,42,6,S.surv.blood/100,'#e85a7a','#8a1a30');
+ gBar(34,79,52,7,S.surv.hunger/100,'#e8a85a','#8a5a1a');
+ gBar(106,79,52,7,S.surv.thirst/100,'#5ac8e8','#1a6a8a');
+ gBar(178,79,52,7,S.surv.blood/100,'#e85a7a','#8a1a30');
  ui.fillStyle=DIM;ui.font='9px "Grenze Gotisch",monospace';ui.textAlign='left';
- ui.fillText('FD',24,85);ui.fillText('WT',114,85);ui.fillText('BL',182,85);
+ ui.fillText('FD',16,85);ui.fillText('WT',88,85);ui.fillText('BL',160,85);
  drawMini();
  {const rl=S.relics||{};[['dj','120,255,200'],['ad','255,170,80'],['gl','190,140,255']].forEach((q,i)=>{const gx=22+i*18,gy=98,on=rl[q[0]];ui.save();ui.translate(gx,gy);ui.beginPath();ui.moveTo(0,-6);ui.lineTo(5,0);ui.lineTo(0,6);ui.lineTo(-5,0);ui.closePath();ui.fillStyle=on?'rgb('+q[1]+')':'rgba(70,64,90,.7)';ui.fill();ui.strokeStyle=on?'#fff':'#2a2438';ui.lineWidth=1;ui.stroke();ui.restore();});}
  const wname=(ITEMS[S.equip.weapon]||{}).name||'';
