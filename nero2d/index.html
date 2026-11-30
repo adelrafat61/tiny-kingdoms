@@ -1369,7 +1369,7 @@ function stepAnim(o){const s=SHEETS[o.anim];if(!s)return;
   if(an===A('Hit')){o.frame=o.hurtT>64?0:Math.min(1,s.n-1);if(o.hurtT<=50)o.frame=s.n-1;return;}
   if(an===A('Jump')){o.frame=Math.min(s.n-1,o.vy<-8?0:o.vy<-2?1:2);return;}
   if(an===A('Fall')){o.fallT=(o.fallT||0)+1;o.frame=Math.min(s.n-1,Math.floor(o.fallT/5));return;}}
- if(o.hero&&(o.anim===A('Run')||o.anim===A('Walk'))&&!o.dead){const d=Math.abs(o.x-(o._lx===undefined?o.x:o._lx));o._lx=o.x;o._dist=(o._dist||0)+Math.min(d,14);o.frame=Math.floor(o._dist/(o.anim===A('Run')?17:12))%s.n;return;}
+ if(o.hero&&(o.anim===A('Run')||o.anim===A('Walk'))&&!o.dead){const d=Math.abs(o.x-(o._lx===undefined?o.x:o._lx));o._lx=o.x;o._dist=(o._dist||0)+Math.min(d,14);o.frame=Math.floor(o._dist/(o.anim===A('Run')?24:15))%s.n;return;}
  if(o.hero)o._lx=o.x;
  let rate=o.arate||1;
  if(o.hero&&(o.anim===A('Attack')||o.anim===A('Attack2'))){
