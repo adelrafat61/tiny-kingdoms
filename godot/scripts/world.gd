@@ -345,6 +345,24 @@ func _draw_props() -> void:
 		if t:
 			var fr := 9 if c["open"] else 0
 			props.draw_texture_rect_region(t, Rect2(c["x"] - 36, gy - 48, 72, 48), Rect2(fr * 48, 0, 48, 32))
+	for wl in Z.get("walls", []):
+		if wl.get("dead", false):
+			continue
+		var gy := surface_y(wl["x"])
+		props.draw_rect(Rect2(wl["x"] - 18, gy - 90, 36, 90), Color("#3b3445"))
+		for i in 5:
+			props.draw_rect(Rect2(wl["x"] - 18, gy - 90 + i * 18, 36, 2), Color("#252030"))
+	for rl in Z.get("relics", []):
+		if G.relics.has(rl["k"]):
+			continue
+		var gy := surface_y(rl["x"])
+		var cc := Color("#78ffc8") if rl["k"] == "dj" else (Color("#ffaa50") if rl["k"] == "ad" else Color("#be8cff"))
+		props.draw_colored_polygon(PackedVector2Array([Vector2(rl["x"], gy - 66), Vector2(rl["x"] + 10, gy - 52), Vector2(rl["x"], gy - 38), Vector2(rl["x"] - 10, gy - 52)]), cc)
+	for bd in Z.get("bdoors", []):
+		var gy := surface_y(bd["x"])
+		var cc2 := Color("#78ffc8") if bd["need"] == "dj" else (Color("#ffaa50") if bd["need"] == "ad" else Color("#be8cff"))
+		cc2.a = 0.9 if G.relics.has(bd["need"]) else 0.35
+		props.draw_rect(Rect2(bd["x"] - 24, gy - 120, 48, 120), cc2)
 	for lr in lores:
 		var gy := surface_y(lr["x"])
 		props.draw_rect(Rect2(lr["x"] - 8, gy - 40, 16, 40), Color("#2a2238"))

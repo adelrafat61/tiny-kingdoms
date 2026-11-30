@@ -49,6 +49,10 @@ func _ready() -> void:
 	var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('zone')") if OS.has_feature("web") else null
 	var z: int = int(q) if q != null else G.zone
 	load_zone(clampi(z, 0, Db.zones().size() - 1), -1.0)
+	if not G.intro_seen:
+		G.intro_seen = true
+		hero.set_physics_process(false)
+		ui.say("THE CRIMSON ECHO", Db.D["INTRO"], func(): hero.set_physics_process(true))
 
 func load_zone(zi: int, x: float, sub: String = "") -> void:
 	if world != null:
@@ -258,6 +262,27 @@ func _process(delta: float) -> void:
 		hero.global_position = Vector2(maxf(120.0, hero.global_position.x - 260.0), 200.0)
 		hero.velocity = Vector2.ZERO
 
+const RELIC_NAME := {"dj": "WING RELIC", "ad": "DASH RELIC", "gl": "GLIDE RELIC"}
+var altar_mobs := {}
+var lore_open := false
+
+func _has_need(need: String) -> bool:
+	if need == "":
+		return true
+	for k in need.split("+"):
+		if not G.relics.has(k):
+			return false
+	return true
+
+func _need_names(need: String) -> String:
+	var out: Array = []
+	for k in need.split("+"):
+		out.append(RELIC_NAME.get(k, k))
+	return " + ".join(out)
+
+func _boss_alive() -> bool:
+	return boss_ref != null and is_instance_valid(boss_ref) and not boss_ref.dead
+
 func _near(x: float, r := 70.0) -> bool:
 	return absf(hero.global_position.x - x) < r
 
@@ -281,7 +306,7 @@ func _interact() -> void:
 	near_hint = ""
 	if ui.is_open():
 		return
-	var press := Input.is_key_pressed(KEY_E) or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or TouchState.take("interact")
+	var press := Input.is_key_pressed(KEY_E) or TouchState.take("interact")
 	for n in npcs:
 		if _near(n["x"], 80.0):
 			near_hint = "[E] TALK"
@@ -301,11 +326,86 @@ func _interact() -> void:
 			near_hint = "[E] " + String(l.get("label", "PASSAGE"))
 			if press:
 				var need := String(l.get("need", ""))
-				if need != "" and not G.relics.has(need) and not G.flags.has(need):
-					say("Sealed. Needs: " + need)
+				if not _has_need(need):
+					say("SEALED - NEEDS THE " + _need_names(need))
+				elif l.get("boss", false) and _boss_alive():
+					say("GUARDIAN ALIVE")
 				else:
 					load_zone(int(l["to"]), float(l["tx"]))
 				return
+	for r in world.Z.get("relics", []):
+		if not G.relics.has(r["k"]) and _near(r["x"], 55.0):
+			near_hint = "[E] TAKE RELIC"
+			if press and not _boss_alive():
+				G.relics[r["k"]] = true
+				say(String(RELIC_NAME[r["k"]]) + " FOUND")
+				G.save()
+	for b in world.Z.get("bdoors", []):
+		if _near(b["x"], 55.0):
+			near_hint = "[E] PASSAGE"
+			if press:
+				if not G.relics.has(b["need"]):
+					say("SEALED - THE %s OPENS THIS PASSAGE" % RELIC_NAME[b["need"]])
+				else:
+					load_zone(int(b["to"]), 140.0)
+					return
+	for lr in world.lores:
+		if _near(lr["x"], 50.0):
+			near_hint = "[E] READ"
+			if press and not ui.is_open():
+				hero.set_physics_process(false)
+				ui.say("INSCRIPTION", [String(lr["t"])], func(): hero.set_physics_process(true))
+				return
+	for s in world.shrines:
+		if not s.get("used", false) and _near(s["x"], 44.0):
+			s["used"] = true
+			hero.hp = hero.max_hp
+			say("ECHO SHRINE - YOUR WOUNDS CLOSE, THE ECHO FADES")
+			world.props.queue_redraw()
+	for a in world.altars:
+		var st := int(a.get("state", 0))
+		if st == 0 and _near(a["x"], 60.0):
+			near_hint = "[E] ALTAR"
+			if press:
+				a["state"] = 1
+				var kinds: Array = []
+				for e in world.Z.get("layout", []):
+					var k := String(e[0])
+					if Db.D["ETYPES"].has(k) and not Db.etype(k).get("boss", false) and not kinds.has(k):
+						kinds.append(k)
+				var mobs: Array = []
+				for i in 4:
+					_spawn(String(kinds[i % kinds.size()]), a["x"] + (i - 1.5) * 90.0)
+					mobs.append(world.get_child(world.get_child_count() - 1))
+				altar_mobs[a["x"]] = mobs
+				say("THE ALTAR AWAKENS")
+		elif st == 1:
+			var all_dead := true
+			for mb in altar_mobs.get(a["x"], []):
+				if is_instance_valid(mb) and not mb.dead:
+					all_dead = false
+			if all_dead:
+				a["state"] = 2
+				world.chests.append({"x": a["x"], "open": 0, "loot": "gold_big"})
+				world.chests.append({"x": a["x"] + 70.0, "open": 0, "loot": "p_heal"})
+				G.gold += 150
+				say("THE ALTAR IS SATED - +150g AND TWO CACHES")
+				world.props.queue_redraw()
+	for w in world.Z.get("walls", []):
+		if not w.get("dead", false) and hero.atk_active and absf(hero.global_position.x + hero.facing * 40.0 - w["x"]) < 50.0 and not w.get("hit", false):
+			w["hit"] = true
+			w["hp"] = int(w.get("hp", 3)) - 1
+			if w["hp"] <= 0:
+				w["dead"] = true
+				_give(String(w["loot"]))
+		if not hero.atk_active:
+			w["hit"] = false
+	for ld in world.ladders:
+		if absf(hero.global_position.x - ld["x"]) < 20.0 and hero.global_position.y > ld["y1"] - 10.0 and hero.global_position.y < ld["y0"] + 10.0:
+			if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+				hero.velocity.y = -170.0
+			elif Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+				hero.velocity.y = 120.0
 	for w in world.ways:
 		if _near(w["x"]):
 			near_hint = "[E] WAYSTONE"
