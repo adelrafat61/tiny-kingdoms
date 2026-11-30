@@ -240,7 +240,7 @@ func _build_backdrop(sub: bool) -> void:
 		pf.scroll_scale = Vector2(0.03, 0.25)
 		pf.repeat_size = Vector2(1296, 0)
 		pf.repeat_times = 3
-		pf.z_index = -12
+		pf.z_index = -21
 		var sf := Sprite2D.new()
 		sf.texture = tfar
 		sf.material = grade_mat
@@ -415,7 +415,10 @@ func _i32(v: int) -> int:
 	return v
 
 func _h1(x: int) -> float:
-	var h := int(fposmod(float(x) * 2654435761.0, 4294967296.0))
+	return _h1f(float(x))
+
+func _h1f(x: float) -> float:
+	var h := int(fposmod(floorf(x * 2654435761.0), 4294967296.0))
 	h = _i32(h ^ (h >> 13))
 	h = int(fposmod(float(h) * 2246822519.0, 4294967296.0))
 	h = _i32(h ^ (h >> 16))
@@ -517,7 +520,46 @@ func _process(_d: float) -> void:
 			_pt = 0.0
 			props.queue_redraw()
 
+func _draw_ground_decor() -> void:
+	var dk := "v" if zone_idx % 2 == 1 else ""
+	var pts: Array = []
+	for d in doors: pts.append(float(d["x"]))
+	for c in chests: pts.append(float(c["x"]))
+	for w in ways: pts.append(float(w["x"]))
+	for o in Z.get("ores", []): pts.append(float(o[0]))
+	var gx := 350
+	while gx < int(width) - 250:
+		var r := _h1f(gx * 0.013 + zone_idx * 7) + 0.5
+		gx += 92
+		var x := float(gx - 92)
+		var skip := false
+		for p in pts:
+			if absf(x - p) < 150.0:
+				skip = true
+		if skip:
+			continue
+		var gy := ground_y(x)
+		if gy == INF:
+			continue
+		var gi := int((gx - 92) / 92)
+		if r < 0.30:
+			var k := "dc_fl%d%s" % [gi % 6 + 1, "v" if (dk == "v" and gi % 2 == 1) else ""]
+			if not Db.has_sheet(k):
+				k = "dc_fl%d" % (gi % 6 + 1)
+			_spr(k, x, gy, -14, 26, 28, 26)
+		elif r < 0.44:
+			var sc := 0.8 + fposmod(r * 4.0, 1.0) * 0.8
+			_spr("dc_shr1v" if dk == "v" else "dc_shr1", x, gy, -18.0 * sc, 55.0 * sc, 36.0 * sc, 55.0 * sc)
+		elif r < 0.53:
+			_spr("dc_shr2", x, gy, -13, 36, 26, 36)
+		elif r < 0.66:
+			var sc2 := 0.9 + fposmod(r * 7.0, 1.0) * 0.5
+			_spr("dc_vine1v" if dk == "v" else "dc_vine1", x, gy, -30.0 * sc2, 150.0 * sc2, 100.0 * sc2, 146.0 * sc2, 0, 0.22)
+		elif r < 0.74:
+			_spr("dc_vine2", x, gy, -32, 128, 100, 118, 0, 0.22)
+
 func _draw_props() -> void:
+	_draw_ground_decor()
 	_draw_decor()
 	var f := ThemeDB.fallback_font
 	var tk6 := (Time.get_ticks_msec() / 100) % 9
