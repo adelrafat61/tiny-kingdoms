@@ -62,3 +62,6 @@ Skeleton leap-hop (random direction flip while patrolling, forward leaps while c
 - Viet281101/CastlevaniaJS: LICENSE says all source code (HTML/JS/CSS) is MIT. Usable with attribution; art/brands excluded.
 - JSLegendDev/JavaScript-Metroidvania, laamp/TinyVania: no LICENSE file found at raw main/LICENSE. No licence means all rights reserved. NOT used.
 - kwarc87/lost-days-of-spring: "All rights reserved", portfolio viewing only. NOT used.
+
+## Minimap fog (original code)
+Minimap edges now only draw between explored zones (faint dashed lead if one end is unexplored). No external source.
