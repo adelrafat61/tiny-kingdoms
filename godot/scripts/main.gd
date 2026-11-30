@@ -22,6 +22,7 @@ var warn_t := false
 var warn_f := false
 var bossbar: ProgressBar
 var boss_ref = null
+var arena_on := false
 var W = preload("res://scripts/world.gd")
 var E = preload("res://scripts/enemy.gd")
 var ui
@@ -93,6 +94,7 @@ func load_zone(zi: int, x: float, sub: String = "") -> void:
 	hero.global_position = Vector2(x if x >= 0.0 else 220.0, world.surface_y(x if x >= 0.0 else 220.0) - 4.0)
 	hero.velocity = Vector2.ZERO
 	boss_ref = null
+	arena_on = false
 	_spawn_layout(data)
 	_spawn_npcs()
 	say(String(data.get("name", "")), 2.5)
@@ -308,7 +310,15 @@ func _process(delta: float) -> void:
 		bossbar.visible = true
 		bossbar.max_value = boss_ref.max_hp
 		bossbar.value = boss_ref.hp
+		if boss_ref.state != "patrol" and not arena_on:
+			arena_on = true
+			say("THE ARENA SEALS!", 2.0)
+		if arena_on:
+			hero.global_position.x = clampf(hero.global_position.x, boss_ref.home - 520.0, boss_ref.home + 520.0)
 	else:
+		if arena_on:
+			arena_on = false
+			say("THE SEAL BREAKS", 2.0)
 		bossbar.visible = false
 	if TouchState.take("potion"):
 		_potion()
