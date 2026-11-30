@@ -305,10 +305,11 @@ func _portrait_fix() -> void:
 		add_child(cl)
 		rot_label = Label.new()
 		rot_label.text = "TURN YOUR PHONE SIDEWAYS (landscape) for the full game view"
-		rot_label.position = Vector2(60, 8)
+		rot_label.position = Vector2(60, 505)
 		rot_label.add_theme_color_override("font_color", Color("#ffd54f"))
 		cl.add_child(rot_label)
 	rot_label.visible = portrait
+	cam.zoom = Vector2(2.1, 2.1) if portrait else Vector2(1.35, 1.35)
 
 func _input(ev: InputEvent) -> void:
 	if not fs_tried and ev is InputEventScreenTouch and ev.pressed and OS.has_feature("web"):
