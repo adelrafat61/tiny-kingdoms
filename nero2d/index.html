@@ -1232,11 +1232,11 @@ function drawMini(){if(panel||mapOpen||mode!=='game')return;
  const sx=(mw-22)/(x1-x0),sy=(mh-22)/(y1-y0),sc=Math.min(sx,sy);
  const px=v=>mx+11+(v-x0)*sc,py=v=>my+11+(v-y0)*sc;
  ui.lineWidth=1.5;const sz=i=>!!(S.seen[i]||i<=zone);
- const edge=(u,v)=>{const a=sz(u),b=sz(v);if(!a&&!b)return;ui.strokeStyle=a&&b?'rgba(170,150,220,.85)':'rgba(170,150,220,.3)';ui.setLineDash(a&&b?[]:[3,3]);ui.beginPath();ui.moveTo(px(N[u].cx),py(N[u].cy));ui.lineTo(px(N[v].cx),py(N[v].cy));ui.stroke();ui.setLineDash([]);};
+ const edge=(u,v)=>{const a=sz(u),b=sz(v);ui.strokeStyle=a&&b?'rgba(170,150,220,.85)':a||b?'rgba(170,150,220,.34)':'rgba(150,132,196,.16)';ui.setLineDash(a&&b?[]:[3,3]);ui.beginPath();ui.moveTo(px(N[u].cx),py(N[u].cy));ui.lineTo(px(N[v].cx),py(N[v].cy));ui.stroke();ui.setLineDash([]);};
  for(let i=1;i<MAIN;i++)edge(i-1,i);
  for(let i=MAIN;i<ZONES.length;i++)edge(ZONES[i].parent,i);
  for(const n of N){const cur=n.zi===zone,seen=S.seen[n.zi]||n.zi<=zone;
-  if(!seen&&!cur){const nb=n.zi<MAIN?[n.zi-1,n.zi+1]:[ZONES[n.zi].parent];if(nb.some(j=>j>=0&&j<ZONES.length&&sz(j))||(n.zi>=MAIN?false:false)||ZONES.some((z,j)=>j>=MAIN&&z.parent===n.zi&&sz(j))){ui.fillStyle='rgba(170,150,220,.55)';ui.font='9px monospace';ui.textAlign='center';ui.fillText('?',px(n.cx),py(n.cy)+3);}continue;}
+  if(!seen&&!cur){ui.fillStyle='rgba(126,110,166,.55)';ui.fillRect(px(n.cx)-1.5,py(n.cy)-1.5,3,3);continue;}
   ui.fillStyle=cur?'#ffd54f':seen?'#6cc98a':'#241d38';
   ui.fillRect(px(n.cx)-4,py(n.cy)-3.5,8,7);}
  const cn=N[zone],pu=.5+.5*Math.sin(tick*.1);
