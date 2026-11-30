@@ -288,7 +288,7 @@ func _process(delta: float) -> void:
 	else:
 		cam.offset = Vector2.ZERO
 	hud_l.text = "HP %d / %d   LV %d  XP %d/%d   GOLD %d" % [hero.hp, hero.max_hp, G.level, G.xp, G.level * 60, G.gold]
-	hud_r.text = "%s  %s    MP %d/%d  HEARTS %d  POTIONS %d   [U bolt 25mp  O axe 2h  P cross 3h  Q potion  I gear]" % [String(world.Z.get("name", "")), near_hint, int(G.mp), G.max_mp(), G.hearts, G.potions]
+	hud_r.text = "%s  %s    MP %d/%d  HEARTS %d  POTIONS %d   [U bolt  O axe  P cross  Q potion  I gear  M map]" % [String(world.Z.get("name", "")), near_hint, int(G.mp), G.max_mp(), G.hearts, G.potions]
 	if msg_t > 0.0:
 		msg_t -= delta
 		if msg_t <= 0.0:
@@ -411,6 +411,12 @@ func _unhandled_input(ev: InputEvent) -> void:
 			else:
 				hero.set_physics_process(false)
 				ui.open_panel("gear")
+		elif ev.keycode == KEY_M:
+			if ui.panel.visible:
+				ui.close_panel()
+			else:
+				hero.set_physics_process(false)
+				ui.open_panel("map")
 		elif ev.keycode == KEY_Q and G.potions > 0 and hero.hp < hero.max_hp:
 			G.potions -= 1
 			hero.hp = mini(hero.max_hp, hero.hp + 45)

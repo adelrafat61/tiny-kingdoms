@@ -88,6 +88,18 @@ func close_panel() -> void:
 func refresh() -> void:
 	for c in plist.get_children():
 		c.queue_free()
+	if mode == "map":
+		_hdr("MAP  -  waystones %d / %d   (M / Esc to close)" % [G.ways.size(), Db.D["ALLWAYS"].size()])
+		_btn("[close]", close_panel)
+		var rl := "RELICS:  WING %s   DASH %s   GLIDE %s" % ["[X]" if G.relics.has("dj") else "[ ]", "[X]" if G.relics.has("ad") else "[ ]", "[X]" if G.relics.has("gl") else "[ ]"]
+		_hdr(rl)
+		for w in Db.D["ALLWAYS"]:
+			var zn := String(Db.zones()[int(w["zi"])]["name"])
+			if G.ways.has(w["id"]):
+				_btn("%s  (x %d)   - travel" % [zn, int(w["x"])], func(): _travel(w))
+			else:
+				_hdr("%s  (x %d)   - not attuned" % [zn, int(w["x"])])
+		return
 	var head := "GHURAB'S SHOP  -  gold %d" % G.gold if mode == "shop" else "GEAR  -  gold %d" % G.gold
 	_hdr(head + "    (I / Esc to close)")
 	_btn("[close]", close_panel)
@@ -156,3 +168,8 @@ func _craft(r: Dictionary) -> void:
 		G.inv.append(r["out"])
 	G.save()
 	refresh()
+
+func _travel(w: Dictionary) -> void:
+	panel.visible = false
+	closed.emit()
+	main.load_zone(int(w["zi"]), float(w["x"]) + 40.0)
