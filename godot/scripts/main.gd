@@ -39,11 +39,11 @@ func _ready() -> void:
 	hero.died.connect(_on_hero_died)
 	add_child(hero)
 	cam = Camera2D.new()
-	cam.zoom = Vector2(1.35, 1.35)
+	cam.zoom = Vector2(1.0, 1.0)
 	cam.position_smoothing_enabled = true
 	cam.position_smoothing_speed = 7.0
 	cam.limit_top = -240
-	cam.limit_bottom = 560
+	cam.limit_bottom = 620
 	add_child(cam)
 	cam.make_current()
 	_build_hud()
@@ -291,6 +291,7 @@ func _on_enemy_died(e) -> void:
 		hero.hp = mini(hero.max_hp, hero.hp + 6)
 	G.save()
 
+var cam_y := 270.0
 var rot_label: Label
 var fs_tried := false
 
@@ -309,7 +310,7 @@ func _portrait_fix() -> void:
 		rot_label.add_theme_color_override("font_color", Color("#ffd54f"))
 		cl.add_child(rot_label)
 	rot_label.visible = portrait
-	cam.zoom = Vector2(2.1, 2.1) if portrait else Vector2(1.35, 1.35)
+	cam.zoom = Vector2(1.6, 1.6) if portrait else Vector2(1.0, 1.0)
 
 func _input(ev: InputEvent) -> void:
 	if not fs_tried and ev is InputEventScreenTouch and ev.pressed and OS.has_feature("web"):
@@ -320,7 +321,9 @@ func _process(delta: float) -> void:
 	if hero == null or cam == null or world == null:
 		return
 	_portrait_fix()
-	cam.position = hero.global_position + Vector2(0, -46)
+	var cyt: float = 270.0 + minf(0.0, hero.global_position.y - 420.0) * 0.6
+	cam_y = lerpf(cam_y, cyt, 0.08)
+	cam.position = Vector2(hero.global_position.x + (hero.facing * 40.0 if hero.get('facing') != null else 0.0), cam_y)
 	if shake_t > 0.0:
 		shake_t -= delta
 		var k := clampf(shake_t * 7.0, 0.0, 1.0)

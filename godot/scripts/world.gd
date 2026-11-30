@@ -22,6 +22,7 @@ var ladders: Array = []
 var terrain_draw: Node2D
 var props: Node2D
 var decor: Array = []
+var grade_mat: ShaderMaterial
 var _pt := 0.0
 var sky_layer: CanvasLayer
 
@@ -208,6 +209,38 @@ func _build_backdrop(sub: bool) -> void:
 	add_child(sky_layer)
 	var layers: Array = zb["layers"]
 	var par: Array = zb["par"]
+	var tc := _col(String(zb.get("tint", "rgba(70,40,90,.2)")))
+	var mx := maxf(tc.r, maxf(tc.g, tc.b))
+	var mn := minf(tc.r, minf(tc.g, tc.b))
+	var hh := 0.0
+	if mx - mn > 0.0:
+		if mx == tc.r:
+			hh = fposmod((tc.g - tc.b) / (mx - mn), 6.0)
+		elif mx == tc.g:
+			hh = (tc.b - tc.r) / (mx - mn) + 2.0
+		else:
+			hh = (tc.r - tc.g) / (mx - mn) + 4.0
+	var tgt := _hsl(hh / 6.0, 0.44, 0.46)
+	var sh := Shader.new()
+	sh.code = "shader_type canvas_item;\nuniform vec3 target;\nvoid fragment(){vec4 c=texture(TEXTURE,UV);float g=dot(c.rgb,vec3(.299,.587,.114));vec3 d=mix(c.rgb,vec3(g),.85);float tl=dot(target,vec3(.299,.587,.114));vec3 col=clamp(target+(g-tl),0.0,1.0);d=mix(d,col,.85);d*=mix(vec3(1.0),vec3(.408,.329,.518),.95);COLOR=vec4(d,c.a);}"
+	grade_mat = ShaderMaterial.new()
+	grade_mat.shader = sh
+	grade_mat.set_shader_parameter("target", Vector3(tgt.r, tgt.g, tgt.b))
+	var tfar: Texture2D = Db.tex("cv_far")
+	if tfar != null:
+		var pf := Parallax2D.new()
+		pf.scroll_scale = Vector2(0.03, 0.25)
+		pf.repeat_size = Vector2(1296, 0)
+		pf.repeat_times = 3
+		pf.z_index = -21
+		var sf := Sprite2D.new()
+		sf.texture = tfar
+		sf.material = grade_mat
+		sf.centered = false
+		sf.position = Vector2(0, -100)
+		sf.scale = Vector2(1296.0 / tfar.get_width(), 648.0 / tfar.get_height())
+		pf.add_child(sf)
+		add_child(pf)
 	for i in layers.size():
 		var key := String(layers[i])
 		var t: Texture2D = Db.tex(key)
@@ -220,6 +253,7 @@ func _build_backdrop(sub: bool) -> void:
 		pl.z_index = -20 + i
 		var sp := Sprite2D.new()
 		sp.texture = t
+		sp.material = grade_mat
 		sp.centered = false
 		sp.position = Vector2(0, -100)
 		sp.scale = Vector2(1152.0 / t.get_width(), 648.0 / t.get_height())
@@ -234,11 +268,30 @@ func _build_backdrop(sub: bool) -> void:
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tl.add_child(tr)
 	var sr := ColorRect.new()
-	sr.color = Color(0.024, 0.02, 0.055, 0.26)
+	sr.color = Color(0, 0, 0, 0.0)
 	sr.set_anchors_preset(Control.PRESET_FULL_RECT)
 	sr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tl.add_child(sr)
 	add_child(tl)
+	var vl := CanvasLayer.new()
+	vl.layer = 5
+	var gt := GradientTexture2D.new()
+	var gr := Gradient.new()
+	gr.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	gr.colors = PackedColorArray([Color(0.016, 0.008, 0.047, 0.0), Color(0.016, 0.008, 0.047, 0.0), Color(0.016, 0.008, 0.047, 0.45)])
+	gt.gradient = gr
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 480
+	gt.height = 270
+	var vr := TextureRect.new()
+	vr.texture = gt
+	vr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vr.stretch_mode = TextureRect.STRETCH_SCALE
+	vr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vl.add_child(vr)
+	add_child(vl)
 
 func _draw_terrain() -> void:
 	var fl := _col(String(Z.get("floor", "#1c1626")))
@@ -331,11 +384,33 @@ func _draw_terrain() -> void:
 			terrain_draw.draw_rect(Rect2(l["x"] - 14, ry, 28, 4), Color("#7a5c34"))
 			ry += 18.0
 
+func _hsl(h: float, sat: float, l: float) -> Color:
+	var c := (1.0 - absf(2.0 * l - 1.0)) * sat
+	var hp := h * 6.0
+	var x := c * (1.0 - absf(fposmod(hp, 2.0) - 1.0))
+	var r := 0.0
+	var g := 0.0
+	var b := 0.0
+	if hp < 1.0: r = c; g = x
+	elif hp < 2.0: r = x; g = c
+	elif hp < 3.0: g = c; b = x
+	elif hp < 4.0: g = x; b = c
+	elif hp < 5.0: r = x; b = c
+	else: r = c; b = x
+	var m := l - c / 2.0
+	return Color(r + m, g + m, b + m)
+
+func _i32(v: int) -> int:
+	v &= 0xFFFFFFFF
+	if v >= 0x80000000:
+		v -= 0x100000000
+	return v
+
 func _h1(x: int) -> float:
-	var h := (x * 2654435761) & 0xFFFFFFFF
-	h ^= h >> 13
-	h = (h * 2246822519) & 0xFFFFFFFF
-	h ^= h >> 16
+	var h := int(fposmod(float(x) * 2654435761.0, 4294967296.0))
+	h = _i32(h ^ (h >> 13))
+	h = int(fposmod(float(h) * 2246822519.0, 4294967296.0))
+	h = _i32(h ^ (h >> 16))
 	return float(h) / 4294967296.0
 
 func _spr(key: String, cx: float, gy: float, ox: float, up: float, w: float, h: float, fr := 0, alpha := 1.0) -> void:
@@ -361,8 +436,7 @@ func _build_decor() -> void:
 	for bd in Z.get("bdoors", []): pts.append(float(bd["x"]))
 	for g in int(width / 230.0):
 		var rx := float(g * 230 + int(_h1(g * 7 + zone_idx * 131) * 160.0))
-		var r := _h1(g * 13 + zone_idx * 977)
-		if r > 0.62 or rx < 200.0 or rx > width - 300.0:
+		if rx < 200.0 or rx > width - 300.0:
 			continue
 		if ground_y(rx) == INF or ground_y(rx - 30.0) == INF or ground_y(rx + 30.0) == INF:
 			continue
@@ -378,7 +452,7 @@ func _build_decor() -> void:
 		decor.append({"x": rx, "k": int((_h1(g * 31 + zone_idx) + 0.5) * 15.0), "g": g})
 	for i in int(width / 16.0):
 		var hs := _h1(i * 3 + zone_idx * 17)
-		if hs > 0.795 and hs <= 0.86:
+		if hs + 0.5 > 0.795 and hs + 0.5 <= 0.86:
 			var x := i * 16.0
 			var ga := ground_y(x)
 			if ga != INF and absf(ga - ground_y(x + 16.0)) < 1.0:
@@ -397,6 +471,18 @@ func _draw_decor() -> void:
 					_spr("rock_0", x, gy, -14, 34, 52, 50)
 				else:
 					_spr("rock_3", x, gy, -6, 42, 34, 50)
+			1: _spr("pr_statue", x, gy, -30, 80, 60, 80)
+			2: _spr("pr_bones", x, gy, -22, 22, 44, 22)
+			5: _spr("pr_coffin", x, gy, -22, 66, 44, 66)
+			6:
+				_spr("pr_candel", x, gy, -18, 38, 36, 38)
+				_spr("vp_flame", x, gy, -9, 52, 18, 24, (tk / 2) % 34)
+			3:
+				if zi % 2 == 1:
+					_spr("dd_torch", x, gy, -17, 44, 34, 44, (tk / 5) % 4)
+				else:
+					_spr("pr_torch", x, gy, -20, 44, 40, 40, (tk / 6) % 6)
+				_spr("vp_flame", x, gy, -9, 58, 18, 24, (tk / 2) % 34)
 			7: _spr("vp_statue", x, gy, -24, 77, 47, 77)
 			8: _spr("vp_graves", x, gy, -34, 35, 68, 35)
 			9: _spr("vp_scare", x, gy, -40, 60, 80, 60)
