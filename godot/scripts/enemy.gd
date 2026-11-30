@@ -116,8 +116,13 @@ func _physics_process(delta: float) -> void:
 	if hero != null:
 		dx = hero.global_position.x - global_position.x
 		dist = absf(dx)
-	var aggro_r := 640.0 if boss else 340.0
-	if hero != null and dist < aggro_r and absf(hero.global_position.y - global_position.y) < 360.0:
+	var aggro_r := 560.0 if boss else 400.0
+	var deagg_r := 760.0 if boss else 540.0
+	if aggro and dist > deagg_r:
+		aggro = false
+	if Time.get_ticks_msec() - int(get_tree().root.get_meta("zone_t", 0)) < 4000:
+		pass
+	elif hero != null and dist < aggro_r and absf(hero.global_position.y - global_position.y) < 360.0:
 		aggro = true
 	var reach := bw * 0.5 + (70.0 if boss else 46.0)
 	if state == "charge_w":

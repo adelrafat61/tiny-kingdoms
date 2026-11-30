@@ -73,6 +73,7 @@ func _music_tick() -> void:
 	music.play_for(cur_zone, cur_sub != "", _boss_alive() and boss_ref.aggro)
 
 func load_zone(zi: int, x: float, sub: String = "") -> void:
+	get_tree().root.set_meta("zone_t", Time.get_ticks_msec())
 	if world != null:
 		world.queue_free()
 		world = null
