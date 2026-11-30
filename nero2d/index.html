@@ -1470,8 +1470,8 @@ function update(){
   advPrev=!!adv;if(dlgI<GH.length)dlgChar=Math.min(GH[dlgI].length,dlgChar+.8);
   if(dlgI>=GH.length){dlgI=-1;S.ghMet=1;save();panel='shop';}return;}
  if(panel){updateParts();return;}
- if(stopT>0){stopT--;return;}
  if(shakeT>0)shakeT--;
+ if(stopT>0){stopT--;return;}
  if(msgT>0)msgT--;
  if(tick%50===0&&AC)playBGM(trackFor());
  if(hero.dead&&hero.dlT>0){hero.dlT--;hero.vy+=0.5;hero.y+=hero.vy;hero.x+=hero.vx;hero.vx*=.97;const gy=groundY(hero.x);if(gy!==Infinity&&hero.y>=gy){hero.y=gy;hero.dlT=0;}}
