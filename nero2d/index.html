@@ -1786,7 +1786,7 @@ function update(){
     else bossMove(e,dmgB);}}
   if(e.state!==e.pst){if(Math.abs(e.x-hero.x)<650){if(e.state==='windup')sfx(d.fly?'screech':d.boss?'growl':'swing');else if(e.state==='strike')sfx(d.boss?'smash':'whack');}e.pst=e.state;}
   if(d.fly){const base=FLOOR-100+Math.sin(e.t*.05)*20;if(!d.shoots&&e.kind!=='ghost'){e.dv=Math.max(0,Math.min(1,(e.dv||0)+(e.state==='strike'?.14:-.07)));e.y=base*(1-e.dv)+(hero.y-55)*e.dv;if(e.state==='windup')e.y=base-14;}else e.y=base;}
-  else{const g2=groundY(e.x);
+  else{const g2=(()=>{const g=groundY(e.x);if(g===Infinity)return g;const st=stairY(e.x);return st<g?st:g;})();
    if(g2===Infinity){e.x-=e.face*Math.max(1,d.spd);e.pdir=-e.pdir;e.face=-e.face;} // never walk into pits
    else e.y+=(g2-e.y)*.5;}
   if(Math.abs(e.x-hero.x)<(e.w+40)/2&&Math.abs((e.y-e.h/2)-(hero.y-50))<(e.h+80)/2-8&&hero.hurtT<=0&&!hero.dead){
@@ -1928,7 +1928,8 @@ const VPOS=[1160,1230,1300];
 let VILL=VPOS.map((x,i)=>({x,hp:30,max:30,alive:1,name:['PIP','HESTA','DORAN'][i],anim:['vgirl_idle','war_idle','countess_idle'][i],frame:0,ft:0}));
 let RAID={on:false,wait:0};
 const ELDER={x:1400,name:'ELDER BRANNOC',anim:'war_idle',sc:1.15,frame:0,ft:0};
-function npcGround(x){let g=groundY(x);return g===Infinity?FLOOR:g;}
+function stairY(x){let b=Infinity;for(const p of (STAGE.plats||[])){if(!p.sl)continue;if(x>=p.x-p.w/2&&x<=p.x+p.w/2){const t=(x-(p.x-p.w/2))/p.w,yy=p.y+38*(p.sl>0?1-t:t);if(yy<b)b=yy;}}return b;}
+function npcGround(x){let g=groundY(x);if(g===Infinity)return FLOOR;const st=stairY(x);return st<g?st:g;}
 function npcNear(){if(inSub||npcDlg||dlgI>=0||introI>=0)return null;
  for(const n of NPCS)if(n.zone===zone&&Math.abs(hero.x-n.x)<70)return n;
  if(zone===0&&Math.abs(hero.x-ELDER.x)<70)return ELDER;return null;}
