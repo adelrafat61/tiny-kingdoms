@@ -88,3 +88,4 @@ Source files: src/dra/6E42C.c (SetSpeedX/jump/fall setup, backdash), 6FDF8.c (gr
 Added two ungated two-way shortcuts so the zone graph has loops without relics: WORM TUNNEL (zone 3 x7600 <-> zone 1 x4200) and SEXTON PASSAGE (zone 6 x9000 <-> zone 4 x6000). Idea from general metroidvania shortcut design; no external code.
 - Hard landing (6FDF8.c, vy > 6.875 = 16.5): 14-frame control lock, camera shake. Lock length is my estimate, the decomp gives only the threshold and the call to the landing step.
 - Village calm: no ambient layout enemies in zone 0 x600-1500 (original design); raid event still spawns its own.
+- Death launch (decomp: vy -3.25, vx -1.25 x2.4 scale): applied on death; the arc integration is original (gravity 0.5).
