@@ -25,6 +25,7 @@ var facing := 1
 var hp := 120
 var max_hp := 120
 var sprite: AnimatedSprite2D
+var slash: Node2D
 var coyote := 0.0
 var buf := 0.0
 var invuln := 0.0
@@ -45,7 +46,7 @@ func _ready() -> void:
 	SheetArt.add_anim(sf, "idle", "res://art/rh_Idle.png", 128, 64, 10.0, true)
 	SheetArt.add_anim(sf, "walk", "res://art/rh_Walk.png", 128, 64, 15.0, true)
 	SheetArt.add_anim(sf, "run", "res://art/rh_Run.png", 128, 64, 16.0, true)
-	SheetArt.add_anim(sf, "attack", "res://art/rh_Attack.png", 128, 64, 16.0, false)
+	SheetArt.add_anim(sf, "attack", "res://art/rh_Attack.png", 128, 64, 13.0, false)
 	SheetArt.add_anim(sf, "attack2", "res://art/rh_Attack2.png", 128, 64, 16.0, false)
 	SheetArt.add_anim(sf, "hit", "res://art/rh_Hit.png", 128, 64, 12.0, false)
 	SheetArt.add_anim(sf, "roll", "res://art/rh_Roll.png", 128, 64, 18.0, false)
@@ -58,6 +59,9 @@ func _ready() -> void:
 	sprite.offset = Vector2(0, -27)
 	sprite.scale = Vector2(SC, SC)
 	add_child(sprite)
+	slash = preload("res://scripts/slash_fx.gd").new()
+	slash.z_index = 5
+	add_child(slash)
 	sprite.animation_finished.connect(_on_anim_done)
 	sprite.frame_changed.connect(_on_frame)
 	sprite.play("idle")
@@ -198,6 +202,7 @@ func _on_frame() -> void:
 		atk_active = f >= 3 and f <= 5
 		if f == 3:
 			velocity.x = facing * 150.0
+			slash.fire(facing)
 
 func _on_anim_done() -> void:
 	if st == S.ATTACK:
