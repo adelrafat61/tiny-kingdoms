@@ -323,26 +323,77 @@ func _build_backdrop(sub: bool) -> void:
 		pf.add_child(sf)
 		add_child(pf)
 		pf.visible = not G.perf.contains("b")
-	for i in layers.size():
-		var key := String(layers[i])
-		var t: Texture2D = Db.tex(key)
-		if t == null:
-			continue
+	# background stack: layers are baked into at most 3 depth bands (one SubViewport render each, done once) so the GPU
+	# draws 3 full-screen layers instead of up to 7 shader-graded ones. perf letter "u" keeps the old per-layer path.
+	var nl := layers.size()
+	var bands: Array = []
+	if G.perf.contains("u") or nl <= 3:
+		for i in nl:
+			bands.append([i])
+	else:
+		var per := int(ceil(float(nl) / 3.0))
+		var cur: Array = []
+		for i in nl:
+			cur.append(i)
+			if cur.size() >= per:
+				bands.append(cur)
+				cur = []
+		if cur.size() > 0:
+			bands.append(cur)
+	var bi := 0
+	for band: Array in bands:
 		var pl := Parallax2D.new()
-		pl.scroll_scale = Vector2(float(par[i]), 0.25)
+		var pmean := 0.0
+		for i in band:
+			pmean += float(par[i])
+		pmean /= float(band.size())
+		pl.scroll_scale = Vector2(pmean, 0.25)
 		pl.repeat_size = Vector2(1152, 0)
 		pl.repeat_times = 3
-		pl.z_index = -20 + i
-		var sp := Sprite2D.new()
-		sp.texture = t
-		if not G.perf.contains("g"):
-			sp.material = grade_mat
-		sp.centered = false
-		sp.position = Vector2(0, -100)
-		sp.scale = Vector2(1152.0 / t.get_width(), 648.0 / t.get_height())
-		pl.add_child(sp)
+		pl.z_index = -20 + int(band[0])
+		var holder: Node = pl
+		var baked: bool = band.size() > 1
+		var sv: SubViewport = null
+		if baked:
+			sv = SubViewport.new()
+			sv.size = Vector2i(1152, 648)
+			sv.transparent_bg = true
+			sv.disable_3d = true
+			sv.render_target_update_mode = SubViewport.UPDATE_ONCE
+			add_child(sv)
+			holder = sv
+		var any := false
+		for i in band:
+			var t: Texture2D = Db.tex(String(layers[i]))
+			if t == null:
+				continue
+			any = true
+			var sp := Sprite2D.new()
+			sp.texture = t
+			if not G.perf.contains("g"):
+				sp.material = grade_mat
+			sp.centered = false
+			if baked:
+				sp.position = Vector2(0, 0)
+				sp.scale = Vector2(1152.0 / t.get_width(), 648.0 / t.get_height())
+			else:
+				sp.position = Vector2(0, -100)
+				sp.scale = Vector2(1152.0 / t.get_width(), 648.0 / t.get_height())
+			holder.add_child(sp)
+		if not any:
+			pl.queue_free()
+			if sv != null:
+				sv.queue_free()
+			continue
+		if baked:
+			var out := Sprite2D.new()
+			out.texture = sv.get_texture()
+			out.centered = false
+			out.position = Vector2(0, -100)
+			pl.add_child(out)
 		add_child(pl)
 		pl.visible = not G.perf.contains("b")
+		bi += 1
 	# zone tint + scrim so the playfield keeps contrast
 	var tl := CanvasLayer.new()
 	tl.layer = -5
