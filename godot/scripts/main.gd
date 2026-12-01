@@ -334,6 +334,16 @@ func _portrait_fix() -> void:
 	cam.zoom = Vector2(1.6, 1.6) if portrait else Vector2(1.0, 1.0)
 
 func _input(ev: InputEvent) -> void:
+	if (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT) or (ev is InputEventScreenTouch and ev.pressed):
+		var p: Vector2 = ev.position
+		if p.y >= 4.0 and p.y <= 28.0 and p.x >= 784.0 and hero != null and hero.hp > 0 and not ui.is_open():
+			if p.x < 836.0:
+				TouchState.press("map")
+			elif p.x < 892.0:
+				TouchState.press("gear")
+			elif p.x < 952.0:
+				hero.set_physics_process(false)
+				ui.open_panel("shop")
 	if ev is InputEventScreenTouch and touch_root != null:
 		touch_root.visible = true
 	elif ev is InputEventKey and touch_root != null and touch_root.visible and not DisplayServer.is_touchscreen_available():
