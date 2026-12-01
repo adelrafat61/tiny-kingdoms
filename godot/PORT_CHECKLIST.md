@@ -47,3 +47,5 @@ Updated 21:48.
 - Hawks and bats harass the idle hero in zone 0 (JS has none at this spot): to fix.
 - C (coded, not yet seen): additive torch/candle glow (world.gd glow node); no torch in x=900 view.
 - V (seen live 02:45): torch glow (warm additive halo around torch), ? markers over NPCs (Marna, Ghurab). Waystone shows [E] prompt.
+- V (seen live 03:17): touch buttons hidden on desktop; shown only on touch devices (phone path not re-tested live).
+- C: blood meter wired (starts 20, +2 per hero hit on enemy, saved). Bar fill 20% seen only after next live screenshot.

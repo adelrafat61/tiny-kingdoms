@@ -291,6 +291,7 @@ func _check_hits() -> void:
 			if pk.has("ls"):
 				hp = mini(max_hp, hp + maxi(1, int(dmg * float(pk["ls"]))))
 			e.take_hit(dmg, facing)
+			G.blood = minf(100.0, G.blood + 2.0)
 			Sfx.play("hit")
 			hit_landed.emit(e.global_position + Vector2(0, -46), dmg, crit)
 
@@ -416,6 +417,7 @@ func _sp_hit(sp: Dictionary) -> void:
 		if ok:
 			var dmg := int(G.atk() * float(sp["mul"]))
 			e.take_hit(dmg, facing if kind != "nova" else (-1 if d.x < 0.0 else 1))
+			G.blood = minf(100.0, G.blood + 2.0)
 			Sfx.play("hit")
 			hit_landed.emit(e.global_position + Vector2(0, -46), dmg, true)
 
