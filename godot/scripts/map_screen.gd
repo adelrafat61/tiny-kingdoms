@@ -14,7 +14,20 @@ const GOLD := Color("#c9a227")
 const GOLDL := Color("#ffd54f")
 const BONE := Color("#d8cfc0")
 
+var regions: Array = []
+func _region(zi: int) -> Dictionary:
+	if regions.is_empty():
+		var f := FileAccess.open("res://data/regions.json", FileAccess.READ)
+		if f != null:
+			var j = JSON.parse_string(f.get_as_text())
+			if j is Array:
+				regions = j
+	if zi >= 0 and zi < mini(MAIN, regions.size()):
+		return regions[zi]
+	return {}
+
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	size = Vector2(960, 540)
 	mouse_filter = MOUSE_FILTER_STOP
@@ -171,7 +184,11 @@ func _draw() -> void:
 	_t(rl, 480, 422, 14, BONE)
 	_t("dashed line = branch gate (needs the named relic)", 480, 398, 11, Color("#9a90b0"))
 	_t("tap a glowing waystone to travel there" if travel_mode else "branches open with relics found in the castle. Walk left from a branch to return.", 480, 444, 13, BONE)
-	_t("tap anywhere else to close", 480, 470, 11, Color("#8a80a0"))
+	_t("tap anywhere else to close", 480, 500, 11, Color("#8a80a0"))
+	# story region for the current zone (data/regions.json, from the story document)
+	var rg := _region(main.cur_zone)
+	if not rg.is_empty():
+		_t("REGION %d: %s   BOSS: %s" % [int(rg["n"]), String(rg["en"]).to_upper(), String(rg["boss_en"])], 480, 470, 12, GOLDL)
 
 # ---------- input ----------
 func _gui_input(e: InputEvent) -> void:
