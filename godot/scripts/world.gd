@@ -377,6 +377,72 @@ func _build_backdrop(sub: bool) -> void:
 	vl.add_child(vr)
 	add_child(vl)
 
+
+static var _stone_cache := {}
+
+func _hn(a: int, b: int, c: int) -> float:
+	var h := (a * 374761393 + b * 668265263 + c * 2147483647) & 0x7fffffff
+	h = ((h ^ (h >> 13)) * 1274126177) & 0x7fffffff
+	return float(h & 0xffff) / 65535.0
+
+func _stone_tex(base: Color, moss: bool) -> ImageTexture:
+	# seamless 256x256 masonry tile: per-brick tone, speckle, mortar, cracks, moss; coloured from the zone floor colour
+	var key := base.to_html() + str(moss)
+	if _stone_cache.has(key):
+		return _stone_cache[key]
+	var W := 256
+	var rock: Image = (load("res://art/ext/tx_rock.png") as Texture2D).get_image()
+	var mossi: Image = (load("res://art/ext/tx_moss.png") as Texture2D).get_image()
+	var img := Image.create(W, W, false, Image.FORMAT_RGBA8)
+	var bh := 16
+	var bw := 40
+	for y in W:
+		var row := y / bh
+		var off := (row % 2) * (bw / 2) + int(_hn(row, 3, 9) * 6.0)
+		for x in W:
+			var bx := (x + off) % W
+			var col := bx / bw
+			var lx := bx % bw
+			var ly := y % bh
+			var tone := 0.80 + 0.42 * _hn(row, col, 1)
+			var warm := _hn(row, col, 2) - 0.5
+			var c := Color(base.r * (tone + warm * 0.10), base.g * tone, base.b * (tone - warm * 0.10), 1.0)
+			c = c.lightened(0.10 + 0.10 * _hn(row, col, 7))
+			# real CC0 rock grain (ambientCG Rock030) modulates every brick
+			var rg := rock.get_pixel(x, y).r
+			c = Color(c.r * (0.62 + 0.76 * rg), c.g * (0.62 + 0.76 * rg), c.b * (0.62 + 0.76 * rg), 1.0)
+			# speckle and grain
+			var sp := _hn(x, y, 5)
+			c = c.darkened(0.10) if sp < 0.12 else (c.lightened(0.10) if sp > 0.92 else c)
+			# bevel: lit top-left, shaded bottom
+			if ly == 1:
+				c = c.lightened(0.30)
+			elif ly >= bh - 3:
+				c = c.darkened(0.24)
+			if lx == 1:
+				c = c.lightened(0.14)
+			# mortar
+			if ly == 0 or lx == 0 or lx == 1 and false:
+				c = base.darkened(0.55)
+			# chipped corner
+			if lx > bw - 5 and ly < 4 and _hn(row, col, 11) > 0.6:
+				c = base.darkened(0.45)
+			if moss and ly < 5 and _hn(row, col, 13) > 0.55 and _hn(x, y, 17) > 0.35:
+				var mc := mossi.get_pixel(x, y)
+				c = Color(mc.r * 0.55, mc.g * 0.62, mc.b * 0.45, 1.0)
+			img.set_pixel(x, y, c)
+	# hairline cracks (random walks)
+	for k in 7:
+		var cx := int(_hn(k, 1, 31) * W)
+		var cy := int(_hn(k, 2, 31) * W)
+		for st in 14 + int(_hn(k, 3, 31) * 14.0):
+			img.set_pixel(posmod(cx, W), posmod(cy, W), base.darkened(0.62))
+			cx += int(_hn(k, st, 37) * 3.0) - 1
+			cy += 1 if _hn(k, st, 41) > 0.35 else 0
+	var t := ImageTexture.create_from_image(img)
+	_stone_cache[key] = t
+	return t
+
 func _build_chunks() -> void:
 	# ground drawn in 960px chunks so off-screen chunks are culled (one huge canvas item was drawn in full every frame)
 	var cw := 960.0
@@ -391,6 +457,9 @@ func _draw_ground(node: Node2D, cx0: float, cx1: float) -> void:
 	var fl := _col(String(Z.get("floor", "#1c1626")))
 	var fe := _col(String(Z.get("floorEdge", "#2a2238")))
 	var n := cols.size()
+	var tex := _stone_tex(fl, zone_idx % 3 == 0)
+	node.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var lo := maxi(0, int(cx0 / 8.0))
 	var hi := mini(n - 1, int(cx1 / 8.0))
 	var i := lo
@@ -407,30 +476,27 @@ func _draw_ground(node: Node2D, cx0: float, cx1: float) -> void:
 		var top := poly.duplicate()
 		poly.append(Vector2(j * 8.0 + 8.0, FLOOR + 400.0))
 		poly.append(Vector2(i * 8.0, FLOOR + 400.0))
-		node.draw_colored_polygon(poly, fl)
+		var uv := PackedVector2Array()
+		for pv in poly:
+			uv.append(pv / 256.0)
+		node.draw_colored_polygon(poly, Color(1, 1, 1, 1), uv, tex)
+		var gcols := PackedColorArray()
+		for gi in poly.size():
+			gcols.append(Color(0.02, 0.012, 0.05, 0.0) if gi < top.size() else Color(0.02, 0.012, 0.05, 0.62))
+		node.draw_polygon(poly, gcols)
 		if top.size() > 1:
 			node.draw_polyline(top, fe, 4.0)
 			var hl := PackedVector2Array()
 			for v in top:
 				hl.append(v + Vector2(0, 3))
 			node.draw_polyline(hl, fl.lightened(0.14), 1.0)
-		var bk := Color(0, 0, 0, 0.30)
-		for bi in range(maxi(int(i * 8 / 16), int(cx0 / 16.0)), mini(int((j * 8 + 8) / 16), int(cx1 / 16.0))):
-			var ci := mini(bi * 2, n - 1)
-			var gy2: float = cols[ci]
-			if gy2 == INF:
-				continue
-			var row := 0
-			var ry := 8.0
-			while gy2 + ry < FLOOR + 380.0:
-				node.draw_rect(Rect2(bi * 16.0, gy2 + ry, 16, 2), bk)
-				if (bi + row) % 2 == 0:
-					node.draw_rect(Rect2(bi * 16.0, gy2 + ry, 2, 22), bk)
-				ry += 22.0
-				row += 1
 		i = j + 1
+
 func _draw_terrain() -> void:
 	var n := cols.size()
+	var wtex := _stone_tex(_col(String(Z.get("floor", "#1c1626"))), zone_idx % 3 == 0)
+	terrain_draw.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	terrain_draw.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# pits
 	for p in pits:
 		terrain_draw.draw_rect(Rect2(p["x0"], FLOOR - 4, p["x1"] - p["x0"], 420), Color("#0a0614"))
@@ -443,6 +509,7 @@ func _draw_terrain() -> void:
 		var rw: float = float(rm["x1"]) - rx
 		var ry: float = rm["y"]
 		terrain_draw.draw_rect(Rect2(rx, ry, rw, FLOOR - ry), Color(0.047, 0.031, 0.086, 0.78))
+		terrain_draw.draw_texture_rect(wtex, Rect2(rx, ry, rw, FLOOR - ry), true, Color(1, 1, 1, 0.22))
 		var by := ry + 14.0
 		while by < FLOOR:
 			terrain_draw.draw_rect(Rect2(rx, by, rw, 2), Color("#1e1630"))
@@ -465,6 +532,7 @@ func _draw_terrain() -> void:
 			terrain_draw.draw_line(Vector2(x0, yl), Vector2(x0 + p["w"], yr), Color("#4c4166"), 3.0)
 		elif int(p.get("st", 0)) != 0:
 			terrain_draw.draw_rect(Rect2(x0, p["y"], p["w"], FLOOR - p["y"]), Color("#241d36"))
+			terrain_draw.draw_texture_rect(wtex, Rect2(x0, p["y"] + 3.0, p["w"], FLOOR - p["y"] - 3.0), true, Color(1, 1, 1, 0.8))
 			terrain_draw.draw_rect(Rect2(x0, p["y"], p["w"], 3), Color("#4c4166"))
 		else:
 			var pw := maxf(p["w"] + 16.0, 80.0)
