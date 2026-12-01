@@ -395,15 +395,9 @@ func _build_backdrop(sub: bool) -> void:
 		pl.visible = not G.perf.contains("b")
 		bi += 1
 	# zone tint + scrim so the playfield keeps contrast
-	var tl := CanvasLayer.new()
-	tl.layer = -5
-	var tr := ColorRect.new()
-	tr.color = _col(String(zb.get("tint", "rgba(0,0,0,0)")))
-	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tl.add_child(tr)
-	add_child(tl)
-	tl.visible = not G.perf.contains("v")
+	# the old full-screen tint rect (drawn over the sky only) is folded into the sky colour: one fewer full-screen pass
+	var tint_c := _col(String(zb.get("tint", "rgba(0,0,0,0)")))
+	r.color = r.color.lerp(Color(tint_c.r, tint_c.g, tint_c.b), tint_c.a)
 	var vl := CanvasLayer.new()
 	vl.layer = 5
 	var gt := GradientTexture2D.new()
@@ -441,16 +435,6 @@ func _build_backdrop(sub: bool) -> void:
 		mr.stretch_mode = TextureRect.STRETCH_SCALE
 		mr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vl.add_child(mr)
-		# fine stone grain over the whole frame (ambientCG Rock030, CC0) so flat colour areas read as material
-		var grt := load("res://art/ext/tx_rock.png") as Texture2D
-		if grt != null:
-			var gr2 := TextureRect.new()
-			gr2.texture = grt
-			gr2.stretch_mode = TextureRect.STRETCH_TILE
-			gr2.set_anchors_preset(Control.PRESET_FULL_RECT)
-			gr2.modulate = Color(1, 1, 1, 0.07)
-			gr2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			vl.add_child(gr2)
 	add_child(vl)
 	vl.visible = not G.perf.contains("v")
 
