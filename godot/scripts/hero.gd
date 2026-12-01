@@ -134,9 +134,10 @@ func _ready() -> void:
 	_fit_scale()
 	var cs := CollisionShape2D.new()
 	var sh := RectangleShape2D.new()
-	sh.size = Vector2(26, 76)
+	sh.size = Vector2(28, 92)  # sprite is 91-96 px tall running, 116 idle; the old 76 px box left the head outside it
 	cs.shape = sh
-	cs.position = Vector2(0, -38)
+	cs.position = Vector2(0, -46)
+	cs.name = "Body"
 	add_child(cs)
 	collision_layer = 1
 	collision_mask = 8
@@ -433,8 +434,9 @@ func _set_state(s: int) -> void:
 		S.DEAD: anim = "death"
 	if s == S.IDLE and land_t > 0.0 and sprite.sprite_frames.has_animation("land"):
 		anim = "land"
-	if s != S.ATTACK:
-		sprite.play(anim)
+	if s == S.ATTACK or (skid_t > 0.0 and sprite.animation == "skid" and (s == S.WALK or s == S.RUN or s == S.IDLE)):
+		return
+	sprite.play(anim)
 
 func _check_hits() -> void:
 	if not atk_active:
@@ -517,6 +519,7 @@ func _process(_d: float) -> void:
 	elif not blk and sprite.animation == "block" and st == S.IDLE:
 		sprite.play("idle")
 	sprite.flip_h = (facing < 0) if art2 else (facing > 0)
+	_set_box(slide_t > 0.0 or crouching)
 	if slide_t > 0.0 or crouching:
 		if sprite.sprite_frames.has_animation("crouch") and art2:
 			if sprite.animation != "crouch":
@@ -541,6 +544,14 @@ func _process(_d: float) -> void:
 	elif st == S.WALK:
 		lean = 0.03
 	sprite.rotation = lerpf(sprite.rotation, lean * facing, 0.2)
+
+func _set_box(low: bool) -> void:
+	var cs: CollisionShape2D = get_node_or_null("Body")
+	if cs == null:
+		return
+	var h := 56.0 if low else 92.0
+	(cs.shape as RectangleShape2D).size.y = h
+	cs.position.y = -h * 0.5
 
 func _cast_sp(n: int) -> void:
 	var sp: Dictionary = SPECIALS[n - 1]
