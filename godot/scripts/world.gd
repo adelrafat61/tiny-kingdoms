@@ -394,17 +394,50 @@ func _stone_tex(base: Color, moss: bool) -> ImageTexture:
 	var rock: Image = (load("res://art/ext/tx_rock.png") as Texture2D).get_image()
 	var mossi: Image = (load("res://art/ext/tx_moss.png") as Texture2D).get_image()
 	var img := Image.create(W, W, false, Image.FORMAT_RGBA8)
-	var bh := 16
-	var bw := 40
+	# irregular masonry: rows of different heights, bricks of different widths, so courses do not read as a grid
+	var row_y: Array = []
+	var yy := 0
+	var ri := 0
+	while yy < W:
+		var h := 12 + int(_hn(ri, 77, 5) * 12.0)
+		if W - (yy + h) < 12:
+			h = W - yy
+		row_y.append([yy, h])
+		yy += h
+		ri += 1
+	var big_row := -1
+	var rowinfo: Array = []
+	for r in row_y.size():
+		var xs: Array = []
+		var xx := 0
+		var ci := 0
+		var jitter := int(_hn(r, 5, 5) * 30.0)
+		xs.append(0)
+		while xx < W:
+			var w := 22 + int(_hn(r, ci, 3) * 40.0)
+			if _hn(r, ci, 55) > 0.9:
+				w += 40
+			xx += w
+			if W - xx < 22:
+				xx = W
+			xs.append(xx)
+			ci += 1
+		rowinfo.append(xs)
 	for y in W:
-		var row := y / bh
-		var off := (row % 2) * (bw / 2) + int(_hn(row, 3, 9) * 6.0)
+		var row := 0
+		for r in row_y.size():
+			if y >= row_y[r][0] and y < row_y[r][0] + row_y[r][1]:
+				row = r
+		var bh: int = row_y[row][1]
+		var ly: int = y - row_y[row][0]
+		var xs: Array = rowinfo[row]
+		var col := 0
 		for x in W:
-			var bx := (x + off) % W
-			var col := bx / bw
-			var lx := bx % bw
-			var ly := y % bh
-			var tone := 0.80 + 0.42 * _hn(row, col, 1)
+			while col + 1 < xs.size() - 1 and x >= xs[col + 1]:
+				col += 1
+			var lx: int = x - xs[col]
+			var bw: int = xs[col + 1] - xs[col]
+			var tone := 0.72 + 0.55 * _hn(row, col, 1) + 0.18 * (_hn(x / 32, y / 32, 91) - 0.5)
 			var warm := _hn(row, col, 2) - 0.5
 			var c := Color(base.r * (tone + warm * 0.10), base.g * tone, base.b * (tone - warm * 0.10), 1.0)
 			c = c.lightened(0.10 + 0.10 * _hn(row, col, 7))
@@ -417,7 +450,7 @@ func _stone_tex(base: Color, moss: bool) -> ImageTexture:
 			# bevel: lit top-left, shaded bottom
 			if ly == 1:
 				c = c.lightened(0.30)
-			elif ly >= bh - 3:
+			elif ly >= bh - 2:
 				c = c.darkened(0.24)
 			if lx == 1:
 				c = c.lightened(0.14)
@@ -490,6 +523,46 @@ func _draw_ground(node: Node2D, cx0: float, cx1: float) -> void:
 			for v in top:
 				hl.append(v + Vector2(0, 3))
 			node.draw_polyline(hl, fl.lightened(0.14), 1.0)
+		# silhouette: embedded stones, roots and grass tufts break the straight top line; big soft stains break tile repetition
+		for k in range(i, j + 1, 2):
+			var gxk := k * 8.0
+			if gxk < cx0 or gxk > cx1:
+				continue
+			var hv := _hn(k, zone_idx, 201)
+			var gyk: float = cols[k]
+			if hv < 0.20:
+				var sw := 9.0 + _hn(k, 1, 202) * 20.0
+				var sh := 4.0 + _hn(k, 2, 202) * 8.0
+				var tone := 0.8 + 0.5 * _hn(k, 3, 202)
+				var rc := Color(fl.r * tone * 1.5, fl.g * tone * 1.5, fl.b * tone * 1.6, 1.0)
+				var rp := PackedVector2Array([Vector2(gxk - sw * 0.5, gyk + 2), Vector2(gxk - sw * 0.38, gyk - sh * 0.7), Vector2(gxk - sw * 0.1, gyk - sh), Vector2(gxk + sw * 0.25, gyk - sh * 0.85), Vector2(gxk + sw * 0.5, gyk + 2)])
+				node.draw_colored_polygon(rp, rc)
+				node.draw_polyline(PackedVector2Array([rp[0], rp[1], rp[2], rp[3], rp[4]]), rc.lightened(0.25), 1.0)
+			elif hv < 0.34:
+				var gc2 := Color(0.20 + 0.1 * _hn(k, 4, 202), 0.30 + 0.15 * _hn(k, 5, 202), 0.16, 1.0) if zone_idx % 3 == 0 else fe.lightened(0.18)
+				for bl in 4:
+					var bx := gxk + (bl - 1.5) * 3.0
+					var bhh := 5.0 + _hn(k, bl, 203) * 9.0
+					node.draw_line(Vector2(bx, gyk + 1), Vector2(bx + (_hn(k, bl, 204) - 0.5) * 6.0, gyk - bhh), gc2, 1.0)
+			elif hv < 0.40:
+				# hanging root / crack streak down the face
+				var ln := 30.0 + _hn(k, 6, 202) * 70.0
+				node.draw_line(Vector2(gxk, gyk + 4), Vector2(gxk + (_hn(k, 7, 202) - 0.5) * 14.0, gyk + 4 + ln), Color(0.02, 0.012, 0.04, 0.55), 2.0)
+		var sx := cx0
+		while sx < cx1:
+			var sv := _hn(int(sx / 60.0), zone_idx, 301)
+			var sk := int(sx / 8.0)
+			if sv > 0.45 and sk >= i and sk <= j and cols[sk] != INF:
+				var sy2: float = cols[sk] + 30.0 + _hn(sk, 1, 302) * 200.0
+				var sr := 30.0 + _hn(sk, 2, 302) * 60.0
+				var dark := sv > 0.75
+				var ccol := Color(0.01, 0.005, 0.03, 0.22) if dark else Color(0.15, 0.30, 0.14, 0.12)
+				var ell := PackedVector2Array()
+				for q in 14:
+					var an := q * TAU / 14.0
+					ell.append(Vector2(sx + cos(an) * sr * 1.6, sy2 + sin(an) * sr * 0.5))
+				node.draw_colored_polygon(ell, ccol)
+			sx += 60.0
 		i = j + 1
 
 func _draw_terrain() -> void:
