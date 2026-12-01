@@ -664,8 +664,14 @@ func _draw_terrain() -> void:
 		if int(p.get("sl", 0)) != 0:
 			var yl: float = p["y"] + (38.0 if p["sl"] > 0 else 0.0)
 			var yr: float = p["y"] + (0.0 if p["sl"] > 0 else 38.0)
-			terrain_draw.draw_colored_polygon(PackedVector2Array([Vector2(x0, yl), Vector2(x0 + p["w"], yr), Vector2(x0 + p["w"], FLOOR), Vector2(x0, FLOOR)]), Color("#231b36"))
+			var sp := PackedVector2Array([Vector2(x0, yl), Vector2(x0 + p["w"], yr), Vector2(x0 + p["w"], FLOOR), Vector2(x0, FLOOR)])
+			var suv := PackedVector2Array()
+			for sv in sp:
+				suv.append(sv / 256.0)
+			terrain_draw.draw_colored_polygon(sp, Color("#231b36"))
+			terrain_draw.draw_colored_polygon(sp, Color(1, 1, 1, 0.9), suv, wtex)
 			terrain_draw.draw_line(Vector2(x0, yl), Vector2(x0 + p["w"], yr), Color("#4c4166"), 3.0)
+			terrain_draw.draw_line(Vector2(x0, yl + 3.0), Vector2(x0 + p["w"], yr + 3.0), Color(0.6, 0.55, 0.75, 0.35), 1.0)
 		elif int(p.get("st", 0)) != 0:
 			terrain_draw.draw_rect(Rect2(x0, p["y"], p["w"], FLOOR - p["y"]), Color("#241d36"))
 			terrain_draw.draw_texture_rect(wtex, Rect2(x0, p["y"] + 3.0, p["w"], FLOOR - p["y"] - 3.0), true, Color(1, 1, 1, 0.8))
@@ -675,6 +681,7 @@ func _draw_terrain() -> void:
 			var xs: float = p["x"] - pw / 2.0
 			var y0: float = p["y"]
 			terrain_draw.draw_rect(Rect2(xs, y0, pw, 18), Color("#332a3e"))
+			terrain_draw.draw_texture_rect(wtex, Rect2(xs, y0, pw, 18), true, Color(1, 1, 1, 0.85))
 			terrain_draw.draw_rect(Rect2(xs, y0, pw, 5), Color("#4e4258"))
 			terrain_draw.draw_rect(Rect2(xs + 1, y0, pw - 2, 2), Color("#77688f"))
 			terrain_draw.draw_rect(Rect2(xs, y0 + 17, pw, 2), Color(0.02, 0.016, 0.047, 0.45))
