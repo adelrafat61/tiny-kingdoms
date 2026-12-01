@@ -41,3 +41,29 @@ static func add_contact_shadow(parent: Node2D, width: float) -> void:
 	s.modulate = Color(0, 0, 0, 0.55)
 	s.z_index = -1
 	parent.add_child(s)
+
+static var _flash_shader: Shader = null
+
+# flat full-sprite tint flash (not a blink): solid red for ~60 ms, then purple fading out over ~150 ms
+static func flash_hit(spr: CanvasItem) -> void:
+	if G.perf.contains("f") or spr == null:
+		return
+	if _flash_shader == null:
+		_flash_shader = Shader.new()
+		_flash_shader.code = "shader_type canvas_item;\nuniform vec4 flash : source_color = vec4(0.0);\nvoid fragment() {\n\tvec4 c = COLOR;\n\tCOLOR = vec4(mix(c.rgb, flash.rgb, flash.a), c.a);\n}\n"
+	var m: ShaderMaterial = spr.material as ShaderMaterial
+	if m == null or m.shader != _flash_shader:
+		m = ShaderMaterial.new()
+		m.shader = _flash_shader
+		spr.material = m
+	m.set_shader_parameter("flash", Color(1.0, 0.12, 0.1, 1.0))
+	var tw := spr.create_tween()
+	tw.tween_interval(0.06)
+	tw.tween_method(func(a: float): m.set_shader_parameter("flash", Color(0.55, 0.2, 0.85, a)), 0.85, 0.0, 0.15)
+
+# brief hit-stop: both animations freeze, then time resumes (timer ignores time scale)
+static func hit_stop(tree: SceneTree, secs: float) -> void:
+	if G.perf.contains("f") or tree == null or Engine.time_scale < 0.5:
+		return
+	Engine.time_scale = 0.04
+	tree.create_timer(secs, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)

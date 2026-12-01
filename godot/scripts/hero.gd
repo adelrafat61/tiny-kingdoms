@@ -318,6 +318,7 @@ func _check_hits() -> void:
 			if pk.has("ls"):
 				hp = mini(max_hp, hp + maxi(1, int(dmg * float(pk["ls"]))))
 			e.take_hit(dmg, facing)
+			SheetArt.hit_stop(get_tree(), 0.07)
 			G.blood = minf(100.0, G.blood + 2.0)
 			Sfx.play("hit")
 			hit_landed.emit(e.global_position + Vector2(0, -46), dmg, crit)

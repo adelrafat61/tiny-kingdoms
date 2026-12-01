@@ -264,9 +264,7 @@ func take_hit(dmg: int, from_dir: int) -> void:
 			var ph: Array = d.get("ph", [])
 			if ph.size() >= phase - 1 and phase >= 2:
 				get_tree().get_first_node_in_group("main").say(String(ph[mini(phase - 2, ph.size() - 1)]))
-	sprite.modulate = Color(2.2, 2.2, 2.4)
-	var tw := create_tween()
-	tw.tween_property(sprite, "modulate", Color(1, 1, 1), 0.12)
+	SheetArt.flash_hit(sprite)
 	if hp <= 0:
 		dead = true
 		collision_layer = 0
