@@ -97,8 +97,8 @@ func _ready() -> void:
 	SheetArt.add_anim(sf, "sp3", "res://art/rh_SP3.png", 128, 64, 10.0 / (20.0 / 60.0), false)
 	# Adel's own sheet (cleared for use): run 6, rapier 4 (contact on frame 2, the arc), backdash 3, jump 2, idle 3, hurt, death
 	_add2(sf, "idle", "idle", 3, 6.0, true, [1.0, 1.0, 1.0])
-	_add2(sf, "walk", "run", 5, 8.0, true, [])
-	_add2(sf, "run", "run", 5, 12.0, true, [])
+	_add2(sf, "walk", "run", 5, 19.0, true, [])
+	_add2(sf, "run", "run", 5, 19.0, true, [])  # cycle 0.26 s at full run: rate is scaled by ground speed below
 	_add2(sf, "attack", "attack", 5, 10.0, false, [1.0, 1.3, 2.3, 1.0, 0.6])  # 2 startup frames (0.23 s), FULL EXTENSION frame held for the active window, 2 recovery frames
 	_add2(sf, "jump", "jump", 2, 8.0, false, [])
 	_add2(sf, "fall", "jump", 2, 4.0, true, [])
@@ -532,6 +532,9 @@ func _process(_d: float) -> void:
 	elif was_cr:
 		was_cr = false
 		sprite.play("idle")
+	# cycle rate follows ground speed so the feet do not skate: one 5-frame cycle every ~0.26 s at full run speed
+	if sprite.animation == "run" or sprite.animation == "walk":
+		sprite.speed_scale = clampf(absf(velocity.x) / RUN, 0.45, 1.35)
 	var lean := 0.0
 	if st == S.RUN:
 		lean = 0.10
