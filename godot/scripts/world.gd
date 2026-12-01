@@ -157,6 +157,42 @@ func build(zi: int, data: Dictionary, sub: bool = false) -> void:
 	ghosts.z_index = 2
 	ghosts.draw.connect(_draw_ghosts)
 	add_child(ghosts)
+	# ground dressing: gravestones and bushes from the same CC0 pack (ansimuz), placed by a stable hash, skipped near interactables and pits
+	var gv := load("res://art/ext/gv_props.png") as Texture2D
+	var gvr := [Rect2(88, 2, 27, 39), Rect2(117, 2, 27, 40), Rect2(38, 2, 27, 33), Rect2(67, 2, 19, 38), Rect2(2, 2, 34, 29), Rect2(146, 2, 76, 65)]
+	var keep: Array = []
+	for w in ways: keep.append(float(w["x"]))
+	for d in doors: keep.append(float(d["x"]))
+	for c in chests: keep.append(float(c["x"]))
+	for l in lores: keep.append(float(l["x"]))
+	keep.append(340.0)
+	var gvn := Node2D.new()
+	gvn.z_index = 0
+	gvn.modulate = Color(0.62, 0.68, 0.86)
+	var gx := 260.0
+	var gi := zone_idx * 7 + 3
+	var items: Array = []
+	while gx < width - 200.0:
+		gi += 1
+		var hv := fposmod(sin(float(gi) * 12.9898 + float(zone_idx) * 78.233) * 43758.5453, 1.0)
+		var px := gx + hv * 160.0
+		var ok := ground_y(px) != INF
+		for k in keep:
+			if absf(px - float(k)) < 110.0:
+				ok = false
+		if ok:
+			var kind := int(hv * 6.0) % 6
+			items.append([px, kind])
+		gx += 300.0 + hv * 220.0
+	gvn.draw.connect(func():
+		for it in items:
+			var rr: Rect2 = gvr[it[1]]
+			var sc := 1.5 if it[1] < 5 else 1.2
+			var sy := surface_y(float(it[0]))
+			gvn.draw_texture_rect_region(gv, Rect2(float(it[0]) - rr.size.x * sc * 0.5, sy - rr.size.y * sc + 3.0, rr.size.x * sc, rr.size.y * sc), rr))
+	add_child(gvn)
+	if G.perf.contains("p"):
+		gvn.visible = false
 	if G.perf.contains("x"):
 		ghosts.visible = false
 		glow.visible = false
