@@ -70,6 +70,8 @@ var land_t := 0.0
 var over_t := 0.0
 var skid_t := 0.0
 var turn_t := 0.0
+var flying := false
+const FLY_V := 190.0
 var ct_t := 0.0
 var air_jump_used := false
 var rs_t := 0.0
@@ -124,6 +126,7 @@ func _ready() -> void:
 	_add2(sf, "land", "land", 3, 16.0, false, [])
 	_add2(sf, "skid", "skid", 3, 12.0, false, [])
 	_add2(sf, "turn", "turn", 5, 20.0, false, [])
+	_add2(sf, "bat", "bat", 4, 6.0, true, [], 384)
 	_add2(sf, "crouch_turn", "crouchturn", 4, 16.0, false, [])
 	_add2(sf, "runstart", "runstart", 3, 20.0, false, [])
 	_add2(sf, "athrust", "athrust", 3, 10.0, false, [])
@@ -187,7 +190,37 @@ func _fit_scale() -> void:
 	sprite.scale = Vector2(base_sc, base_sc)
 	sprite.offset = Vector2(0, -76) if is2 else Vector2(0, -27)
 
+func _fly_tick(delta: float) -> void:
+	# cloak flight: no gravity, free 4-way movement, collision with the world stays on (no falling through floors)
+	var v := Vector2(_in_dir(), float(int(Input.is_key_pressed(KEY_S)) - int(Input.is_key_pressed(KEY_W))))
+	velocity = velocity.move_toward(v.normalized() * FLY_V if v != Vector2.ZERO else Vector2.ZERO, 900.0 * delta)
+	if v.x != 0.0:
+		facing = 1 if v.x > 0.0 else -1
+	sprite.flip_h = facing < 0
+	sprite.speed_scale = 1.0
+	if sprite.animation != "bat":
+		sprite.play("bat")
+	sprite.rotation = lerpf(sprite.rotation, 0.0, 0.2)
+	move_and_slide()
+
+func _toggle_fly() -> void:
+	if st == S.ATTACK or st == S.SP or st == S.ROLL or dead or not art2:
+		return
+	flying = not flying
+	velocity = Vector2.ZERO
+	if flying:
+		velocity.y = -60.0
+		sprite.play("bat")
+	else:
+		sprite.play("fall")
+	_set_box(flying)
+	var m := get_tree().get_first_node_in_group("main")
+	if m != null and m.has_method("say"):
+		m.say("CLOAK FLIGHT ON" if flying else "CLOAK FLIGHT OFF", 1.0)
+
 func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_B:
+		_toggle_fly()
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_TAB and st != S.ATTACK:
 		weapon = (weapon + 1) % WEAPONS.size()
 		var m := get_tree().get_first_node_in_group("main")
@@ -231,6 +264,9 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	invuln = max(0.0, invuln - delta)
+	if flying:
+		_fly_tick(delta)
+		return
 	sprite.modulate.a = 0.4 if (invuln > 0.0 and int(invuln * 22.0) % 2 == 0) else 1.0
 	var dir := _in_dir()
 	var on_floor := is_on_floor()
