@@ -178,3 +178,8 @@ each page's terms get recorded here) or replacing the sheets with script-drawn a
 - Hamo and shadow mains are not carried into Godot (Adel's instruction). Hero is the Nero sheets only.
 - Godot SFX (godot/sfx/, 48 clips): same Kenney "50 RPG sound effects" CC0 files as the JS build.
 - Godot UI font: "Grenze Gotisch" (SIL OFL 1.1, Omnibus-Type), extracted from the JS build's embedded woff2 into godot/fonts/. OFL permits embedding.
+
+## Added 2026-12-01: ambient ghost (decoration only)
+- Asset: GothicVania Cemetery Pack, ghost frames 1-4, by Luis Zuno (ansimuz). Source: https://opengameart.org/content/gothicvania-cemetery-pack
+- Licence: CC0 per the OpenGameArt page and the pack's public-license.txt (copied to godot/art/ext/gothicvania-license.txt). Credit not required.
+- Only the 4 ghost frames are used (art/ext/ghost.png, assembled into one sheet). The pack's music is NOT used (separate licence, credit required).

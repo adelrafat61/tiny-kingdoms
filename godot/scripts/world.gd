@@ -22,6 +22,8 @@ var ladders: Array = []
 var terrain_draw: Node2D
 var props: Node2D
 var glow: Node2D
+var ghosts: Node2D
+var ghost_tex: Texture2D
 var glow_pts: Array = []
 var glow_tex: GradientTexture2D
 var decor: Array = []
@@ -147,6 +149,12 @@ func build(zi: int, data: Dictionary, sub: bool = false) -> void:
 			var r: float = g.z
 			glow.draw_texture_rect(glow_tex, Rect2(g.x - r, g.y - r, r * 2, r * 2), false, Color(1, 1, 1, g.w)))
 	add_child(glow)
+	# ambient drifting ghosts: GothicVania Cemetery Pack by ansimuz (CC0), decoration only, no collision
+	ghost_tex = load("res://art/ext/ghost.png")
+	ghosts = Node2D.new()
+	ghosts.z_index = 2
+	ghosts.draw.connect(_draw_ghosts)
+	add_child(ghosts)
 	terrain_draw.queue_redraw()
 
 func _build_collision() -> void:
@@ -536,7 +544,21 @@ func _draw_decor() -> void:
 				_spr(ck, x, gy, -17, 34, 34, 34)
 				_spr(ck, x, gy, 6, 56, 22, 22)
 
+func _draw_ghosts() -> void:
+	if ghost_tex == null:
+		return
+	var t := Time.get_ticks_msec() / 1000.0
+	var n := int(width / 900.0) + 1
+	for i in n:
+		var bx := 450.0 + i * 900.0 + sin(t * 0.13 + i * 2.1) * 260.0
+		var by := 330.0 + sin(t * 0.7 + i * 1.7) * 26.0
+		var fr := int(t * 5.0 + i) % 4
+		var dirx := 1.0 if cos(t * 0.13 + i * 2.1) > 0.0 else -1.0
+		ghosts.draw_texture_rect_region(ghost_tex, Rect2(bx - 28.0 * dirx, by - 49.0, 56.0 * dirx, 98.0), Rect2(fr * 37, 0, 37, 65), Color(0.75, 0.85, 1.0, 0.38))
+
 func _process(_d: float) -> void:
+	if ghosts != null:
+		ghosts.queue_redraw()
 	if props != null:
 		_pt += _d
 		if _pt > 0.09:

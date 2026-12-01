@@ -135,8 +135,14 @@ func _mk_npc(key: String, x: float, sc: float, id: String, nm: String, y := -1.0
 	l.position = Vector2(-70, -ch * sc - 8)
 	l.size = Vector2(140, 16)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_font_size_override("font_size", 13)
 	l.add_theme_color_override("font_color", Color("#ffd54f"))
+	l.add_theme_color_override("font_outline_color", Color("#120a1c"))
+	l.add_theme_constant_override("outline_size", 3)
+	l.scale = Vector2(1.0 / sc, 1.0 / sc)
+	l.position = Vector2(-70.0 / sc, (-ch * sc - 10.0) / sc)
+	l.size = Vector2(140, 16)
+	l.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	s.add_child(l)
 	var q := Label.new()
 	q.text = "?"
