@@ -4,7 +4,7 @@ signal hit_landed(pos: Vector2, dmg: int, crit: bool)
 signal died
 
 const SC := 1.55
-const SC2 := 0.86  # the rh2_* strips (192x128 cells, feet at x96,y124) are about 118 px tall: 0.8 gives about 95 px, 18% of a 540 px screen
+const SC2 := 1.0  # strips are pre-sized to final pixels, drawn at integer scale 1.0 with nearest filtering.  the rh2_* strips (192x128 cells, feet at x96,y124) are about 118 px tall: 0.8 gives about 95 px, 18% of a 540 px screen
 var base_sc := SC
 var art2 := false  # new strips face right, legacy ones face left
 const GRAV := 1250.0
@@ -54,6 +54,9 @@ var invuln := 0.0
 var atk_active := false
 var atk_t := 0.0
 var atk_fired := false
+var atk_air := false
+var land_t := 0.0
+var skid_t := 0.0
 var hits := {}
 var roll_t := 0.0
 var roll_dir := 1
@@ -91,11 +94,16 @@ func _ready() -> void:
 	_add2(sf, "jump", "jump", 2, 8.0, false, [])
 	_add2(sf, "fall", "jump", 2, 4.0, true, [])
 	_add2(sf, "dash", "dash", 4, 14.0, true, [])
+	_add2(sf, "crouch", "crouchidle", 1, 6.0, true, [])
+	_add2(sf, "aair", "aircombo", 4, 10.0, false, [2.3, 2.3, 1.0, 0.8])  # aerial slash: startup, arc (active), flicker, recovery
+	_add2(sf, "land", "land", 3, 16.0, false, [])
+	_add2(sf, "skid", "skid", 3, 12.0, false, [])
 	_add2(sf, "hit", "hit", 1, 6.0, false, [])
 	_add2(sf, "death", "death", 1, 6.0, false, [])
 	sprite = AnimatedSprite2D.new()
 	sprite.sprite_frames = sf
 	sprite.centered = true
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.offset = Vector2(0, -27)
 	sprite.scale = Vector2(SC, SC)
 	SheetArt.add_contact_shadow(self, 74.0)
@@ -107,6 +115,7 @@ func _ready() -> void:
 	sprite.animation_finished.connect(_on_anim_done)
 	sprite.frame_changed.connect(_on_frame)
 	sprite.play("idle")
+	_fit_scale()
 	var cs := CollisionShape2D.new()
 	var sh := RectangleShape2D.new()
 	sh.size = Vector2(26, 76)
@@ -219,6 +228,15 @@ func _physics_process(delta: float) -> void:
 		_attack_tick(delta)
 		return
 
+	land_t = maxf(0.0, land_t - delta)
+	skid_t = maxf(0.0, skid_t - delta)
+	if land_t <= 0.0 and sprite.animation == "land" and st == S.IDLE:
+		sprite.play("idle")
+	if skid_t <= 0.0 and sprite.animation == "skid":
+		sprite.play("run" if absf(velocity.x) > WALK + 14.0 else "idle")
+	if on_floor and skid_t <= 0.0 and dir != 0.0 and velocity.x * dir < 0.0 and absf(velocity.x) > WALK + 30.0 and art2:
+		skid_t = 0.22
+		sprite.play("skid")
 	var running := Input.is_key_pressed(KEY_SHIFT) or TouchState.run
 	var speed := RUN if running else WALK
 	var acc := ACC if on_floor else AIR_ACC
@@ -259,6 +277,10 @@ func _physics_process(delta: float) -> void:
 	if not _jump_held() and velocity.y < JUMP_V * JUMP_CUT:
 		velocity.y = JUMP_V * JUMP_CUT
 
+	if not on_floor and stam >= 15.0 and _attack_pressed():
+		stam -= 15.0
+		_start_attack(true)
+		return
 	if _attack_pressed() and stam >= 15.0 and on_floor:
 		var spn := 0
 		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
@@ -272,7 +294,7 @@ func _physics_process(delta: float) -> void:
 			return
 		G.dlog("ATTACK stam %d->%d" % [int(stam), int(stam - 18.0)])
 		stam -= 18.0
-		_start_attack()
+		_start_attack(false)
 		return
 	if _dash_pressed() and stam >= 20.0:
 		roll_dir = -facing if dir == 0.0 else facing
@@ -300,29 +322,34 @@ func _physics_process(delta: float) -> void:
 		_set_state(S.IDLE)
 
 func _land() -> void:
+	if art2:
+		land_t = 0.2
 	sprite.scale = Vector2(base_sc * 1.08, base_sc * 0.9)
 	var tw := create_tween()
 	tw.tween_property(sprite, "scale", Vector2(base_sc, base_sc), 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
-func _start_attack() -> void:
+func _start_attack(air: bool = false) -> void:
+	atk_air = air
 	hits.clear()
 	atk_active = false
 	atk_t = 0.0
 	atk_fired = false
 	_set_state(S.ATTACK)
-	sprite.play("attack")
+	sprite.play("aair" if (air and sprite.sprite_frames.has_animation("aair")) else "attack")
 	Sfx.play("swing")
 
 func _attack_tick(delta: float) -> void:
 	# explicit phases by time, not by animation length: startup -> active -> recovery -> idle
 	atk_t += delta
 	velocity.y = min(velocity.y + GRAV * (FALL_MUL if velocity.y > 0.0 else 1.0) * delta, MAX_FALL)
-	velocity.x = move_toward(velocity.x, 0.0, 1500.0 * delta)
+	if not atk_air:
+		velocity.x = move_toward(velocity.x, 0.0, 1500.0 * delta)
 	var was_active := atk_active
 	atk_active = atk_t >= ATK_STARTUP and atk_t < ATK_STARTUP + ATK_ACTIVE
 	if atk_active and not atk_fired:
 		atk_fired = true
-		velocity.x = facing * 150.0  # lunge lands on the full-extension frame
+		if not atk_air:
+			velocity.x = facing * 150.0  # lunge lands on the full-extension frame
 		slash.fire(facing)
 	if was_active and not atk_active:
 		hits.clear()
@@ -357,6 +384,8 @@ func _set_state(s: int) -> void:
 			anim = "dash"
 			Sfx.play("dash")
 		S.DEAD: anim = "death"
+	if s == S.IDLE and land_t > 0.0 and sprite.sprite_frames.has_animation("land"):
+		anim = "land"
 	if s != S.ATTACK:
 		sprite.play(anim)
 
@@ -442,10 +471,14 @@ func _process(_d: float) -> void:
 		sprite.play("idle")
 	sprite.flip_h = (facing < 0) if art2 else (facing > 0)
 	if slide_t > 0.0 or crouching:
-		if sprite.animation != "dash":
-			sprite.play("dash")
-		sprite.pause()
-		sprite.frame = 2
+		if sprite.sprite_frames.has_animation("crouch") and art2:
+			if sprite.animation != "crouch":
+				sprite.play("crouch")
+		else:
+			if sprite.animation != "dash":
+				sprite.play("dash")
+			sprite.pause()
+			sprite.frame = 2
 		was_cr = true
 		sprite.rotation = lerpf(sprite.rotation, (0.42 if slide_t > 0.0 else 0.0) * facing, 0.35)
 		return
