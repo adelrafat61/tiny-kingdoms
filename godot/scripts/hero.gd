@@ -11,9 +11,17 @@ const GRAV := 1250.0
 const MAX_FALL := 900.0
 const FALL_MUL := 1.6  # heavier on the way down so the jump stops floating
 # attack phases in seconds: startup (wind to full extension), active (hitbox on), recovery (committed, no cancel)
-const ATK_STARTUP := 0.23
-const ATK_ACTIVE := 0.23
-const ATK_RECOVER := 0.16
+# weapons: same state machine and phases for all, each with its own frames, timing, reach, damage and hit-stop.
+# durs are frame durations in tenths of a second (one unit = 0.1 s) and add up to start + active + recover.
+const WEAPONS := [
+	{"id": "rapier", "name": "RAPIER", "anim": "attack", "start": 0.23, "active": 0.23, "rec": 0.16, "range": 96.0, "mul": 1.0, "stop": 0.07, "lunge": 150.0},
+	{"id": "scimitar", "name": "CRIMSON SCIMITAR", "anim": "w_scimitar", "start": 0.15, "active": 0.14, "rec": 0.16, "range": 118.0, "mul": 0.9, "stop": 0.05, "lunge": 190.0},
+	{"id": "sickle", "name": "CHAIN SICKLE", "anim": "w_sickle", "start": 0.26, "active": 0.2, "rec": 0.2, "range": 175.0, "mul": 1.1, "stop": 0.07, "lunge": 60.0},
+	{"id": "halberd", "name": "HALBERD", "anim": "w_halberd", "start": 0.3, "active": 0.2, "rec": 0.26, "range": 150.0, "mul": 1.45, "stop": 0.11, "lunge": 40.0}]
+var weapon := 0
+var ATK_STARTUP := 0.23
+var ATK_ACTIVE := 0.23
+var ATK_RECOVER := 0.16
 const WALK := 106.0
 const RUN := 210.0
 const ACC := 1500.0
@@ -95,6 +103,9 @@ func _ready() -> void:
 	_add2(sf, "jump", "jump", 2, 8.0, false, [])
 	_add2(sf, "fall", "jump", 2, 4.0, true, [])
 	_add2(sf, "dash", "dash", 4, 14.0, true, [])
+	_add2(sf, "w_scimitar", "w_scimitar", 3, 10.0, false, [1.5, 1.4, 1.6], 384)
+	_add2(sf, "w_sickle", "w_sickle", 4, 10.0, false, [1.3, 1.3, 2.0, 2.0], 384)
+	_add2(sf, "w_halberd", "w_halberd", 4, 10.0, false, [1.5, 1.5, 2.0, 2.6], 384)
 	_add2(sf, "crouch", "crouchidle", 1, 6.0, true, [])
 	_add2(sf, "aair", "aircombo", 4, 10.0, false, [2.3, 2.3, 1.0, 0.8])  # aerial slash: startup, arc (active), flicker, recovery
 	_add2(sf, "land", "land", 3, 16.0, false, [])
@@ -130,7 +141,7 @@ func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 8
 
-func _add2(sf: SpriteFrames, anim: String, file: String, n: int, fps: float, loop: bool, durs: Array) -> void:
+func _add2(sf: SpriteFrames, anim: String, file: String, n: int, fps: float, loop: bool, durs: Array, cw: int = 224) -> void:
 	var tex: Texture2D = load("res://art/rh2_%s.png" % file)
 	if tex == null:
 		return
@@ -147,7 +158,7 @@ func _add2(sf: SpriteFrames, anim: String, file: String, n: int, fps: float, loo
 			continue
 		var at := AtlasTexture.new()
 		at.atlas = tex
-		at.region = Rect2(i * 224, 0, 224, 160)
+		at.region = Rect2(i * cw, 0, cw, 160)
 		sf.add_frame(anim, at, float(durs[i]) if i < durs.size() else 1.0)
 
 func _fit_scale() -> void:
@@ -158,6 +169,14 @@ func _fit_scale() -> void:
 	base_sc = SC2 if is2 else SC
 	sprite.scale = Vector2(base_sc, base_sc)
 	sprite.offset = Vector2(0, -76) if is2 else Vector2(0, -27)
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_TAB and st != S.ATTACK:
+		weapon = (weapon + 1) % WEAPONS.size()
+		var m := get_tree().get_first_node_in_group("main")
+		if m != null and m.has_method("say"):
+			m.say(String(WEAPONS[weapon]["name"]), 1.2)
+		G.dlog("WEAPON " + String(WEAPONS[weapon]["id"]))
 
 func _in_dir() -> float:
 	var d := 0.0
@@ -354,12 +373,16 @@ func _land() -> void:
 
 func _start_attack(air: bool = false) -> void:
 	atk_air = air
+	var w: Dictionary = WEAPONS[weapon]
+	ATK_STARTUP = float(w["start"])
+	ATK_ACTIVE = float(w["active"])
+	ATK_RECOVER = float(w["rec"])
 	hits.clear()
 	atk_active = false
 	atk_t = 0.0
 	atk_fired = false
 	_set_state(S.ATTACK)
-	sprite.play("aair" if (air and sprite.sprite_frames.has_animation("aair")) else "attack")
+	sprite.play("aair" if (air and sprite.sprite_frames.has_animation("aair")) else String(w["anim"]))
 	Sfx.play("swing")
 
 func _attack_tick(delta: float) -> void:
@@ -373,7 +396,7 @@ func _attack_tick(delta: float) -> void:
 	if atk_active and not atk_fired:
 		atk_fired = true
 		if not atk_air:
-			velocity.x = facing * 150.0  # lunge lands on the full-extension frame
+			velocity.x = facing * float(WEAPONS[weapon]["lunge"])  # lunge lands on the full-extension frame
 		slash.fire(facing)
 	if was_active and not atk_active:
 		hits.clear()
@@ -420,11 +443,11 @@ func _check_hits() -> void:
 		if e.dead or hits.has(e):
 			continue
 		var d: Vector2 = e.global_position - global_position
-		if absf(d.y) < 80.0 and d.x * facing > -20.0 and d.x * facing < 96.0:
+		if absf(d.y) < 80.0 and d.x * facing > -20.0 and d.x * facing < (float(WEAPONS[weapon]["range"]) if not atk_air else 96.0):
 			hits[e] = true
 			var pk: Dictionary = G.perk()
 			var crit := randf() < 0.08 + float(pk.get("crit", 0.0))
-			var dmg := int(G.atk() * randf_range(0.92, 1.1))
+			var dmg := int(G.atk() * randf_range(0.92, 1.1) * (float(WEAPONS[weapon]["mul"]) if not atk_air else 1.0))
 			if crit:
 				dmg = int(dmg * (2.0 if pk.has("crit") else 1.75))
 			if (e.global_position.x - global_position.x) * e.dir > 0.0 and not e.boss:
@@ -432,7 +455,7 @@ func _check_hits() -> void:
 			if pk.has("ls"):
 				hp = mini(max_hp, hp + maxi(1, int(dmg * float(pk["ls"]))))
 			e.take_hit(dmg, facing)
-			SheetArt.hit_stop(get_tree(), 0.07)
+			SheetArt.hit_stop(get_tree(), float(WEAPONS[weapon]["stop"]))
 			G.blood = minf(100.0, G.blood + 2.0)
 			Sfx.play("hit")
 			hit_landed.emit(e.global_position + Vector2(0, -46), dmg, crit)
