@@ -45,3 +45,4 @@ Updated 21:48.
 - Stamina: attack needs 15 and costs 18, dash needs 20 and costs 16/22, block drains, guard needs 14. Regen 51/s. Taken from the JS numbers.
 - Still not ported: blood meter (BL bar shows n/a), minimap, crouch/slide, per-type enemy AI, fx art, torch/lamp glows, floor light pillars, Marna "?" marker, touch buttons off the HUD.
 - Hawks and bats harass the idle hero in zone 0 (JS has none at this spot): to fix.
+- C (coded, not yet seen): additive torch/candle glow (world.gd glow node); no torch in x=900 view.

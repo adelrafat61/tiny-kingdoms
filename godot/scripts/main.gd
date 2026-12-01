@@ -137,6 +137,19 @@ func _mk_npc(key: String, x: float, sc: float, id: String, nm: String, y := -1.0
 	l.add_theme_font_size_override("font_size", 11)
 	l.add_theme_color_override("font_color", Color("#ffd54f"))
 	s.add_child(l)
+	var q := Label.new()
+	q.text = "?"
+	q.position = Vector2(-10, -ch * sc - 34)
+	q.size = Vector2(20, 20)
+	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	q.add_theme_font_size_override("font_size", 18)
+	q.add_theme_color_override("font_color", Color("#ffd54f"))
+	q.add_theme_color_override("font_outline_color", Color("#1a1020"))
+	q.add_theme_constant_override("outline_size", 4)
+	s.add_child(q)
+	var tw := q.create_tween().set_loops()
+	tw.tween_property(q, "position:y", q.position.y - 5.0, 0.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(q, "position:y", q.position.y, 0.6).set_trans(Tween.TRANS_SINE)
 	npcs.append({"id": id, "x": x, "sprite": s})
 
 func _spawn_npcs() -> void:
