@@ -550,6 +550,9 @@ func _build_decor() -> void:
 			var rx1: float = float(rm.get("x1", rx0 + float(rm.get("w", 0))))
 			if rx > rx0 - 30.0 and rx < rx1 + 30.0:
 				near = true
+		for pp in pts:
+			if absf(float(pp) - rx) < 75.0:
+				near = true
 		if near:
 			continue
 		decor.append({"x": rx, "k": int((_h1(g * 31 + zone_idx) + 0.5) * 15.0), "g": g})
@@ -602,7 +605,7 @@ func _draw_decor() -> void:
 			_:
 				var ck := "pr_crateG" if zi % 3 == 1 else ("pr_crateB" if zi % 3 == 2 else "pr_crate")
 				_spr(ck, x, gy, -17, 34, 34, 34)
-				_spr(ck, x, gy, 6, 56, 22, 22)
+				_spr(ck, x, gy, 4, 49, 22, 22)
 
 func _draw_ghosts() -> void:
 	if ghost_tex == null:
