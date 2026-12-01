@@ -14,6 +14,9 @@ func _ready() -> void:
 	frame = load("res://art/js/ui_frame.png")
 
 func _process(d: float) -> void:
+	if G.perf.contains("h"):
+		visible = false
+		return
 	if main == null:
 		main = get_tree().get_first_node_in_group("main")
 	if main != null and main.get("world") != null and main.world.Z != null:

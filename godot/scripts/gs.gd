@@ -19,6 +19,7 @@ static var quests := {}
 static var intro_seen := false
 static var mp := 50.0
 static var blood := 20.0
+static var perf: String = (str(JavaScriptBridge.eval("(new URLSearchParams(location.search)).get('perf')||''")) if OS.has_feature("web") else "")
 static var dbg := ""
 static var dbg_lines: Array = []
 static func dlog(t: String) -> void:

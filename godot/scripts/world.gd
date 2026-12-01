@@ -155,6 +155,9 @@ func build(zi: int, data: Dictionary, sub: bool = false) -> void:
 	ghosts.z_index = 2
 	ghosts.draw.connect(_draw_ghosts)
 	add_child(ghosts)
+	if G.perf.contains("x"):
+		ghosts.visible = false
+		glow.visible = false
 	terrain_draw.queue_redraw()
 
 func _build_collision() -> void:
@@ -273,7 +276,8 @@ func _build_backdrop(sub: bool) -> void:
 		pf.z_index = -21
 		var sf := Sprite2D.new()
 		sf.texture = tfar
-		sf.material = grade_mat
+		if not G.perf.contains("g"):
+			sf.material = grade_mat
 		sf.centered = false
 		sf.position = Vector2(0, -100)
 		sf.scale = Vector2(1296.0 / tfar.get_width(), 648.0 / tfar.get_height())
@@ -291,7 +295,8 @@ func _build_backdrop(sub: bool) -> void:
 		pl.z_index = -20 + i
 		var sp := Sprite2D.new()
 		sp.texture = t
-		sp.material = grade_mat
+		if not G.perf.contains("g"):
+			sp.material = grade_mat
 		sp.centered = false
 		sp.position = Vector2(0, -100)
 		sp.scale = Vector2(1152.0 / t.get_width(), 648.0 / t.get_height())
