@@ -68,3 +68,4 @@ Updated 21:48.
 - Zone-0 same-x comparison corrected 09:19: debug overlay now prints hero x and camera x. Earlier 09:15 frame had the hero knocked left by hawks/bats.
 - perf s (1 physics step/frame) 7.0, k (30Hz physics) 6.5, sk 6.5 vs baseline 6.5: physics catch-up is not the cause (09:55).
 - crouch (DOWN held, still) and slide (fresh DOWN while running) coded in hero.gd 10:23; verify live pending
+- 10:25 VERIFIED live (debug log 'SLIDE vx 273' + screenshot of crouch pose with S held, /downloads/cloud-browser-20261201-082508.png): slide trigger and crouch pose. Slide rotation/feel not judged from a clip.
