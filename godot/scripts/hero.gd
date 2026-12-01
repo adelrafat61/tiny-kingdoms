@@ -244,6 +244,8 @@ func _physics_process(delta: float) -> void:
 		velocity.x = roll_dir * ROLL_V * clampf(roll_t / ROLL_T, 0.3, 1.0)
 		move_and_slide()
 		if roll_t <= 0.0:
+			# the dash kept its last speed and he drifted while idle showed
+			velocity.x = roll_dir * WALK * 0.55 if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_D) else 0.0
 			_set_state(S.IDLE)
 		return
 	if st == S.SP:
