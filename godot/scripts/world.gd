@@ -375,6 +375,35 @@ func _build_backdrop(sub: bool) -> void:
 	vr.stretch_mode = TextureRect.STRETCH_SCALE
 	vr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vl.add_child(vr)
+	if not G.perf.contains("m"):
+		# low ground mist: pale gradient rising from the bottom edge, tinted by the zone, so the floor sinks into depth
+		var mg := Gradient.new()
+		mg.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+		var mt := _col(String(zb.get("tint", "rgba(0,0,0,0)")))
+		var mc := Color(0.45 + mt.r * 0.3, 0.52 + mt.g * 0.3, 0.7 + mt.b * 0.2, 1.0)
+		mg.colors = PackedColorArray([Color(mc.r, mc.g, mc.b, 0.0), Color(mc.r, mc.g, mc.b, 0.0), Color(mc.r, mc.g, mc.b, 0.10)])
+		var mgt := GradientTexture2D.new()
+		mgt.gradient = mg
+		mgt.fill_from = Vector2(0.5, 0.0)
+		mgt.fill_to = Vector2(0.5, 1.0)
+		mgt.width = 4
+		mgt.height = 128
+		var mr := TextureRect.new()
+		mr.texture = mgt
+		mr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		mr.stretch_mode = TextureRect.STRETCH_SCALE
+		mr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vl.add_child(mr)
+		# fine stone grain over the whole frame (ambientCG Rock030, CC0) so flat colour areas read as material
+		var grt := load("res://art/ext/tx_rock.png") as Texture2D
+		if grt != null:
+			var gr2 := TextureRect.new()
+			gr2.texture = grt
+			gr2.stretch_mode = TextureRect.STRETCH_TILE
+			gr2.set_anchors_preset(Control.PRESET_FULL_RECT)
+			gr2.modulate = Color(1, 1, 1, 0.07)
+			gr2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			vl.add_child(gr2)
 	add_child(vl)
 
 
