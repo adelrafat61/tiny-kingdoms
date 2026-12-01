@@ -107,6 +107,9 @@ func _draw() -> void:
 		_panel(350, 4, 260, 42)
 		_t(banner_name.to_upper(), 350, 28, 22, Color(GOLDL, a), HORIZONTAL_ALIGNMENT_CENTER, 260)
 
+	for tb in [["MAP", 784.0, 52.0], ["GEAR", 840.0, 52.0], ["SHOP", 896.0, 56.0]]:
+		_panel(tb[1], 4, tb[2], 24)
+		_t(tb[0], tb[1], 20, 12, GOLDL, HORIZONTAL_ALIGNMENT_CENTER, tb[2])
 	_goal(h)
 
 func _goal(h) -> void:

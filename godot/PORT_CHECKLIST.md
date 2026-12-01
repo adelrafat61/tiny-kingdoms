@@ -52,3 +52,5 @@ Updated 21:48.
 - C: NPC label size/outline fix; ambient CC0 ghosts (ansimuz) added, drifting, not yet seen live.
 - V (seen live 03:48): CC0 ghost drifting (translucent, near torch), blood bar shows ~20% fill, NPC labels have outline and read cleaner.
 - C: waystone redrawn as tapered rune obelisk with pulsing glow (not seen live yet).
+- V (seen live 04:20): waystone obelisk renders (inactive grey rune state); active teal glow state not yet seen.
+- C: MAP/GEAR/SHOP tab panels drawn (display only, NOT clickable yet; use M / I keys). Zone-graph minimap NOT ported.
