@@ -4,7 +4,7 @@ signal hit_landed(pos: Vector2, dmg: int, crit: bool)
 signal died
 
 const SC := 1.55
-const SC2 := 0.80  # the rh2_* strips (192x128 cells, feet at x96,y124) are about 118 px tall: 0.8 gives about 95 px, 18% of a 540 px screen
+const SC2 := 0.86  # the rh2_* strips (192x128 cells, feet at x96,y124) are about 118 px tall: 0.8 gives about 95 px, 18% of a 540 px screen
 var base_sc := SC
 var art2 := false  # new strips face right, legacy ones face left
 const GRAV := 1250.0
@@ -85,12 +85,12 @@ func _ready() -> void:
 	SheetArt.add_anim(sf, "sp3", "res://art/rh_SP3.png", 128, 64, 10.0 / (20.0 / 60.0), false)
 	# Adel's own sheet (cleared for use): run 6, rapier 4 (contact on frame 2, the arc), backdash 3, jump 2, idle 3, hurt, death
 	_add2(sf, "idle", "idle", 3, 6.0, true, [1.0, 1.0, 1.0])
-	_add2(sf, "walk", "run", 6, 9.0, true, [])
-	_add2(sf, "run", "run", 6, 14.0, true, [])
-	_add2(sf, "attack", "attack", 4, 10.0, false, [1.15, 1.05, 2.3, 1.6])  # startup, startup, FULL EXTENSION (active), recovery
+	_add2(sf, "walk", "run", 5, 8.0, true, [])
+	_add2(sf, "run", "run", 5, 12.0, true, [])
+	_add2(sf, "attack", "attack", 5, 10.0, false, [1.0, 1.3, 2.3, 1.0, 0.6])  # 2 startup frames (0.23 s), FULL EXTENSION frame held for the active window, 2 recovery frames
 	_add2(sf, "jump", "jump", 2, 8.0, false, [])
 	_add2(sf, "fall", "jump", 2, 4.0, true, [])
-	_add2(sf, "dash", "dash", 3, 14.0, true, [])
+	_add2(sf, "dash", "dash", 4, 14.0, true, [])
 	_add2(sf, "hit", "hit", 1, 6.0, false, [])
 	_add2(sf, "death", "death", 1, 6.0, false, [])
 	sprite = AnimatedSprite2D.new()
@@ -133,17 +133,17 @@ func _add2(sf: SpriteFrames, anim: String, file: String, n: int, fps: float, loo
 			continue
 		var at := AtlasTexture.new()
 		at.atlas = tex
-		at.region = Rect2(i * 192, 0, 192, 128)
+		at.region = Rect2(i * 224, 0, 224, 160)
 		sf.add_frame(anim, at, float(durs[i]) if i < durs.size() else 1.0)
 
 func _fit_scale() -> void:
 	# new strips are 192 wide, the legacy ones (block, specials) 128: keep each at its own scale and foot offset
 	var t: Texture2D = sprite.sprite_frames.get_frame_texture(sprite.animation, 0)
-	var is2: bool = t != null and (t as AtlasTexture).region.size.x > 150.0
+	var is2: bool = t != null and (t as AtlasTexture).region.size.x > 200.0
 	art2 = is2
 	base_sc = SC2 if is2 else SC
 	sprite.scale = Vector2(base_sc, base_sc)
-	sprite.offset = Vector2(0, -60) if is2 else Vector2(0, -27)
+	sprite.offset = Vector2(0, -76) if is2 else Vector2(0, -27)
 
 func _in_dir() -> float:
 	var d := 0.0
