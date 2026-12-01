@@ -5,7 +5,12 @@ signal died
 
 const SC := 1.55
 const GRAV := 1250.0
-const MAX_FALL := 640.0
+const MAX_FALL := 900.0
+const FALL_MUL := 1.6  # heavier on the way down so the jump stops floating
+# attack phases in seconds: startup (wind to full extension), active (hitbox on), recovery (committed, no cancel)
+const ATK_STARTUP := 0.23
+const ATK_ACTIVE := 0.23
+const ATK_RECOVER := 0.16
 const WALK := 106.0
 const RUN := 210.0
 const ACC := 1500.0
@@ -44,6 +49,8 @@ var coyote := 0.0
 var buf := 0.0
 var invuln := 0.0
 var atk_active := false
+var atk_t := 0.0
+var atk_fired := false
 var hits := {}
 var roll_t := 0.0
 var roll_dir := 1
@@ -126,7 +133,7 @@ func _dash_pressed() -> bool:
 
 func _physics_process(delta: float) -> void:
 	if dead:
-		velocity.y = min(velocity.y + GRAV * delta, MAX_FALL)
+		velocity.y = min(velocity.y + GRAV * (FALL_MUL if velocity.y > 0.0 else 1.0) * delta, MAX_FALL)
 		velocity.x = move_toward(velocity.x, 0.0, DEC * delta)
 		move_and_slide()
 		return
@@ -144,7 +151,7 @@ func _physics_process(delta: float) -> void:
 
 	if st == S.HURT:
 		hurt_t -= delta
-		velocity.y = min(velocity.y + GRAV * delta, MAX_FALL)
+		velocity.y = min(velocity.y + GRAV * (FALL_MUL if velocity.y > 0.0 else 1.0) * delta, MAX_FALL)
 		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 		move_and_slide()
 		if hurt_t <= 0.0 and is_on_floor():
@@ -156,7 +163,7 @@ func _physics_process(delta: float) -> void:
 		if trail_t <= 0.0:
 			trail_t = 0.035
 			_ghost()
-		velocity.y = min(velocity.y + GRAV * delta, MAX_FALL)
+		velocity.y = min(velocity.y + GRAV * (FALL_MUL if velocity.y > 0.0 else 1.0) * delta, MAX_FALL)
 		velocity.x = roll_dir * ROLL_V * clampf(roll_t / ROLL_T, 0.3, 1.0)
 		move_and_slide()
 		if roll_t <= 0.0:
@@ -166,10 +173,7 @@ func _physics_process(delta: float) -> void:
 		_sp_tick(delta)
 		return
 	if st == S.ATTACK:
-		velocity.y = min(velocity.y + GRAV * delta, MAX_FALL)
-		velocity.x = move_toward(velocity.x, 0.0, 1500.0 * delta)
-		move_and_slide()
-		_check_hits()
+		_attack_tick(delta)
 		return
 
 	var running := Input.is_key_pressed(KEY_SHIFT) or TouchState.run
@@ -200,7 +204,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, dir * speed, acc * delta)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, (DEC if on_floor else ACC * 0.45) * delta)
-	velocity.y = min(velocity.y + GRAV * delta, MAX_FALL)
+	velocity.y = min(velocity.y + GRAV * (FALL_MUL if velocity.y > 0.0 else 1.0) * delta, MAX_FALL)
 
 	if _jump_pressed():
 		buf = BUFFER_T
@@ -260,22 +264,36 @@ func _land() -> void:
 func _start_attack() -> void:
 	hits.clear()
 	atk_active = false
+	atk_t = 0.0
+	atk_fired = false
 	_set_state(S.ATTACK)
 	sprite.play("attack")
 	Sfx.play("swing")
 
-func _on_frame() -> void:
-	if st == S.ATTACK:
-		var f := sprite.frame
-		atk_active = f >= 3 and f <= 5
-		if f == 3:
-			velocity.x = facing * 150.0
-			slash.fire(facing)
-
-func _on_anim_done() -> void:
-	if st == S.ATTACK:
+func _attack_tick(delta: float) -> void:
+	# explicit phases by time, not by animation length: startup -> active -> recovery -> idle
+	atk_t += delta
+	velocity.y = min(velocity.y + GRAV * (FALL_MUL if velocity.y > 0.0 else 1.0) * delta, MAX_FALL)
+	velocity.x = move_toward(velocity.x, 0.0, 1500.0 * delta)
+	var was_active := atk_active
+	atk_active = atk_t >= ATK_STARTUP and atk_t < ATK_STARTUP + ATK_ACTIVE
+	if atk_active and not atk_fired:
+		atk_fired = true
+		velocity.x = facing * 150.0  # lunge lands on the full-extension frame
+		slash.fire(facing)
+	if was_active and not atk_active:
+		hits.clear()
+	move_and_slide()
+	_check_hits()
+	if atk_t >= ATK_STARTUP + ATK_ACTIVE + ATK_RECOVER:
 		atk_active = false
 		_set_state(S.IDLE)
+
+func _on_frame() -> void:
+	pass
+
+func _on_anim_done() -> void:
+	pass
 
 func _set_state(s: int) -> void:
 	if st == s:
@@ -339,6 +357,8 @@ func take_hit(dmg: int, from_dir: int) -> void:
 	Sfx.play("hurt")
 	hp -= dmg
 	invuln = 1.17
+	atk_active = false
+	atk_fired = false
 	velocity.x = from_dir * 210.0
 	velocity.y = -160.0
 	hurt_t = 0.38
