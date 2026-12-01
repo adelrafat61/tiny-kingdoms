@@ -42,7 +42,7 @@ func _ready() -> void:
 	cam = Camera2D.new()
 	cam.zoom = Vector2(1.0, 1.0)
 	cam.position_smoothing_enabled = true
-	cam.position_smoothing_speed = 7.0
+	cam.position_smoothing_speed = 14.0
 	cam.limit_top = -240
 	cam.limit_bottom = 620
 	add_child(cam)
@@ -371,7 +371,7 @@ func _process(delta: float) -> void:
 	_portrait_fix()
 	var cyt: float = 270.0 + minf(0.0, hero.global_position.y - 420.0) * 0.6
 	cam_y = lerpf(cam_y, cyt, 0.08)
-	cam.position = Vector2(hero.global_position.x + (hero.facing * 40.0 if hero.get('facing') != null else 0.0), cam_y)
+	cam.position = Vector2(hero.global_position.x + (hero.facing * 24.0 if hero.get('facing') != null else 0.0), cam_y)
 	if shake_t > 0.0:
 		shake_t -= delta
 		var k := clampf(shake_t * 7.0, 0.0, 1.0)

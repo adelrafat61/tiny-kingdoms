@@ -347,6 +347,8 @@ func _build_backdrop(sub: bool) -> void:
 		for i in band:
 			pmean += float(par[i])
 		pmean /= float(band.size())
+		if bands.size() == 3 and not G.perf.contains("u"):
+			pmean = [0.25, 0.45, 0.7][bi]  # gentle reference-style ratios for the three baked bands
 		pl.scroll_scale = Vector2(pmean, 0.25)
 		pl.repeat_size = Vector2(1152, 0)
 		pl.repeat_times = 3
