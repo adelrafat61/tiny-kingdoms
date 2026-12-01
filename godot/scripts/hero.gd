@@ -78,6 +78,7 @@ func _ready() -> void:
 	sprite.centered = true
 	sprite.offset = Vector2(0, -27)
 	sprite.scale = Vector2(SC, SC)
+	SheetArt.add_contact_shadow(self, 74.0)
 	add_child(sprite)
 	slash = preload("res://scripts/slash_fx.gd").new()
 	slash.z_index = 5
@@ -240,7 +241,7 @@ func _physics_process(delta: float) -> void:
 		_land()
 	was_on_floor = is_on_floor()
 
-	if not is_on_floor() and velocity.y > 20.0:
+	if not is_on_floor() and velocity.y >= 0.0:
 		_set_state(S.FALL)
 	elif not is_on_floor() and velocity.y < 0.0:
 		_set_state(S.JUMP)

@@ -68,6 +68,7 @@ func _ready() -> void:
 	var sc := float(d.get("sc", 1.0))
 	sprite.scale = Vector2(sc, sc)
 	sprite.offset = Vector2(0, Db.foot_offset(idle_key) if Db.has_sheet(idle_key) else -ch * 0.45)
+	SheetArt.add_contact_shadow(self, clampf(bw * 1.3, 50.0, 200.0))
 	add_child(sprite)
 	sprite.play("idle")
 	var cs := CollisionShape2D.new()

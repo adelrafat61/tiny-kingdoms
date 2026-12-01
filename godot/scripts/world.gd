@@ -662,6 +662,28 @@ func _spr(key: String, cx: float, gy: float, ox: float, up: float, w: float, h: 
 	var c := Db.sheet_cell(key)
 	props.draw_texture_rect_region(t, Rect2(cx + ox, gy - up, w, h), Rect2(fr * c.x, 0, c.x, c.y), Color(1, 1, 1, alpha))
 
+func _spr_soft(key: String, cx: float, gy: float, ox: float, up: float, w: float, h: float, alpha := 1.0) -> void:
+	# sprite drawn as a 3x3 mesh whose outer ring fades to 0 alpha, so a prop tile never shows a hard rectangle edge
+	var t: Texture2D = Db.tex(key)
+	if t == null:
+		return
+	var cuts := [0.0, 0.28, 0.72, 1.0]
+	var fall := [0.0, 1.0, 1.0, 0.0]
+	var x0 := cx + ox
+	var y0 := gy - up
+	for j in 3:
+		for i in 3:
+			var pts := PackedVector2Array()
+			var cols := PackedColorArray()
+			var uvs := PackedVector2Array()
+			for q in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
+				var u: float = cuts[q[0]]
+				var v: float = cuts[q[1]]
+				pts.append(Vector2(x0 + u * w, y0 + v * h))
+				uvs.append(Vector2(u, v))
+				cols.append(Color(1, 1, 1, alpha * fall[q[0]] * fall[q[1]]))
+			props.draw_polygon(pts, cols, uvs, t)
+
 func _build_decor() -> void:
 	# JS decor props (statues, wells, graves, crates...) placed with the same grid rule; rocks on the floor.
 	decor = []
@@ -802,9 +824,9 @@ func _draw_ground_decor() -> void:
 			_spr("dc_shr2", x, gy, -13, 36, 26, 36)
 		elif r < 0.66:
 			var sc2 := 0.9 + fposmod(r * 7.0, 1.0) * 0.5
-			_spr("dc_vine1v" if dk == "v" else "dc_vine1", x, gy, -30.0 * sc2, 150.0 * sc2, 100.0 * sc2, 146.0 * sc2, 0, 0.22)
+			_spr_soft("dc_vine1v" if dk == "v" else "dc_vine1", x, gy, -30.0 * sc2, 150.0 * sc2, 100.0 * sc2, 146.0 * sc2, 0.30)
 		elif r < 0.74:
-			_spr("dc_vine2", x, gy, -32, 128, 100, 118, 0, 0.22)
+			_spr_soft("dc_vine2", x, gy, -32, 128, 100, 118, 0.30)
 
 func _draw_props() -> void:
 	_draw_ground_decor()

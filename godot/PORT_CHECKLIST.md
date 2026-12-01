@@ -66,6 +66,8 @@ Updated 21:48.
 - V (seen live 08:16, build 6fb52c2): map branch labels WING/DASH/GLIDE sit beside their dashed connectors, outside the cards, legible. Screenshot was inline only; re-save for the 10:00 report.
 - PERF isolation (09:19-09:24, cloud browser, software GL, rAF counts over 4s, zone 0 x=300, single toggle each; note perf=z is the no-op baseline): baseline 6.0-6.25; terrain off (t) 8.25; backdrop off (b) 9.0; props off (p) 6.75; enemies off (e) 6.5; grade shader off (g) 6.25; glow/ghosts off (x) 6.5; HUD off (h) 6.75. Differences under ~0.75 fps are within run-to-run noise. Backdrop and terrain are the only layers with a visible effect (+2 to +3 fps each); none close the gap to JS (54.8 in the same browser). Tried parallax repeat_times 3->2: no gain (6.25), reverted. Real-device fps unknown.
 - Zone-0 same-x comparison corrected 09:19: debug overlay now prints hero x and camera x. Earlier 09:15 frame had the hero knocked left by hawks/bats.
-- perf s (1 physics step/frame) 7.0, k (30Hz physics) 6.5, sk 6.5 vs baseline 6.5: physics catch-up is not the cause (09:55).
+- perf s (1 physics step/frame) 7.0, k (30Hz physics) 6.5, sk 6.5 vs baseline 6.5: two short toggle tests showed no material improvement (09:55); cause still not isolated.
 - crouch (DOWN held, still) and slide (fresh DOWN while running) coded in hero.gd 10:23; verify live pending
 - 10:25 VERIFIED live (debug log 'SLIDE vx 273' + screenshot of crouch pose with S held, /downloads/cloud-browser-20261201-082508.png): slide trigger and crouch pose. Slide rotation/feel not judged from a clip.
+
+- Terrain irregular-masonry change (5e70fd9): NOT live-verified. At 12:37 Pages still served the older 3,300,964-byte pck. Local render only (tex_zone0_v4).
