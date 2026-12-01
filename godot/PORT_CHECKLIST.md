@@ -46,3 +46,4 @@ Updated 21:48.
 - Still not ported: blood meter (BL bar shows n/a), minimap, crouch/slide, per-type enemy AI, fx art, torch/lamp glows, floor light pillars, Marna "?" marker, touch buttons off the HUD.
 - Hawks and bats harass the idle hero in zone 0 (JS has none at this spot): to fix.
 - C (coded, not yet seen): additive torch/candle glow (world.gd glow node); no torch in x=900 view.
+- V (seen live 02:45): torch glow (warm additive halo around torch), ? markers over NPCs (Marna, Ghurab). Waystone shows [E] prompt.

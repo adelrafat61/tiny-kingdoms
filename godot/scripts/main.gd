@@ -15,6 +15,7 @@ var ret_zone := 0
 var ret_x := 0.0
 var enemies_root: Node2D
 var near_hint := ""
+var touch_root: Control
 var bar_h: ProgressBar
 var bar_t: ProgressBar
 var surv_tick := 0.0
@@ -327,6 +328,10 @@ func _portrait_fix() -> void:
 	cam.zoom = Vector2(1.6, 1.6) if portrait else Vector2(1.0, 1.0)
 
 func _input(ev: InputEvent) -> void:
+	if ev is InputEventScreenTouch and touch_root != null:
+		touch_root.visible = true
+	elif ev is InputEventKey and touch_root != null and touch_root.visible and not DisplayServer.is_touchscreen_available():
+		touch_root.visible = false
 	if not fs_tried and ev is InputEventScreenTouch and ev.pressed and OS.has_feature("web"):
 		fs_tried = true
 		JavaScriptBridge.eval("try{var e=document.documentElement;(e.requestFullscreen?e.requestFullscreen():Promise.resolve()).then(function(){return screen.orientation.lock('landscape')}).catch(function(){})}catch(x){}")
@@ -800,6 +805,8 @@ func _build_touch() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(root)
+	touch_root = root
+	root.visible = DisplayServer.is_touchscreen_available() and OS.has_feature("web") and bool(JavaScriptBridge.eval("(navigator.maxTouchPoints||0)>0 && matchMedia('(pointer:coarse)').matches"))
 	_tbtn(root, "<", Vector2(26, 392), "left", 78)
 	_tbtn(root, ">", Vector2(120, 392), "right", 78)
 	_tbtn(root, "RUN", Vector2(26, 300), "run", 62)
