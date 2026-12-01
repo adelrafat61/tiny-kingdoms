@@ -56,6 +56,7 @@ var atk_t := 0.0
 var atk_fired := false
 var atk_air := false
 var land_t := 0.0
+var over_t := 0.0
 var skid_t := 0.0
 var hits := {}
 var roll_t := 0.0
@@ -98,6 +99,10 @@ func _ready() -> void:
 	_add2(sf, "aair", "aircombo", 4, 10.0, false, [2.3, 2.3, 1.0, 0.8])  # aerial slash: startup, arc (active), flicker, recovery
 	_add2(sf, "land", "land", 3, 16.0, false, [])
 	_add2(sf, "skid", "skid", 3, 12.0, false, [])
+	_add2(sf, "athrust", "athrust", 3, 10.0, false, [])
+	_add2(sf, "throw", "throw", 3, 14.0, false, [])
+	_add2(sf, "cast", "cast", 1, 8.0, false, [])
+	_add2(sf, "item", "item", 1, 8.0, false, [])
 	_add2(sf, "hit", "hit", 1, 6.0, false, [])
 	_add2(sf, "death", "death", 1, 6.0, false, [])
 	sprite = AnimatedSprite2D.new()
@@ -229,6 +234,10 @@ func _physics_process(delta: float) -> void:
 		return
 
 	land_t = maxf(0.0, land_t - delta)
+	if over_t > 0.0:
+		over_t -= delta
+		if over_t <= 0.0:
+			sprite.play("idle")
 	skid_t = maxf(0.0, skid_t - delta)
 	if land_t <= 0.0 and sprite.animation == "land" and st == S.IDLE:
 		sprite.play("idle")
@@ -279,7 +288,15 @@ func _physics_process(delta: float) -> void:
 
 	if not on_floor and stam >= 15.0 and _attack_pressed():
 		stam -= 15.0
+		var up := Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
+		var dn := Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
 		_start_attack(true)
+		if up or dn:
+			sprite.play("athrust")
+			sprite.frame = 0 if up else 2
+			sprite.pause()
+			if dn:
+				velocity.y = 520.0  # plunge
 		return
 	if _attack_pressed() and stam >= 15.0 and on_floor:
 		var spn := 0
@@ -320,6 +337,13 @@ func _physics_process(delta: float) -> void:
 		_set_state(S.WALK)
 	else:
 		_set_state(S.IDLE)
+
+func flash_anim(anim: String, t: float) -> void:
+	# short visual override for sub-weapon throw, spell cast and item use (no movement lock)
+	if not sprite.sprite_frames.has_animation(anim) or st == S.ATTACK or st == S.HURT or st == S.DEAD:
+		return
+	over_t = t
+	sprite.play(anim)
 
 func _land() -> void:
 	if art2:

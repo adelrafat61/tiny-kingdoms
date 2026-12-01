@@ -478,12 +478,14 @@ func _subweapons(delta: float) -> void:
 	if (TouchState.take("bolt") or (Input.is_key_pressed(KEY_U) and not _u)) and G.mp >= 25.0:
 		G.dlog("BOLT mp->%d" % int(G.mp - 25.0))
 		G.mp -= 25.0
+		hero.flash_anim("cast", 0.3)
 		_hproj("bolt", hp + Vector2(f * 40.0, -64.0), Vector2(f * 660.0, 0), int(G.atk() * 1.2), 1.2)
 	if Input.is_key_pressed(KEY_I) and not _i and G.hearts >= 3 and false:
 		pass
 	if (TouchState.take("axe") or (Input.is_key_pressed(KEY_O) and not _o)) and G.hearts >= 2:
 		G.dlog("AXE hearts->%d" % (G.hearts - 2))
 		G.hearts -= 2
+		hero.flash_anim("throw", 0.3)
 		_hproj("axe", hp + Vector2(f * 30.0, -90.0), Vector2(f * 330.0, -540.0), int(G.atk() * 1.5), 1.25)
 	_u = Input.is_key_pressed(KEY_U)
 	_o = Input.is_key_pressed(KEY_O)
@@ -558,6 +560,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		elif ev.keycode == KEY_Q and G.potions > 0 and hero.hp < hero.max_hp:
 			G.potions -= 1
 			hero.hp = mini(hero.max_hp, hero.hp + 45)
+			hero.flash_anim("item", 0.5)
 			G.thirst = minf(100.0, G.thirst + 15.0)
 			G.hunger = minf(100.0, G.hunger + 5.0)
 			say("POTION +45 HP", 1.5)
