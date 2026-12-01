@@ -126,10 +126,12 @@ func build(zi: int, data: Dictionary, sub: bool = false) -> void:
 	terrain_draw.z_index = -6
 	terrain_draw.draw.connect(_draw_terrain)
 	add_child(terrain_draw)
+	terrain_draw.visible = not G.perf.contains("t")
 	props = Node2D.new()
 	props.z_index = -3
 	props.draw.connect(_draw_props)
 	add_child(props)
+	props.visible = not G.perf.contains("p")
 	glow = Node2D.new()
 	glow.z_index = -2
 	var gm := CanvasItemMaterial.new()
@@ -283,6 +285,7 @@ func _build_backdrop(sub: bool) -> void:
 		sf.scale = Vector2(1296.0 / tfar.get_width(), 648.0 / tfar.get_height())
 		pf.add_child(sf)
 		add_child(pf)
+		pf.visible = not G.perf.contains("b")
 	for i in layers.size():
 		var key := String(layers[i])
 		var t: Texture2D = Db.tex(key)
@@ -302,6 +305,7 @@ func _build_backdrop(sub: bool) -> void:
 		sp.scale = Vector2(1152.0 / t.get_width(), 648.0 / t.get_height())
 		pl.add_child(sp)
 		add_child(pl)
+		pl.visible = not G.perf.contains("b")
 	# zone tint + scrim so the playfield keeps contrast
 	var tl := CanvasLayer.new()
 	tl.layer = -5

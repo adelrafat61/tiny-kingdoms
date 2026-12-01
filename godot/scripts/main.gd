@@ -353,6 +353,10 @@ func _input(ev: InputEvent) -> void:
 		JavaScriptBridge.eval("try{var e=document.documentElement;(e.requestFullscreen?e.requestFullscreen():Promise.resolve()).then(function(){return screen.orientation.lock('landscape')}).catch(function(){})}catch(x){}")
 
 func _process(delta: float) -> void:
+	if G.perf.contains("e"):
+		for e in get_tree().get_nodes_in_group("enemy"):
+			e.visible = false
+			e.process_mode = Node.PROCESS_MODE_DISABLED
 	if hero == null or cam == null or world == null:
 		return
 	_portrait_fix()
