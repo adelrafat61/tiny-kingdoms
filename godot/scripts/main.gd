@@ -749,8 +749,16 @@ func _build_hud() -> void:
 	msg_l.add_theme_constant_override("outline_size", 5)
 	layer.add_child(msg_l)
 	bossbar = ProgressBar.new()
-	bossbar.position = Vector2(280, 500)
-	bossbar.size = Vector2(400, 14)
+	bossbar.position = Vector2(326, 74)
+	bossbar.size = Vector2(308, 9)
+	var bf := StyleBoxFlat.new()
+	bf.bg_color = Color("#ff6a5e")
+	var bb := StyleBoxFlat.new()
+	bb.bg_color = Color("#2a0a10")
+	bb.border_color = Color("#c9a227")
+	bb.set_border_width_all(1)
+	bossbar.add_theme_stylebox_override("fill", bf)
+	bossbar.add_theme_stylebox_override("background", bb)
 	bossbar.show_percentage = false
 	bossbar.visible = false
 	layer.add_child(bossbar)
