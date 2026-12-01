@@ -71,6 +71,8 @@ var over_t := 0.0
 var skid_t := 0.0
 var turn_t := 0.0
 var flying := false
+var form := 0  # 0 human, 1 bat, 2 wolf, 3 mist
+const FORM_NAMES := ["HUMAN", "BAT", "WOLF", "MIST"]
 const FLY_V := 190.0
 var ct_t := 0.0
 var air_jump_used := false
@@ -126,6 +128,11 @@ func _ready() -> void:
 	_add2(sf, "land", "land", 3, 16.0, false, [])
 	_add2(sf, "skid", "skid", 3, 12.0, false, [])
 	_add2(sf, "turn", "turn", 5, 20.0, false, [])
+	_add2(sf, "batfly", "bat", 6, 14.0, true, [])
+	_add2(sf, "wolf_run", "wolf", 4, 14.0, true, [])
+	_add2(sf, "wolf_jump", "wolfjump", 1, 6.0, false, [])
+	_add2(sf, "wolf_idle", "wolfidle", 1, 6.0, true, [])
+	_add2(sf, "mistorb", "mist", 4, 8.0, true, [])
 	_add2(sf, "bat", "bat", 4, 6.0, true, [], 384)
 	_add2(sf, "crouch_turn", "crouchturn", 4, 16.0, false, [])
 	_add2(sf, "runstart", "runstart", 3, 20.0, false, [])
@@ -193,17 +200,41 @@ func _fit_scale() -> void:
 func _fly_tick(delta: float) -> void:
 	# cloak flight: no gravity, free 4-way movement, collision with the world stays on (no falling through floors)
 	var v := Vector2(_in_dir(), float(int(Input.is_key_pressed(KEY_S)) - int(Input.is_key_pressed(KEY_W))))
-	velocity = velocity.move_toward(v.normalized() * FLY_V if v != Vector2.ZERO else Vector2.ZERO, 900.0 * delta)
+	var fv := 140.0 if form == 3 else FLY_V + (50.0 if form == 1 else 0.0)
+	velocity = velocity.move_toward(v.normalized() * fv if v != Vector2.ZERO else Vector2.ZERO, 900.0 * delta)
 	if v.x != 0.0:
 		facing = 1 if v.x > 0.0 else -1
 	sprite.flip_h = facing < 0
 	sprite.speed_scale = 1.0
-	if sprite.animation != "bat":
-		sprite.play("bat")
+	var fa := "mistorb" if form == 3 else ("batfly" if form == 1 else "bat")
+	if sprite.animation != fa:
+		sprite.play(fa)
+	sprite.modulate.a = 0.55 if form == 3 else 1.0
 	sprite.rotation = lerpf(sprite.rotation, 0.0, 0.2)
 	move_and_slide()
 
+func _set_form(f: int) -> void:
+	if f == form or dead or st == S.ATTACK or st == S.SP or st == S.ROLL:
+		return
+	form = f
+	velocity = Vector2.ZERO  # no carried-over speed between forms
+	sprite.rotation = 0.0
+	sprite.speed_scale = 1.0
+	sprite.modulate.a = 1.0
+	skid_t = 0.0; turn_t = 0.0; ct_t = 0.0; rs_t = 0.0; slide_t = 0.0
+	flying = (f == 1 or f == 3)
+	if flying:
+		velocity.y = -60.0
+	sprite.play({0: "idle", 1: "batfly", 2: "wolf_idle", 3: "mistorb"}[f])
+	var low := f != 0
+	_set_box(low)
+	var m := get_tree().get_first_node_in_group("main")
+	if m != null and m.has_method("say"):
+		m.say("FORM: " + String(FORM_NAMES[f]), 1.0)
+
 func _toggle_fly() -> void:
+	if form != 0:
+		return
 	if st == S.ATTACK or st == S.SP or st == S.ROLL or dead or not art2:
 		return
 	flying = not flying
@@ -219,6 +250,8 @@ func _toggle_fly() -> void:
 		m.say("CLOAK FLIGHT ON" if flying else "CLOAK FLIGHT OFF", 1.0)
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F:
+		_set_form((form + 1) % 4)
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_B:
 		_toggle_fly()
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_TAB and st != S.ATTACK:
@@ -246,6 +279,8 @@ func _jump_pressed() -> bool:
 	return edge or TouchState.take("jump")
 
 func _attack_pressed() -> bool:
+	if form != 0:
+		return false
 	var a := Input.is_key_pressed(KEY_J) or Input.is_key_pressed(KEY_Z)
 	var edge := a and not _prev_attack
 	_prev_attack = a
@@ -329,6 +364,8 @@ func _physics_process(delta: float) -> void:
 		sprite.play("skid")
 	var running := Input.is_key_pressed(KEY_SHIFT) or TouchState.run
 	var speed := RUN if running else WALK
+	if form == 2:
+		speed = RUN * 1.55
 	var acc := ACC if on_floor else AIR_ACC
 	# JS crouch + SotN slide: fresh DOWN while running on the ground slides; DOWN while still crouches
 	var down := Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
@@ -414,7 +451,7 @@ func _physics_process(delta: float) -> void:
 		stam -= 18.0
 		_start_attack(false)
 		return
-	if _dash_pressed() and stam >= 20.0:
+	if form == 0 and _dash_pressed() and stam >= 20.0:
 		roll_dir = -facing if dir == 0.0 else facing
 		G.dlog("DASH stam %d->%d" % [int(stam), int(stam - (16.0 if roll_dir != facing else 22.0))])
 		stam -= 16.0 if roll_dir != facing else 22.0
@@ -549,7 +586,7 @@ func _check_hits() -> void:
 			hit_landed.emit(e.global_position + Vector2(0, -46), dmg, crit)
 
 func take_hit(dmg: int, from_dir: int) -> void:
-	if dead or invuln > 0.0:
+	if dead or invuln > 0.0 or form == 3:
 		return
 	if (Input.is_key_pressed(KEY_K) or TouchState.blocking) and is_on_floor() and from_dir == -facing and stam >= 14.0:
 		G.dlog("BLOCK hit %d -> %d dmg, stam %d" % [dmg, maxi(1, int(ceil(dmg * 0.25))), int(stam - 14.0)])
@@ -598,7 +635,27 @@ func _ghost() -> void:
 	tw.tween_property(g, "modulate:a", 0.0, 0.22)
 	tw.tween_callback(g.queue_free)
 
+func _set_box_wh(w: float, h: float) -> void:
+	var cs: CollisionShape2D = get_node_or_null("Body")
+	if cs == null:
+		return
+	(cs.shape as RectangleShape2D).size = Vector2(w, h)
+	cs.position.y = -h * 0.5
+
 func _process(_d: float) -> void:
+	if form == 2:
+		sprite.flip_h = facing < 0
+		_set_box_wh(46.0, 46.0)
+		var fa := "wolf_jump" if not is_on_floor() else ("wolf_run" if absf(velocity.x) > 12.0 else "wolf_idle")
+		if sprite.animation != fa:
+			sprite.play(fa)
+		sprite.speed_scale = clampf(absf(velocity.x) / (RUN * 1.55), 0.5, 1.3)
+		sprite.rotation = 0.0
+		return
+	if form == 1 or form == 3:
+		sprite.flip_h = facing < 0
+		_set_box_wh(30.0, 36.0)
+		return
 	var blk: bool = (Input.is_key_pressed(KEY_K) or TouchState.blocking) and st == S.IDLE
 	if blk and sprite.animation != "block":
 		sprite.play("block")
@@ -636,7 +693,7 @@ func _set_box(low: bool) -> void:
 	if cs == null:
 		return
 	var h := 56.0 if low else 92.0
-	(cs.shape as RectangleShape2D).size.y = h
+	(cs.shape as RectangleShape2D).size = Vector2(28.0, h)
 	cs.position.y = -h * 0.5
 
 func _cast_sp(n: int) -> void:
