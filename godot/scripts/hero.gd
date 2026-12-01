@@ -4,6 +4,9 @@ signal hit_landed(pos: Vector2, dmg: int, crit: bool)
 signal died
 
 const SC := 1.55
+const SC2 := 0.80  # the rh2_* strips (192x128 cells, feet at x96,y124) are about 118 px tall: 0.8 gives about 95 px, 18% of a 540 px screen
+var base_sc := SC
+var art2 := false  # new strips face right, legacy ones face left
 const GRAV := 1250.0
 const MAX_FALL := 900.0
 const FALL_MUL := 1.6  # heavier on the way down so the jump stops floating
@@ -80,6 +83,16 @@ func _ready() -> void:
 	SheetArt.add_anim(sf, "sp1", "res://art/rh_SP1.png", 128, 64, 10.0 / (26.0 / 60.0), false)
 	SheetArt.add_anim(sf, "sp2", "res://art/rh_SP2.png", 128, 64, 10.0 / (40.0 / 60.0), false)
 	SheetArt.add_anim(sf, "sp3", "res://art/rh_SP3.png", 128, 64, 10.0 / (20.0 / 60.0), false)
+	# Adel's own sheet (cleared for use): run 6, rapier 4 (contact on frame 2, the arc), backdash 3, jump 2, idle 3, hurt, death
+	_add2(sf, "idle", "idle", 3, 6.0, true, [1.0, 1.0, 1.0])
+	_add2(sf, "walk", "run", 6, 9.0, true, [])
+	_add2(sf, "run", "run", 6, 14.0, true, [])
+	_add2(sf, "attack", "attack", 4, 10.0, false, [1.15, 1.05, 2.3, 1.6])  # startup, startup, FULL EXTENSION (active), recovery
+	_add2(sf, "jump", "jump", 2, 8.0, false, [])
+	_add2(sf, "fall", "jump", 2, 4.0, true, [])
+	_add2(sf, "dash", "dash", 3, 14.0, true, [])
+	_add2(sf, "hit", "hit", 1, 6.0, false, [])
+	_add2(sf, "death", "death", 1, 6.0, false, [])
 	sprite = AnimatedSprite2D.new()
 	sprite.sprite_frames = sf
 	sprite.centered = true
@@ -90,6 +103,7 @@ func _ready() -> void:
 	slash = preload("res://scripts/slash_fx.gd").new()
 	slash.z_index = 5
 	add_child(slash)
+	sprite.animation_changed.connect(_fit_scale)
 	sprite.animation_finished.connect(_on_anim_done)
 	sprite.frame_changed.connect(_on_frame)
 	sprite.play("idle")
@@ -101,6 +115,35 @@ func _ready() -> void:
 	add_child(cs)
 	collision_layer = 1
 	collision_mask = 8
+
+func _add2(sf: SpriteFrames, anim: String, file: String, n: int, fps: float, loop: bool, durs: Array) -> void:
+	var tex: Texture2D = load("res://art/rh2_%s.png" % file)
+	if tex == null:
+		return
+	if sf.has_animation(anim):
+		sf.remove_animation(anim)
+	sf.add_animation(anim)
+	sf.set_animation_speed(anim, fps)
+	sf.set_animation_loop(anim, loop)
+	var fr := n
+	if anim == "fall":
+		fr = 1
+	for i in n:
+		if anim == "fall" and i != n - 1:
+			continue
+		var at := AtlasTexture.new()
+		at.atlas = tex
+		at.region = Rect2(i * 192, 0, 192, 128)
+		sf.add_frame(anim, at, float(durs[i]) if i < durs.size() else 1.0)
+
+func _fit_scale() -> void:
+	# new strips are 192 wide, the legacy ones (block, specials) 128: keep each at its own scale and foot offset
+	var t: Texture2D = sprite.sprite_frames.get_frame_texture(sprite.animation, 0)
+	var is2: bool = t != null and (t as AtlasTexture).region.size.x > 150.0
+	art2 = is2
+	base_sc = SC2 if is2 else SC
+	sprite.scale = Vector2(base_sc, base_sc)
+	sprite.offset = Vector2(0, -60) if is2 else Vector2(0, -27)
 
 func _in_dir() -> float:
 	var d := 0.0
@@ -257,9 +300,9 @@ func _physics_process(delta: float) -> void:
 		_set_state(S.IDLE)
 
 func _land() -> void:
-	sprite.scale = Vector2(SC * 1.08, SC * 0.9)
+	sprite.scale = Vector2(base_sc * 1.08, base_sc * 0.9)
 	var tw := create_tween()
-	tw.tween_property(sprite, "scale", Vector2(SC, SC), 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "scale", Vector2(base_sc, base_sc), 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _start_attack() -> void:
 	hits.clear()
@@ -397,7 +440,7 @@ func _process(_d: float) -> void:
 		sprite.play("block")
 	elif not blk and sprite.animation == "block" and st == S.IDLE:
 		sprite.play("idle")
-	sprite.flip_h = facing > 0
+	sprite.flip_h = (facing < 0) if art2 else (facing > 0)
 	if slide_t > 0.0 or crouching:
 		if sprite.animation != "dash":
 			sprite.play("dash")
