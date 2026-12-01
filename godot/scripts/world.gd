@@ -351,12 +351,8 @@ func _build_backdrop(sub: bool) -> void:
 	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tl.add_child(tr)
-	var sr := ColorRect.new()
-	sr.color = Color(0, 0, 0, 0.0)
-	sr.set_anchors_preset(Control.PRESET_FULL_RECT)
-	sr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tl.add_child(sr)
 	add_child(tl)
+	tl.visible = not G.perf.contains("v")
 	var vl := CanvasLayer.new()
 	vl.layer = 5
 	var gt := GradientTexture2D.new()
@@ -405,6 +401,7 @@ func _build_backdrop(sub: bool) -> void:
 			gr2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			vl.add_child(gr2)
 	add_child(vl)
+	vl.visible = not G.perf.contains("v")
 
 
 static var _stone_cache := {}
