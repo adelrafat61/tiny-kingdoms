@@ -29,6 +29,7 @@ var glow_tex: GradientTexture2D
 var decor: Array = []
 var grade_mat: ShaderMaterial
 var _pt := 0.0
+var gdecor: Node2D
 var sky_layer: CanvasLayer
 
 func _col(s: String, fallback := Color(0, 0, 0, 0)) -> Color:
@@ -132,6 +133,17 @@ func build(zi: int, data: Dictionary, sub: bool = false) -> void:
 	props.draw.connect(_draw_props)
 	add_child(props)
 	props.visible = not G.perf.contains("p")
+	# ground decor (flowers, shrubs, vines) never animates: its own canvas item, drawn once per zone instead of ~11x/s
+	gdecor = Node2D.new()
+	gdecor.z_index = -3
+	gdecor.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	gdecor.draw.connect(func():
+		var saved := props
+		props = gdecor
+		_draw_ground_decor()
+		props = saved)
+	add_child(gdecor)
+	gdecor.visible = not G.perf.contains("p")
 	glow = Node2D.new()
 	glow.z_index = -2
 	var gm := CanvasItemMaterial.new()
@@ -899,7 +911,6 @@ func _draw_ground_decor() -> void:
 			_spr_soft("dc_vine2", x, gy, -32, 128, 100, 118, 0.30)
 
 func _draw_props() -> void:
-	_draw_ground_decor()
 	_draw_decor()
 	var f := ThemeDB.fallback_font
 	var tk6 := (Time.get_ticks_msec() / 100) % 9
