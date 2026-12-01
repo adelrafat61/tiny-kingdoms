@@ -116,7 +116,7 @@ func _draw() -> void:
 		_panel(tb[1], 4, tb[2], 24)
 		_t(tb[0], tb[1], 20, 12, GOLDL, HORIZONTAL_ALIGNMENT_CENTER, tb[2])
 	if dbg_on:
-		_t("FPS %d" % Engine.get_frames_per_second(), 12, 428, 11, Color("#9fe8ff"))
+		_t("FPS %d  hero x %d  cam x %d" % [Engine.get_frames_per_second(), int(main.hero.global_position.x), int(main.cam.get_screen_center_position().x)], 12, 428, 11, Color("#9fe8ff"))
 		for i in G.dbg_lines.size():
 			_t(G.dbg_lines[i], 12, 440 + i * 12, 11, Color("#9fe8ff"))
 	if main.boss_ref != null and is_instance_valid(main.boss_ref) and not main.boss_ref.dead:
