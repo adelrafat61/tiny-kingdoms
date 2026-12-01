@@ -2,6 +2,7 @@ extends Node2D
 # Game controller: loads zones from Db, spawns enemies/props, handles loot, travel, HUD.
 var hero
 var cam: Camera2D
+var _y := false
 var world: Node2D
 var shake_t := 0.0
 var stop_ms := 0
@@ -480,8 +481,16 @@ func _subweapons(delta: float) -> void:
 		G.mp -= 25.0
 		hero.flash_anim("cast", 0.3)
 		_hproj("bolt", hp + Vector2(f * 40.0, -64.0), Vector2(f * 660.0, 0), int(G.atk() * 1.2), 1.2)
-	if Input.is_key_pressed(KEY_I) and not _i and G.hearts >= 3 and false:
-		pass
+	if Input.is_key_pressed(KEY_H) and not _i and G.hearts >= 1:
+		G.hearts -= 1
+		hero.flash_anim("throw", 0.3)
+		_hproj("kunai", hp + Vector2(f * 36.0, -66.0), Vector2(f * 760.0, 0), int(G.atk() * 0.9), 1.0)
+	if Input.is_key_pressed(KEY_Y) and not _y and G.hearts >= 3:
+		G.hearts -= 3
+		hero.flash_anim("cast", 0.3)
+		_hproj("bell", hp + Vector2(0, -50), Vector2.ZERO, int(G.atk() * 1.1), 0.7)
+	_y = Input.is_key_pressed(KEY_Y)
+	_i = Input.is_key_pressed(KEY_H)
 	if (TouchState.take("axe") or (Input.is_key_pressed(KEY_O) and not _o)) and G.hearts >= 2:
 		G.dlog("AXE hearts->%d" % (G.hearts - 2))
 		G.hearts -= 2
