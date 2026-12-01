@@ -114,6 +114,11 @@ func _draw() -> void:
 		_t(tb[0], tb[1], 20, 12, GOLDL, HORIZONTAL_ALIGNMENT_CENTER, tb[2])
 	if G.dbg != "" and dbg_on:
 		_t(G.dbg, 12, 520, 12, Color("#9fe8ff"))
+	if main.boss_ref != null and is_instance_valid(main.boss_ref) and not main.boss_ref.dead:
+		var bo = main.boss_ref
+		_panel(310, 78, 340, 32)
+		_bar(326, 94, 308, 9, float(bo.hp) / float(maxi(1, bo.max_hp)), Color("#ff6a5e"), Color("#7e1010"))
+		_t(String(bo.d.get("name", "BOSS")), 310, 92, 14, Color("#ffb3ab"), HORIZONTAL_ALIGNMENT_CENTER, 340)
 	_mini()
 	_goal(h)
 

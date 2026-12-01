@@ -375,7 +375,7 @@ func _process(delta: float) -> void:
 		stop_ms = 0
 		Engine.time_scale = 1.0
 	if boss_ref != null and is_instance_valid(boss_ref) and not boss_ref.dead:
-		bossbar.visible = true
+		bossbar.visible = false
 		bossbar.max_value = boss_ref.max_hp
 		bossbar.value = boss_ref.hp
 		if boss_ref.state != "patrol" and not arena_on:
