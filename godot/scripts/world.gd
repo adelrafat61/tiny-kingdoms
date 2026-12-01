@@ -352,6 +352,9 @@ func _build_backdrop(sub: bool) -> void:
 				cur = []
 		if cur.size() > 0:
 			bands.append(cur)
+	var arch_tint: Color = Color(0.20, 0.18, 0.30).lerp(tc, 0.55)
+	var arch_fog: Color = Color(0.55, 0.60, 0.78).lerp(tc, 0.25)
+	var arch_scr: Script = load("res://scripts/arch_draw.gd")
 	var bi := 0
 	for band: Array in bands:
 		var pl := Parallax2D.new()
@@ -365,8 +368,9 @@ func _build_backdrop(sub: bool) -> void:
 		pl.repeat_size = Vector2(1152, 0)
 		pl.repeat_times = 3
 		pl.z_index = -20 + int(band[0])
-		var holder: Node = pl
+		# the zone's own layer art over the backdrop, baked into one texture per band when there is more than one
 		var baked: bool = band.size() > 1
+		var holder: Node = pl
 		var sv: SubViewport = null
 		if baked:
 			sv = SubViewport.new()
@@ -387,24 +391,32 @@ func _build_backdrop(sub: bool) -> void:
 			if not G.perf.contains("g"):
 				sp.material = grade_mat
 			sp.centered = false
-			if baked:
-				sp.position = Vector2(0, 0)
-				sp.scale = Vector2(1152.0 / t.get_width(), 648.0 / t.get_height())
-			else:
-				sp.position = Vector2(0, -100)
-				sp.scale = Vector2(1152.0 / t.get_width(), 648.0 / t.get_height())
+			sp.position = Vector2(0, -100) if not baked else Vector2(0, 0)
+			sp.scale = Vector2(1152.0 / t.get_width(), 648.0 / t.get_height())
 			holder.add_child(sp)
-		if not any:
-			pl.queue_free()
-			if sv != null:
-				sv.queue_free()
-			continue
-		if baked:
+		if baked and any:
 			var out := Sprite2D.new()
 			out.texture = sv.get_texture()
 			out.centered = false
 			out.position = Vector2(0, -100)
 			pl.add_child(out)
+		if sv != null and not any:
+			sv.queue_free()
+		# painted backdrop (over the zone's own layer art, which is near-opaque; alpha lets the art show through): procedural castle architecture, one depth band each (drawn once, cached by the canvas)
+		if not G.perf.contains("n"):
+			var ad: Node2D = arch_scr.new()
+			ad.set("depth", mini(bi, 2))
+			ad.set("tint", arch_tint)
+			ad.set("fogc", arch_fog)
+			ad.set("seed_i", zone_idx * 3 + bi)
+			pl.add_child(ad)
+		# haze in front of this plane's art: fog between the planes
+		if not G.perf.contains("n"):
+			var fg: Node2D = arch_scr.new()
+			fg.set("depth", mini(bi, 2))
+			fg.set("fog_only", true)
+			fg.set("fogc", arch_fog)
+			pl.add_child(fg)
 		add_child(pl)
 		pl.visible = not G.perf.contains("b")
 		bi += 1
