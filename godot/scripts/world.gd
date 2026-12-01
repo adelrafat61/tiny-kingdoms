@@ -603,9 +603,7 @@ func _draw_decor() -> void:
 				_spr("vp_flame", x + 10.0, gy, -9, 60, 18, 24, (tk / 2) % 34)
 			14: _spr("fd_1", x, gy, -34, 64, 68, 64)
 			_:
-				var ck := "pr_crateG" if zi % 3 == 1 else ("pr_crateB" if zi % 3 == 2 else "pr_crate")
-				_spr(ck, x, gy, -17, 34, 34, 34)
-				_spr(ck, x, gy, 4, 49, 22, 22)
+				pass # wooden crates removed everywhere per Adel 12:06
 
 func _draw_ghosts() -> void:
 	if ghost_tex == null:
