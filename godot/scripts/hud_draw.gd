@@ -114,6 +114,7 @@ func _draw() -> void:
 		_t(tb[0], tb[1], 20, 12, GOLDL, HORIZONTAL_ALIGNMENT_CENTER, tb[2])
 	if G.dbg != "" and dbg_on:
 		_t(G.dbg, 12, 520, 12, Color("#9fe8ff"))
+	_mini()
 	_goal(h)
 
 func _goal(h) -> void:
@@ -141,3 +142,60 @@ func _goal(h) -> void:
 	else:
 		var fy: float = 470.0 - main.cam.get_screen_center_position().y + 270.0
 		draw_colored_polygon(PackedVector2Array([Vector2(sx, fy - 150 + pul), Vector2(sx - 14, fy - 176 + pul), Vector2(sx + 14, fy - 176 + pul)]), Color(1, 0.82, 0.43, 0.9))
+
+
+const MAPPOS := [[70,205],[160,205],[250,125],[345,125],[440,205],[535,125],[630,285],[725,285],[815,205],[895,125]]
+const MAPSUB := {10:[245,205],11:[440,285],12:[620,365],13:[345,205],14:[860,285]}
+
+func _map_nodes() -> Array:
+	var n: Array = []
+	var zs: Array = Db.zones()
+	for i in zs.size():
+		if i < 10:
+			n.append(Vector2(MAPPOS[i][0], MAPPOS[i][1]))
+		elif MAPSUB.has(i):
+			n.append(Vector2(MAPSUB[i][0], MAPSUB[i][1]))
+		else:
+			var pi := int(zs[i].get("parent", 0))
+			n.append(n[pi] + Vector2(0, 100))
+	return n
+
+func _mini() -> void:
+	# JS drawMini: zone graph, current zone pulsing red. Unvisited zones drawn dim (seen-zone tracking not ported).
+	if main.ui.is_open():
+		return
+	var mx := 808.0
+	var my := 34.0
+	var mw := 144.0
+	var mh := 88.0
+	_panel(mx, my, mw, mh)
+	var N := _map_nodes()
+	var x0 := 1e9
+	var x1 := -1e9
+	var y0 := 1e9
+	var y1 := -1e9
+	for v in N:
+		x0 = minf(x0, v.x)
+		x1 = maxf(x1, v.x)
+		y0 = minf(y0, v.y)
+		y1 = maxf(y1, v.y)
+	var sc := minf((mw - 22.0) / (x1 - x0), (mh - 22.0) / (y1 - y0))
+	var P := func(v: Vector2) -> Vector2: return Vector2(mx + 11.0 + (v.x - x0) * sc, my + 11.0 + (v.y - y0) * sc)
+	var cz: int = main.cur_zone
+	var zs: Array = Db.zones()
+	for i in range(1, N.size()):
+		var u := i - 1 if i < 10 else int(zs[i].get("parent", 0))
+		var both := i <= cz and u <= cz
+		var a := 0.85 if both else (0.34 if (i <= cz or u <= cz) else 0.16)
+		draw_line(P.call(N[u]), P.call(N[i]), Color(0.67, 0.59, 0.86, a), 1.5)
+	for i in N.size():
+		var p: Vector2 = P.call(N[i])
+		var seen := i <= cz
+		if not seen and i != cz:
+			draw_rect(Rect2(p.x - 1.5, p.y - 1.5, 3, 3), Color(0.49, 0.43, 0.65, 0.55))
+			continue
+		draw_rect(Rect2(p.x - 4, p.y - 3.5, 8, 7), Color("#ffd54f") if i == cz else Color("#a894c8"))
+	if cz < N.size():
+		var cp: Vector2 = P.call(N[cz])
+		var pu := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
+		draw_rect(Rect2(cp.x - 5, cp.y - 4.5, 10, 9), Color(1.0, 0.33, 0.33, 0.5 + 0.5 * pu), false, 1.5)
