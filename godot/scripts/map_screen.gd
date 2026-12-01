@@ -15,7 +15,8 @@ const GOLDL := Color("#ffd54f")
 const BONE := Color("#d8cfc0")
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	size = Vector2(960, 540)
 	mouse_filter = MOUSE_FILTER_STOP
 	visible = false
 
@@ -173,7 +174,16 @@ func _draw() -> void:
 # ---------- input ----------
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		var p: Vector2 = e.position
+		handle_click(e.position)
+		accept_event()
+	elif e is InputEventKey and e.pressed and (e.keycode == KEY_ESCAPE or e.keycode == KEY_M):
+		close()
+		accept_event()
+
+func handle_click(p: Vector2) -> void:
+	if not visible:
+		return
+	if true:
 		if travel_mode:
 			var N := _nodes()
 			var zs: Array = Db.zones()
@@ -188,10 +198,6 @@ func _gui_input(e: InputEvent) -> void:
 						_do_travel(i, w)
 						return
 		close()
-		accept_event()
-	elif e is InputEventKey and e.pressed and (e.keycode == KEY_ESCAPE or e.keycode == KEY_M):
-		close()
-		accept_event()
 
 func _do_travel(zi: int, w: Dictionary) -> void:
 	var x := float(w.get("x", 0.0)) + 70.0

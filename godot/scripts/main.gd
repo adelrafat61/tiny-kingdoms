@@ -337,6 +337,10 @@ func _portrait_fix() -> void:
 func _input(ev: InputEvent) -> void:
 	if (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT) or (ev is InputEventScreenTouch and ev.pressed):
 		var p: Vector2 = ev.position
+		if ui.map_scr.visible:
+			ui.map_scr.handle_click(p)
+			get_viewport().set_input_as_handled()
+			return
 		if p.y >= 4.0 and p.y <= 28.0 and p.x >= 784.0 and hero != null and hero.hp > 0 and not ui.is_open():
 			if p.x < 836.0:
 				TouchState.press("map")
