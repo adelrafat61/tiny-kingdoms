@@ -242,7 +242,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	sprite.flip_h = dir > 0
 
-func take_hit(dmg: int, from_dir: int) -> void:
+func take_hit(dmg: int, from_dir: int, kb: float = 190.0) -> void:
 	if dead or buried:
 		return
 	hp -= dmg
@@ -251,7 +251,7 @@ func take_hit(dmg: int, from_dir: int) -> void:
 		state = "chase"
 	if not boss:
 		hurt_t = 0.2
-		knock = from_dir * 190.0
+		knock = from_dir * kb
 		if state == "windup" or state == "strike":
 			state = "recover"
 			st_t = 0.3

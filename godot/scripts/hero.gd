@@ -14,13 +14,13 @@ const FALL_MUL := 1.6  # heavier on the way down so the jump stops floating
 # weapons: same state machine and phases for all, each with its own frames, timing, reach, damage and hit-stop.
 # durs are frame durations in tenths of a second (one unit = 0.1 s) and add up to start + active + recover.
 const WEAPONS := [
-	{"id": "rapier", "name": "RAPIER", "anim": "attack", "start": 0.23, "active": 0.23, "rec": 0.16, "range": 96.0, "mul": 1.0, "stop": 0.07, "lunge": 150.0},
-	{"id": "scimitar", "name": "CRIMSON SCIMITAR", "anim": "w_scimitar", "start": 0.15, "active": 0.14, "rec": 0.16, "range": 118.0, "mul": 0.9, "stop": 0.05, "lunge": 190.0},
-	{"id": "sickle", "name": "CHAIN SICKLE", "anim": "w_sickle", "start": 0.26, "active": 0.2, "rec": 0.2, "range": 175.0, "mul": 1.1, "stop": 0.07, "lunge": 60.0},
-	{"id": "halberd", "name": "HALBERD", "anim": "w_halberd", "start": 0.3, "active": 0.2, "rec": 0.26, "range": 150.0, "mul": 1.45, "stop": 0.11, "lunge": 40.0},
-	{"id": "claws", "name": "TWIN SHADOW CLAWS", "anim": "w_claws", "start": 0.13, "active": 0.14, "rec": 0.14, "range": 100.0, "mul": 0.7, "stop": 0.04, "lunge": 210.0},
-	{"id": "greatsword", "name": "OBSIDIAN GREATSWORD", "anim": "w_greatsword", "start": 0.36, "active": 0.22, "rec": 0.3, "range": 150.0, "mul": 2.0, "stop": 0.13, "lunge": 30.0},
-	{"id": "staff", "name": "BLOOD-CRYSTAL STAFF", "anim": "w_staff", "start": 0.28, "active": 0.2, "rec": 0.22, "range": 190.0, "mul": 1.05, "stop": 0.06, "lunge": 0.0}]
+	{"id": "rapier", "kb": 160.0, "name": "RAPIER", "anim": "attack", "start": 0.23, "active": 0.23, "rec": 0.16, "range": 96.0, "mul": 1.0, "stop": 0.07, "lunge": 150.0},
+	{"id": "scimitar", "kb": 170.0, "name": "CRIMSON SCIMITAR", "anim": "w_scimitar", "start": 0.15, "active": 0.14, "rec": 0.16, "range": 118.0, "mul": 0.9, "stop": 0.05, "lunge": 190.0},
+	{"id": "sickle", "kb": 200.0, "name": "CHAIN SICKLE", "anim": "w_sickle", "start": 0.26, "active": 0.2, "rec": 0.2, "range": 175.0, "mul": 1.1, "stop": 0.07, "lunge": 60.0},
+	{"id": "halberd", "kb": 260.0, "name": "HALBERD", "anim": "w_halberd", "start": 0.3, "active": 0.2, "rec": 0.26, "range": 150.0, "mul": 1.45, "stop": 0.11, "lunge": 40.0},
+	{"id": "claws", "kb": 120.0, "name": "TWIN SHADOW CLAWS", "anim": "w_claws", "start": 0.13, "active": 0.14, "rec": 0.14, "range": 100.0, "mul": 0.7, "stop": 0.04, "lunge": 210.0},
+	{"id": "greatsword", "kb": 330.0, "name": "OBSIDIAN GREATSWORD", "anim": "w_greatsword", "start": 0.36, "active": 0.22, "rec": 0.3, "range": 150.0, "mul": 2.0, "stop": 0.13, "lunge": 30.0},
+	{"id": "staff", "kb": 150.0, "name": "BLOOD-CRYSTAL STAFF", "anim": "w_staff", "start": 0.28, "active": 0.2, "rec": 0.22, "range": 190.0, "mul": 1.05, "stop": 0.06, "lunge": 0.0}]
 var weapon := 0
 var ATK_STARTUP := 0.23
 var ATK_ACTIVE := 0.23
@@ -70,6 +70,7 @@ var land_t := 0.0
 var over_t := 0.0
 var skid_t := 0.0
 var turn_t := 0.0
+var ct_t := 0.0
 var air_jump_used := false
 var rs_t := 0.0
 func on_floor_cached() -> bool:
@@ -123,6 +124,7 @@ func _ready() -> void:
 	_add2(sf, "land", "land", 3, 16.0, false, [])
 	_add2(sf, "skid", "skid", 3, 12.0, false, [])
 	_add2(sf, "turn", "turn", 5, 20.0, false, [])
+	_add2(sf, "crouch_turn", "crouchturn", 4, 16.0, false, [])
 	_add2(sf, "runstart", "runstart", 3, 20.0, false, [])
 	_add2(sf, "athrust", "athrust", 3, 10.0, false, [])
 	_add2(sf, "throw", "throw", 3, 14.0, false, [])
@@ -276,6 +278,7 @@ func _physics_process(delta: float) -> void:
 			sprite.play("idle")
 	skid_t = maxf(0.0, skid_t - delta)
 	turn_t = maxf(0.0, turn_t - delta)
+	ct_t = maxf(0.0, ct_t - delta)
 	rs_t = maxf(0.0, rs_t - delta)
 	if rs_t <= 0.0 and sprite.animation == "runstart":
 		sprite.play("run" if st == S.RUN else "idle")
@@ -308,6 +311,11 @@ func _physics_process(delta: float) -> void:
 		acc = 0.0
 	elif down and on_floor and absf(velocity.x) < WALK + 14.0 and not Input.is_key_pressed(KEY_J) and not Input.is_key_pressed(KEY_Z):
 		crouching = true
+		var cd := (1 if dir > 0.0 else -1) if dir != 0.0 else 0
+		if cd != 0 and cd != facing and art2:
+			facing = cd
+			ct_t = 0.26
+			sprite.play("crouch_turn")
 		dir = 0.0
 	if slide_t > 0.0:
 		pass
@@ -498,7 +506,7 @@ func _check_hits() -> void:
 				dmg = int(dmg * 1.25)
 			if pk.has("ls"):
 				hp = mini(max_hp, hp + maxi(1, int(dmg * float(pk["ls"]))))
-			e.take_hit(dmg, facing)
+			e.take_hit(dmg, facing, float(WEAPONS[weapon].get("kb", 190.0)))
 			SheetArt.hit_stop(get_tree(), float(WEAPONS[weapon]["stop"]))
 			G.blood = minf(100.0, G.blood + 2.0)
 			Sfx.play("hit")
@@ -564,7 +572,7 @@ func _process(_d: float) -> void:
 	_set_box(slide_t > 0.0 or crouching)
 	if slide_t > 0.0 or crouching:
 		if sprite.sprite_frames.has_animation("crouch") and art2:
-			if sprite.animation != "crouch":
+			if sprite.animation != "crouch" and ct_t <= 0.0:
 				sprite.play("crouch")
 		else:
 			if sprite.animation != "dash":
