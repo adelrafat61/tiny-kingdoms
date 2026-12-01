@@ -17,7 +17,10 @@ const WEAPONS := [
 	{"id": "rapier", "name": "RAPIER", "anim": "attack", "start": 0.23, "active": 0.23, "rec": 0.16, "range": 96.0, "mul": 1.0, "stop": 0.07, "lunge": 150.0},
 	{"id": "scimitar", "name": "CRIMSON SCIMITAR", "anim": "w_scimitar", "start": 0.15, "active": 0.14, "rec": 0.16, "range": 118.0, "mul": 0.9, "stop": 0.05, "lunge": 190.0},
 	{"id": "sickle", "name": "CHAIN SICKLE", "anim": "w_sickle", "start": 0.26, "active": 0.2, "rec": 0.2, "range": 175.0, "mul": 1.1, "stop": 0.07, "lunge": 60.0},
-	{"id": "halberd", "name": "HALBERD", "anim": "w_halberd", "start": 0.3, "active": 0.2, "rec": 0.26, "range": 150.0, "mul": 1.45, "stop": 0.11, "lunge": 40.0}]
+	{"id": "halberd", "name": "HALBERD", "anim": "w_halberd", "start": 0.3, "active": 0.2, "rec": 0.26, "range": 150.0, "mul": 1.45, "stop": 0.11, "lunge": 40.0},
+	{"id": "claws", "name": "TWIN SHADOW CLAWS", "anim": "w_claws", "start": 0.13, "active": 0.14, "rec": 0.14, "range": 100.0, "mul": 0.7, "stop": 0.04, "lunge": 210.0},
+	{"id": "greatsword", "name": "OBSIDIAN GREATSWORD", "anim": "w_greatsword", "start": 0.36, "active": 0.22, "rec": 0.3, "range": 150.0, "mul": 2.0, "stop": 0.13, "lunge": 30.0},
+	{"id": "staff", "name": "BLOOD-CRYSTAL STAFF", "anim": "w_staff", "start": 0.28, "active": 0.2, "rec": 0.22, "range": 190.0, "mul": 1.05, "stop": 0.06, "lunge": 0.0}]
 var weapon := 0
 var ATK_STARTUP := 0.23
 var ATK_ACTIVE := 0.23
@@ -67,6 +70,10 @@ var land_t := 0.0
 var over_t := 0.0
 var skid_t := 0.0
 var turn_t := 0.0
+var air_jump_used := false
+var rs_t := 0.0
+func on_floor_cached() -> bool:
+	return is_on_floor()
 var hits := {}
 var roll_t := 0.0
 var roll_dir := 1
@@ -107,11 +114,16 @@ func _ready() -> void:
 	_add2(sf, "w_scimitar", "w_scimitar", 3, 10.0, false, [1.5, 1.4, 1.6], 384)
 	_add2(sf, "w_sickle", "w_sickle", 4, 10.0, false, [1.3, 1.3, 2.0, 2.0], 384)
 	_add2(sf, "w_halberd", "w_halberd", 4, 10.0, false, [1.5, 1.5, 2.0, 2.6], 384)
+	_add2(sf, "w_claws", "w_claws", 4, 10.0, false, [1.3, 1.5, 1.5, 1.0], 384)
+	_add2(sf, "w_greatsword", "w_greatsword", 4, 10.0, false, [1.6, 1.6, 2.0, 2.8], 384)
+	_add2(sf, "w_staff", "w_staff", 4, 10.0, false, [1.4, 1.4, 1.6, 2.6], 384)
+	_add2(sf, "djump", "djump", 3, 14.0, false, [])
 	_add2(sf, "crouch", "crouchidle", 1, 6.0, true, [])
 	_add2(sf, "aair", "aircombo", 4, 10.0, false, [2.3, 2.3, 1.0, 0.8])  # aerial slash: startup, arc (active), flicker, recovery
 	_add2(sf, "land", "land", 3, 16.0, false, [])
 	_add2(sf, "skid", "skid", 3, 12.0, false, [])
 	_add2(sf, "turn", "turn", 5, 20.0, false, [])
+	_add2(sf, "runstart", "runstart", 3, 20.0, false, [])
 	_add2(sf, "athrust", "athrust", 3, 10.0, false, [])
 	_add2(sf, "throw", "throw", 3, 14.0, false, [])
 	_add2(sf, "cast", "cast", 1, 8.0, false, [])
@@ -264,6 +276,9 @@ func _physics_process(delta: float) -> void:
 			sprite.play("idle")
 	skid_t = maxf(0.0, skid_t - delta)
 	turn_t = maxf(0.0, turn_t - delta)
+	rs_t = maxf(0.0, rs_t - delta)
+	if rs_t <= 0.0 and sprite.animation == "runstart":
+		sprite.play("run" if st == S.RUN else "idle")
 	if turn_t <= 0.0 and sprite.animation == "turn":
 		sprite.play("run" if absf(velocity.x) > WALK + 14.0 else ("walk" if absf(velocity.x) > 10.0 else "idle"))
 	if land_t <= 0.0 and sprite.animation == "land" and st == S.IDLE:
@@ -308,13 +323,23 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, (DEC if on_floor else ACC * 0.45) * delta)
 	velocity.y = min(velocity.y + GRAV * (FALL_MUL if velocity.y > 0.0 else 1.0) * delta, MAX_FALL)
 
-	if _jump_pressed():
+	var _prev_jump_edge := _jump_pressed()
+	if _prev_jump_edge:
 		buf = BUFFER_T
 	if buf > 0.0 and coyote > 0.0:
 		velocity.y = JUMP_V
 		buf = 0.0
 		coyote = 0.0
 		_set_state(S.JUMP)
+	if on_floor:
+		air_jump_used = false
+	elif _prev_jump_edge and coyote <= 0.0 and not air_jump_used and art2 and st != S.ATTACK and st != S.ROLL:
+		air_jump_used = true  # one air jump per airtime, walking off a ledge does not grant a second
+		velocity.y = JUMP_V * 0.92
+		buf = 0.0
+		_set_state(S.JUMP)
+		sprite.play("djump")
+		Sfx.play("jump")
 	if not _jump_held() and velocity.y < JUMP_V * JUMP_CUT:
 		velocity.y = JUMP_V * JUMP_CUT
 
@@ -428,6 +453,7 @@ func _on_anim_done() -> void:
 func _set_state(s: int) -> void:
 	if st == s:
 		return
+	var prev_st := st
 	st = s
 	var anim := "idle"
 	match s:
@@ -444,6 +470,10 @@ func _set_state(s: int) -> void:
 			anim = "dash"
 			Sfx.play("dash")
 		S.DEAD: anim = "death"
+	if s == S.RUN and (prev_st == S.IDLE or prev_st == S.WALK) and art2 and on_floor_cached():
+		anim = "runstart"
+		rs_t = 0.17
+		sprite.speed_scale = 1.0
 	if s == S.IDLE and land_t > 0.0 and sprite.sprite_frames.has_animation("land"):
 		anim = "land"
 	if s == S.ATTACK or (turn_t > 0.0 and sprite.animation == "turn" and (s == S.WALK or s == S.RUN or s == S.IDLE)) or (skid_t > 0.0 and sprite.animation == "skid" and (s == S.WALK or s == S.RUN or s == S.IDLE)):
