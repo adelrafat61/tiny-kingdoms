@@ -127,6 +127,8 @@ func _draw() -> void:
 		var mid := (pn + n) * 0.5
 		var lw := get_theme_default_font().get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 		var lp := mid + nrm * 14.0
+		if absf(dir.y) > 0.7:
+			lp = mid + Vector2(24.0 + lw * 0.5, 0.0)
 		lp.x = clampf(lp.x, 24.0 + lw * 0.5, 936.0 - lw * 0.5)
 		lp.y = clampf(lp.y, 88.0, 380.0)
 		draw_rect(Rect2(lp.x - lw * 0.5 - 3.0, lp.y - 10.0, lw + 6.0, 13.0), Color(0.06, 0.04, 0.12, 0.92))
