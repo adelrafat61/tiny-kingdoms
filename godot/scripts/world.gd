@@ -618,9 +618,18 @@ func _draw_props() -> void:
 		var gy := surface_y(w["x"])
 		var on: bool = G.ways.has(String(w["id"]))
 		_spr("portal_blue" if on else "portal_grey", w["x"], gy, -46, 142, 92, 92, tk6, 0.95 if on else 0.45)
-		props.draw_rect(Rect2(w["x"] - 14, gy - 52, 28, 52), Color("#3a3050"))
-		props.draw_rect(Rect2(w["x"] - 8, gy - 62, 16, 12), Color("#5a4c80"))
-		props.draw_circle(Vector2(w["x"], gy - 70), 7.0, Color(0.5, 1.0, 0.9, 0.9) if on else Color(0.4, 0.4, 0.55, 0.7))
+		var wx: float = w["x"]
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
+		var stone := Color("#3a3354")
+		props.draw_colored_polygon(PackedVector2Array([Vector2(wx - 17, gy), Vector2(wx - 11, gy - 60), Vector2(wx, gy - 72), Vector2(wx + 11, gy - 60), Vector2(wx + 17, gy)]), stone)
+		props.draw_polyline(PackedVector2Array([Vector2(wx - 17, gy), Vector2(wx - 11, gy - 60), Vector2(wx, gy - 72), Vector2(wx + 11, gy - 60), Vector2(wx + 17, gy)]), Color("#6a5e92"), 1.5)
+		var rc := Color(0.45, 1.0, 0.9, 0.55 + 0.4 * pulse) if on else Color(0.45, 0.45, 0.6, 0.55)
+		props.draw_line(Vector2(wx, gy - 20), Vector2(wx, gy - 56), rc, 2.0)
+		props.draw_line(Vector2(wx - 6, gy - 34), Vector2(wx + 6, gy - 34), rc, 2.0)
+		props.draw_line(Vector2(wx - 4, gy - 46), Vector2(wx + 4, gy - 46), rc, 2.0)
+		if on:
+			for k in 3:
+				props.draw_circle(Vector2(wx, gy - 40), 34.0 - k * 9.0, Color(0.3, 1.0, 0.85, 0.05 + 0.03 * pulse))
 	for a in altars:
 		var gy := surface_y(a["x"])
 		props.draw_rect(Rect2(a["x"] - 24, gy - 26, 48, 26), Color("#3a1a24"))

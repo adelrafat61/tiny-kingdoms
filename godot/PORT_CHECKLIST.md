@@ -50,3 +50,5 @@ Updated 21:48.
 - V (seen live 03:17): touch buttons hidden on desktop; shown only on touch devices (phone path not re-tested live).
 - C: blood meter wired (starts 20, +2 per hero hit on enemy, saved). Bar fill 20% seen only after next live screenshot.
 - C: NPC label size/outline fix; ambient CC0 ghosts (ansimuz) added, drifting, not yet seen live.
+- V (seen live 03:48): CC0 ghost drifting (translucent, near torch), blood bar shows ~20% fill, NPC labels have outline and read cleaner.
+- C: waystone redrawn as tapered rune obelisk with pulsing glow (not seen live yet).
