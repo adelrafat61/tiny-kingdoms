@@ -56,7 +56,15 @@ func _panel(x: float, y: float, w: float, h: float) -> void:
 	draw_rect(Rect2(x, y, w, h), GOLD, false, 1.0)
 
 func _t(txt: String, x: float, y: float, size: int, col: Color, align := HORIZONTAL_ALIGNMENT_CENTER, width := -1.0) -> void:
-	draw_string(get_theme_default_font(), Vector2(x, y), txt, align, width, size, col)
+	var f := get_theme_default_font()
+	if width < 0.0:
+		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var px: float = x - tw * 0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else x
+		draw_string_outline(f, Vector2(px, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color(0, 0, 0, 0.8))
+		draw_string(f, Vector2(px, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+	else:
+		draw_string_outline(f, Vector2(x, y), txt, align, width, size, 3, Color(0, 0, 0, 0.8))
+		draw_string(f, Vector2(x, y), txt, align, width, size, col)
 
 func _fit(txt: String, cx: float, y: float, maxw: float, size: int, col: Color) -> void:
 	var f := get_theme_default_font()
@@ -114,7 +122,7 @@ func _draw() -> void:
 	# nodes
 	for i in N.size():
 		var n: Vector2 = N[i]
-		var cur := i == main.cur_zone
+		var cur: bool = i == main.cur_zone
 		var seen := _seen(i)
 		var fill: Color = Color("#2a1438") if cur else (Color("#191325") if seen else Color("#14101f"))
 		var edge: Color = GOLD if cur else (Color("#5d4d7e") if seen else Color("#3a3050"))
