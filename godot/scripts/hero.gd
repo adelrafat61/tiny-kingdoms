@@ -25,6 +25,10 @@ const SPECIALS := [
 	{"name": "DAWN PRAYER", "cost": 40.0, "dur": 40, "hit": 24, "kind": "nova", "mul": 1.4, "range": 170.0, "heal": 12, "col": Color("#ffe9a0")},
 	{"name": "SILVER DASH", "cost": 35.0, "dur": 20, "hit": 10, "kind": "dash", "mul": 1.5, "range": 120.0, "col": Color("#cfe4ff")}]
 var sp_n := 0
+var slide_t := 0.0
+var crouching := false
+var down_prev := false
+var was_cr := false
 var sp_t := 0.0
 var sp_done := false
 
@@ -170,7 +174,27 @@ func _physics_process(delta: float) -> void:
 	var running := Input.is_key_pressed(KEY_SHIFT) or TouchState.run
 	var speed := RUN if running else WALK
 	var acc := ACC if on_floor else AIR_ACC
-	if dir != 0.0:
+	# JS crouch + SotN slide: fresh DOWN while running on the ground slides; DOWN while still crouches
+	var down := Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
+	if down and not down_prev and on_floor and absf(velocity.x) > WALK + 14.0 and slide_t <= 0.0:
+		slide_t = 0.3
+		velocity.x = facing * maxf(absf(velocity.x), RUN * 1.3)
+		G.dlog("SLIDE vx %d" % int(velocity.x))
+	down_prev = down
+	crouching = false
+	if slide_t > 0.0:
+		slide_t -= delta
+		velocity.x *= pow(0.965, delta * 60.0)
+		if absf(velocity.x) < 60.0 or not on_floor:
+			slide_t = 0.0
+		dir = 0.0
+		acc = 0.0
+	elif down and on_floor and absf(velocity.x) < WALK + 14.0 and not Input.is_key_pressed(KEY_J) and not Input.is_key_pressed(KEY_Z):
+		crouching = true
+		dir = 0.0
+	if slide_t > 0.0:
+		pass
+	elif dir != 0.0:
 		facing = 1 if dir > 0.0 else -1
 		velocity.x = move_toward(velocity.x, dir * speed, acc * delta)
 	else:
@@ -352,6 +376,17 @@ func _process(_d: float) -> void:
 	elif not blk and sprite.animation == "block" and st == S.IDLE:
 		sprite.play("idle")
 	sprite.flip_h = facing > 0
+	if slide_t > 0.0 or crouching:
+		if sprite.animation != "dash":
+			sprite.play("dash")
+		sprite.pause()
+		sprite.frame = 2
+		was_cr = true
+		sprite.rotation = lerpf(sprite.rotation, (0.42 if slide_t > 0.0 else 0.0) * facing, 0.35)
+		return
+	elif was_cr:
+		was_cr = false
+		sprite.play("idle")
 	var lean := 0.0
 	if st == S.RUN:
 		lean = 0.10
