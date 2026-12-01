@@ -55,3 +55,4 @@ Updated 21:48.
 - V (seen live 04:20): waystone obelisk renders (inactive grey rune state); active teal glow state not yet seen.
 - C: MAP/GEAR/SHOP tab panels drawn (display only, NOT clickable yet; use M / I keys). Zone-graph minimap NOT ported.
 - V (seen live 04:51): HUD MAP/GEAR/SHOP tabs; HP stays 100/100 on idle hero for ~15s after load (aggro fix works at x=120). SP1 still NOT confirmed: screenshot latency (~30s) is longer than the special, so a still frame cannot catch it; needs an in-engine debug log or a clip.
+- V (seen live 05:39, ?debug overlay line + screenshot, attached to report): SP1 Grand Oath Slash via ArrowUp+J: 'SP1 cast GRAND OATH SLASH stam 100->65 | hit 36' (cost 35, enemy hit for 36), XP 24->36 and gold 10->15 afterwards. SP2/SP3 still untested. Key synthesis that works: dispatch keydown/keyup on the canvas with key+code only (no keyCode), 200ms before J, 120ms hold.
