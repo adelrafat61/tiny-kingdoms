@@ -275,7 +275,7 @@ func _build_backdrop(sub: bool) -> void:
 		var pf := Parallax2D.new()
 		pf.scroll_scale = Vector2(0.03, 0.25)
 		pf.repeat_size = Vector2(1296, 0)
-		pf.repeat_times = 2
+		pf.repeat_times = 3
 		pf.z_index = -21
 		var sf := Sprite2D.new()
 		sf.texture = tfar
@@ -295,7 +295,7 @@ func _build_backdrop(sub: bool) -> void:
 		var pl := Parallax2D.new()
 		pl.scroll_scale = Vector2(float(par[i]), 0.25)
 		pl.repeat_size = Vector2(1152, 0)
-		pl.repeat_times = 2
+		pl.repeat_times = 3
 		pl.z_index = -20 + i
 		var sp := Sprite2D.new()
 		sp.texture = t
