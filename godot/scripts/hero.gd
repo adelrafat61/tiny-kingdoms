@@ -66,6 +66,7 @@ var atk_air := false
 var land_t := 0.0
 var over_t := 0.0
 var skid_t := 0.0
+var turn_t := 0.0
 var hits := {}
 var roll_t := 0.0
 var roll_dir := 1
@@ -110,6 +111,7 @@ func _ready() -> void:
 	_add2(sf, "aair", "aircombo", 4, 10.0, false, [2.3, 2.3, 1.0, 0.8])  # aerial slash: startup, arc (active), flicker, recovery
 	_add2(sf, "land", "land", 3, 16.0, false, [])
 	_add2(sf, "skid", "skid", 3, 12.0, false, [])
+	_add2(sf, "turn", "turn", 5, 20.0, false, [])
 	_add2(sf, "athrust", "athrust", 3, 10.0, false, [])
 	_add2(sf, "throw", "throw", 3, 14.0, false, [])
 	_add2(sf, "cast", "cast", 1, 8.0, false, [])
@@ -261,6 +263,9 @@ func _physics_process(delta: float) -> void:
 		if over_t <= 0.0:
 			sprite.play("idle")
 	skid_t = maxf(0.0, skid_t - delta)
+	turn_t = maxf(0.0, turn_t - delta)
+	if turn_t <= 0.0 and sprite.animation == "turn":
+		sprite.play("run" if absf(velocity.x) > WALK + 14.0 else ("walk" if absf(velocity.x) > 10.0 else "idle"))
 	if land_t <= 0.0 and sprite.animation == "land" and st == S.IDLE:
 		sprite.play("idle")
 	if skid_t <= 0.0 and sprite.animation == "skid":
@@ -292,7 +297,12 @@ func _physics_process(delta: float) -> void:
 	if slide_t > 0.0:
 		pass
 	elif dir != 0.0:
-		facing = 1 if dir > 0.0 else -1
+		var nf := 1 if dir > 0.0 else -1
+		if nf != facing and on_floor and art2 and skid_t <= 0.0 and absf(velocity.x) <= WALK + 30.0 and st != S.ATTACK and st != S.SP and st != S.ROLL:
+			turn_t = 0.26
+			sprite.speed_scale = 1.0
+			sprite.play("turn")
+		facing = nf
 		velocity.x = move_toward(velocity.x, dir * speed, acc * delta)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, (DEC if on_floor else ACC * 0.45) * delta)
@@ -436,7 +446,7 @@ func _set_state(s: int) -> void:
 		S.DEAD: anim = "death"
 	if s == S.IDLE and land_t > 0.0 and sprite.sprite_frames.has_animation("land"):
 		anim = "land"
-	if s == S.ATTACK or (skid_t > 0.0 and sprite.animation == "skid" and (s == S.WALK or s == S.RUN or s == S.IDLE)):
+	if s == S.ATTACK or (turn_t > 0.0 and sprite.animation == "turn" and (s == S.WALK or s == S.RUN or s == S.IDLE)) or (skid_t > 0.0 and sprite.animation == "skid" and (s == S.WALK or s == S.RUN or s == S.IDLE)):
 		return
 	sprite.play(anim)
 
