@@ -12,6 +12,7 @@ var panel: PanelContainer
 var plist: VBoxContainer
 var mode := ""
 var active := false
+var map_scr: Control
 
 func _ready() -> void:
 	layer = 9
@@ -39,9 +40,25 @@ func _ready() -> void:
 	panel.add_child(sc)
 	panel.visible = false
 	add_child(panel)
+	map_scr = Control.new()
+	map_scr.set_script(preload("res://scripts/map_screen.gd"))
+	map_scr.main = main
+	map_scr.closed.connect(func(): main.hero.set_physics_process(true))
+	add_child(map_scr)
 
 func is_open() -> bool:
-	return box.visible or panel.visible
+	return box.visible or panel.visible or map_scr.visible
+
+func open_map(trav: bool) -> void:
+	if box.visible:
+		box.visible = false
+	panel.visible = false
+	main.hero.set_physics_process(false)
+	map_scr.open(trav)
+
+func close_map() -> void:
+	if map_scr.visible:
+		map_scr.close()
 
 func say(who: String, ls: Array, cb: Callable = Callable()) -> void:
 	title_l.text = who

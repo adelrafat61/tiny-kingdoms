@@ -82,6 +82,7 @@ func load_zone(zi: int, x: float, sub: String = "") -> void:
 		n.queue_free()
 	cur_zone = zi
 	cur_sub = sub
+	G.seen[str(zi)] = true
 	var data: Dictionary
 	if sub != "":
 		data = Db.D["SUBS"][sub]
@@ -438,6 +439,12 @@ func _potion() -> void:
 		say("POTION +45 HP", 1.5)
 
 func _toggle_panel(mode: String) -> void:
+	if mode == "map":
+		if ui.map_scr.visible:
+			ui.close_map()
+		else:
+			ui.open_map(false)
+		return
 	if ui.panel.visible:
 		ui.close_panel()
 	else:
@@ -534,11 +541,12 @@ func _unhandled_input(ev: InputEvent) -> void:
 			music.toggle()
 			Sfx.inst.muted = music.muted
 		elif ev.keycode == KEY_M:
-			if ui.panel.visible:
+			if ui.map_scr.visible:
+				ui.close_map()
+			elif ui.panel.visible:
 				ui.close_panel()
 			else:
-				hero.set_physics_process(false)
-				ui.open_panel("map")
+				ui.open_map(false)
 		elif ev.keycode == KEY_Q and G.potions > 0 and hero.hp < hero.max_hp:
 			G.potions -= 1
 			hero.hp = mini(hero.max_hp, hero.hp + 45)
@@ -663,6 +671,8 @@ func _interact() -> void:
 				say("WAYSTONE ATTUNED - HEALED")
 				G.save()
 				world.props.queue_redraw()
+			elif press and G.ways.has(w["id"]):
+				ui.open_map(true)
 	for c in world.chests:
 		var open: bool = c["open"] == 1 or G.opened.has("%d_%d" % [cur_zone, int(c["x"])])
 		c["open"] = 1 if open else 0
