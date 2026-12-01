@@ -54,3 +54,4 @@ Updated 21:48.
 - C: waystone redrawn as tapered rune obelisk with pulsing glow (not seen live yet).
 - V (seen live 04:20): waystone obelisk renders (inactive grey rune state); active teal glow state not yet seen.
 - C: MAP/GEAR/SHOP tab panels drawn (display only, NOT clickable yet; use M / I keys). Zone-graph minimap NOT ported.
+- V (seen live 04:51): HUD MAP/GEAR/SHOP tabs; HP stays 100/100 on idle hero for ~15s after load (aggro fix works at x=120). SP1 still NOT confirmed: screenshot latency (~30s) is longer than the special, so a still frame cannot catch it; needs an in-engine debug log or a clip.

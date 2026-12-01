@@ -24,6 +24,8 @@ func _process(d: float) -> void:
 	banner_t = maxf(0.0, banner_t - d)
 	queue_redraw()
 
+var dbg_on := OS.has_feature("web") and str(JavaScriptBridge.eval("location.search")).contains("debug")
+
 func _panel(x: float, y: float, w: float, h: float) -> void:
 	draw_rect(Rect2(x, y, w, h), Color(0.031, 0.02, 0.055, 0.94))
 	if frame == null:
@@ -110,6 +112,8 @@ func _draw() -> void:
 	for tb in [["MAP", 784.0, 52.0], ["GEAR", 840.0, 52.0], ["SHOP", 896.0, 56.0]]:
 		_panel(tb[1], 4, tb[2], 24)
 		_t(tb[0], tb[1], 20, 12, GOLDL, HORIZONTAL_ALIGNMENT_CENTER, tb[2])
+	if G.dbg != "" and dbg_on:
+		_t(G.dbg, 12, 520, 12, Color("#9fe8ff"))
 	_goal(h)
 
 func _goal(h) -> void:

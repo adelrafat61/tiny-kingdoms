@@ -19,6 +19,7 @@ static var quests := {}
 static var intro_seen := false
 static var mp := 50.0
 static var blood := 20.0
+static var dbg := ""
 static var hunger := 100.0
 static var thirst := 100.0
 

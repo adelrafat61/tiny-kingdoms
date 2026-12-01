@@ -363,6 +363,7 @@ func _cast_sp(n: int) -> void:
 		if m != null and m.has_method("say"):
 			m.say("NOT ENOUGH STAMINA")
 		return
+	G.dbg = "SP%d cast %s stam %d->%d" % [n, str(sp.get("name", "")), int(stam), int(stam - float(sp["cost"]))]
 	stam -= float(sp["cost"])
 	sp_n = n
 	sp_t = float(sp["dur"]) / 60.0
@@ -417,6 +418,7 @@ func _sp_hit(sp: Dictionary) -> void:
 		if ok:
 			var dmg := int(G.atk() * float(sp["mul"]))
 			e.take_hit(dmg, facing if kind != "nova" else (-1 if d.x < 0.0 else 1))
+			G.dbg += " | hit %d" % dmg
 			G.blood = minf(100.0, G.blood + 2.0)
 			Sfx.play("hit")
 			hit_landed.emit(e.global_position + Vector2(0, -46), dmg, true)
