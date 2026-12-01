@@ -112,8 +112,9 @@ func _draw() -> void:
 	for tb in [["MAP", 784.0, 52.0], ["GEAR", 840.0, 52.0], ["SHOP", 896.0, 56.0]]:
 		_panel(tb[1], 4, tb[2], 24)
 		_t(tb[0], tb[1], 20, 12, GOLDL, HORIZONTAL_ALIGNMENT_CENTER, tb[2])
-	if G.dbg != "" and dbg_on:
-		_t(G.dbg, 12, 520, 12, Color("#9fe8ff"))
+	if dbg_on:
+		for i in G.dbg_lines.size():
+			_t(G.dbg_lines[i], 12, 440 + i * 12, 11, Color("#9fe8ff"))
 	if main.boss_ref != null and is_instance_valid(main.boss_ref) and not main.boss_ref.dead:
 		var bo = main.boss_ref
 		_panel(310, 78, 340, 32)

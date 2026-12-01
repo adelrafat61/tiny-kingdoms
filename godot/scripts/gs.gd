@@ -20,6 +20,12 @@ static var intro_seen := false
 static var mp := 50.0
 static var blood := 20.0
 static var dbg := ""
+static var dbg_lines: Array = []
+static func dlog(t: String) -> void:
+	dbg = t
+	dbg_lines.append("%d.%02d %s" % [Time.get_ticks_msec() / 1000, (Time.get_ticks_msec() % 1000) / 10, t])
+	if dbg_lines.size() > 8:
+		dbg_lines.pop_front()
 static var hunger := 100.0
 static var thirst := 100.0
 

@@ -457,17 +457,20 @@ func _subweapons(delta: float) -> void:
 	var f: int = hero.facing
 	var hp: Vector2 = hero.global_position
 	if (TouchState.take("bolt") or (Input.is_key_pressed(KEY_U) and not _u)) and G.mp >= 25.0:
+		G.dlog("BOLT mp->%d" % int(G.mp - 25.0))
 		G.mp -= 25.0
 		_hproj("bolt", hp + Vector2(f * 40.0, -64.0), Vector2(f * 660.0, 0), int(G.atk() * 1.2), 1.2)
 	if Input.is_key_pressed(KEY_I) and not _i and G.hearts >= 3 and false:
 		pass
 	if (TouchState.take("axe") or (Input.is_key_pressed(KEY_O) and not _o)) and G.hearts >= 2:
+		G.dlog("AXE hearts->%d" % (G.hearts - 2))
 		G.hearts -= 2
 		_hproj("axe", hp + Vector2(f * 30.0, -90.0), Vector2(f * 330.0, -540.0), int(G.atk() * 1.5), 1.25)
 	_u = Input.is_key_pressed(KEY_U)
 	_o = Input.is_key_pressed(KEY_O)
 	_i2 = Input.is_key_pressed(KEY_P)
 	if (TouchState.take("cross") or (Input.is_key_pressed(KEY_P) and not _i2_prev)) and G.hearts >= 3:
+		G.dlog("CROSS hearts->%d" % (G.hearts - 3))
 		G.hearts -= 3
 		for e in get_tree().get_nodes_in_group("enemy"):
 			if not e.dead and absf(e.global_position.x - (hp.x + f * 60.0)) < 120.0 and e.global_position.y > hp.y - 150.0 and e.global_position.y - e.bh < hp.y:

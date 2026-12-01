@@ -198,11 +198,13 @@ func _physics_process(delta: float) -> void:
 		if spn > 0:
 			_cast_sp(spn)
 			return
+		G.dlog("ATTACK stam %d->%d" % [int(stam), int(stam - 18.0)])
 		stam -= 18.0
 		_start_attack()
 		return
 	if _dash_pressed() and stam >= 20.0:
 		roll_dir = -facing if dir == 0.0 else facing
+		G.dlog("DASH stam %d->%d" % [int(stam), int(stam - (16.0 if roll_dir != facing else 22.0))])
 		stam -= 16.0 if roll_dir != facing else 22.0
 		roll_t = ROLL_T
 		invuln = max(invuln, ROLL_T * 0.85)
@@ -299,6 +301,7 @@ func take_hit(dmg: int, from_dir: int) -> void:
 	if dead or invuln > 0.0:
 		return
 	if (Input.is_key_pressed(KEY_K) or TouchState.blocking) and is_on_floor() and from_dir == -facing and stam >= 14.0:
+		G.dlog("BLOCK hit %d -> %d dmg, stam %d" % [dmg, maxi(1, int(ceil(dmg * 0.25))), int(stam - 14.0)])
 		stam -= 14.0
 		hp -= maxi(1, int(ceil(dmg * 0.25)))
 		invuln = 0.3
@@ -363,7 +366,7 @@ func _cast_sp(n: int) -> void:
 		if m != null and m.has_method("say"):
 			m.say("NOT ENOUGH STAMINA")
 		return
-	G.dbg = "SP%d cast %s stam %d->%d" % [n, str(sp.get("name", "")), int(stam), int(stam - float(sp["cost"]))]
+	G.dlog("SP%d cast %s stam %d->%d" % [n, str(sp.get("name", "")), int(stam), int(stam - float(sp["cost"]))])
 	stam -= float(sp["cost"])
 	sp_n = n
 	sp_t = float(sp["dur"]) / 60.0
@@ -418,7 +421,7 @@ func _sp_hit(sp: Dictionary) -> void:
 		if ok:
 			var dmg := int(G.atk() * float(sp["mul"]))
 			e.take_hit(dmg, facing if kind != "nova" else (-1 if d.x < 0.0 else 1))
-			G.dbg += " | hit %d" % dmg
+			G.dlog("hit %d" % dmg)
 			G.blood = minf(100.0, G.blood + 2.0)
 			Sfx.play("hit")
 			hit_landed.emit(e.global_position + Vector2(0, -46), dmg, true)
