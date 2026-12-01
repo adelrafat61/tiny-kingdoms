@@ -168,7 +168,7 @@ func build(zi: int, data: Dictionary, sub: bool = false) -> void:
 	keep.append(340.0)
 	var gvn := Node2D.new()
 	gvn.z_index = 0
-	gvn.modulate = Color(0.62, 0.68, 0.86)
+	gvn.modulate = Color(0.9, 0.95, 1.0)
 	var gx := 260.0
 	var gi := zone_idx * 7 + 3
 	var items: Array = []
