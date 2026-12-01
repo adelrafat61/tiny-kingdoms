@@ -402,21 +402,31 @@ func _build_backdrop(sub: bool) -> void:
 			pl.add_child(out)
 		if sv != null and not any:
 			sv.queue_free()
-		# painted backdrop (over the zone's own layer art, which is near-opaque; alpha lets the art show through): procedural castle architecture, one depth band each (drawn once, cached by the canvas)
+		# painted backdrop (over the zone's own layer art, which is near-opaque; alpha lets the art show through).
+		# Architecture and the haze in front of it are drawn into ONE SubViewport per band, once, then shown as one sprite.
 		if not G.perf.contains("n"):
+			var asv := SubViewport.new()
+			asv.size = Vector2i(1152, 648)
+			asv.transparent_bg = true
+			asv.disable_3d = true
+			add_child(asv)
 			var ad: Node2D = arch_scr.new()
 			ad.set("depth", mini(bi, 2))
 			ad.set("tint", arch_tint)
 			ad.set("fogc", arch_fog)
 			ad.set("seed_i", zone_idx * 3 + bi)
-			pl.add_child(ad)
-		# haze in front of this plane's art: fog between the planes
-		if not G.perf.contains("n"):
+			asv.add_child(ad)
 			var fg: Node2D = arch_scr.new()
 			fg.set("depth", mini(bi, 2))
 			fg.set("fog_only", true)
 			fg.set("fogc", arch_fog)
-			pl.add_child(fg)
+			asv.add_child(fg)
+			asv.render_target_update_mode = SubViewport.UPDATE_ONCE
+			var aout := Sprite2D.new()
+			aout.texture = asv.get_texture()
+			aout.centered = false
+			aout.position = Vector2(0, -100)
+			pl.add_child(aout)
 		add_child(pl)
 		pl.visible = not G.perf.contains("b")
 		bi += 1
