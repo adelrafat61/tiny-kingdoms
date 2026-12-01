@@ -54,6 +54,10 @@ func _ready() -> void:
 	add_child(ui)
 	ui.closed.connect(func(): hero.set_physics_process(true))
 	sync_stats()
+	if G.perf.contains("s"):
+		Engine.max_physics_steps_per_frame = 1
+	if G.perf.contains("k"):
+		Engine.physics_ticks_per_second = 30
 	var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('zone')") if OS.has_feature("web") else null
 	var z: int = int(q) if q != null else G.zone
 	var qx = JavaScriptBridge.eval("new URLSearchParams(location.search).get('x')") if OS.has_feature("web") else null
