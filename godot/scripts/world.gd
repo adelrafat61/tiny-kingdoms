@@ -160,6 +160,7 @@ func build(zi: int, data: Dictionary, sub: bool = false) -> void:
 	if G.perf.contains("x"):
 		ghosts.visible = false
 		glow.visible = false
+	_build_chunks()
 	terrain_draw.queue_redraw()
 
 func _build_collision() -> void:
@@ -340,17 +341,29 @@ func _build_backdrop(sub: bool) -> void:
 	vl.add_child(vr)
 	add_child(vl)
 
-func _draw_terrain() -> void:
+func _build_chunks() -> void:
+	# ground drawn in 960px chunks so off-screen chunks are culled (one huge canvas item was drawn in full every frame)
+	var cw := 960.0
+	var nchunks := int(ceil(float(cols.size()) * 8.0 / cw))
+	for c in nchunks:
+		var nd := Node2D.new()
+		var x0 := c * cw
+		nd.draw.connect(func(): _draw_ground(nd, x0, x0 + cw))
+		terrain_draw.add_child(nd)
+
+func _draw_ground(node: Node2D, cx0: float, cx1: float) -> void:
 	var fl := _col(String(Z.get("floor", "#1c1626")))
 	var fe := _col(String(Z.get("floorEdge", "#2a2238")))
 	var n := cols.size()
-	var i := 0
-	while i < n:
+	var lo := maxi(0, int(cx0 / 8.0))
+	var hi := mini(n - 1, int(cx1 / 8.0))
+	var i := lo
+	while i <= hi:
 		if cols[i] == INF:
 			i += 1
 			continue
 		var j := i
-		while j + 1 < n and cols[j + 1] != INF:
+		while j + 1 <= hi and cols[j + 1] != INF:
 			j += 1
 		var poly := PackedVector2Array()
 		for k in range(i, j + 1):
@@ -358,15 +371,15 @@ func _draw_terrain() -> void:
 		var top := poly.duplicate()
 		poly.append(Vector2(j * 8.0 + 8.0, FLOOR + 400.0))
 		poly.append(Vector2(i * 8.0, FLOOR + 400.0))
-		terrain_draw.draw_colored_polygon(poly, fl)
+		node.draw_colored_polygon(poly, fl)
 		if top.size() > 1:
-			terrain_draw.draw_polyline(top, fe, 4.0)
+			node.draw_polyline(top, fe, 4.0)
 			var hl := PackedVector2Array()
 			for v in top:
 				hl.append(v + Vector2(0, 3))
-			terrain_draw.draw_polyline(hl, fl.lightened(0.14), 1.0)
+			node.draw_polyline(hl, fl.lightened(0.14), 1.0)
 		var bk := Color(0, 0, 0, 0.30)
-		for bi in range(int(i * 8 / 16), int((j * 8 + 8) / 16)):
+		for bi in range(maxi(int(i * 8 / 16), int(cx0 / 16.0)), mini(int((j * 8 + 8) / 16), int(cx1 / 16.0))):
 			var ci := mini(bi * 2, n - 1)
 			var gy2: float = cols[ci]
 			if gy2 == INF:
@@ -374,12 +387,14 @@ func _draw_terrain() -> void:
 			var row := 0
 			var ry := 8.0
 			while gy2 + ry < FLOOR + 380.0:
-				terrain_draw.draw_rect(Rect2(bi * 16.0, gy2 + ry, 16, 2), bk)
+				node.draw_rect(Rect2(bi * 16.0, gy2 + ry, 16, 2), bk)
 				if (bi + row) % 2 == 0:
-					terrain_draw.draw_rect(Rect2(bi * 16.0, gy2 + ry, 2, 22), bk)
+					node.draw_rect(Rect2(bi * 16.0, gy2 + ry, 2, 22), bk)
 				ry += 22.0
 				row += 1
 		i = j + 1
+func _draw_terrain() -> void:
+	var n := cols.size()
 	# pits
 	for p in pits:
 		terrain_draw.draw_rect(Rect2(p["x0"], FLOOR - 4, p["x1"] - p["x0"], 420), Color("#0a0614"))
