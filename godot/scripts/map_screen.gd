@@ -117,7 +117,19 @@ func _draw() -> void:
 		var need := String(zs[i].get("need", ""))
 		var col: Color = Color("#ffd08a") if need == "dj" else (Color("#ffaa50") if need == "ad" else Color("#be8cff"))
 		_dash(pn, n, col, 2.0)
-		_t(String(RELIC_NAME.get(need, "")), (pn.x + n.x) * 0.5, (pn.y + n.y) * 0.5 - 5.0, 10, col)
+		# label offset off the line and outside both cards, on a dark pill so it stays legible
+		var lbl := String(RELIC_NAME.get(need, ""))
+		var dir := (n - pn).normalized()
+		var nrm := Vector2(-dir.y, dir.x)
+		if nrm.y > 0.0:
+			nrm = -nrm
+		var mid := (pn + n) * 0.5
+		var lw := get_theme_default_font().get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		var lp := mid + nrm * 14.0
+		lp.x = clampf(lp.x, 24.0 + lw * 0.5, 936.0 - lw * 0.5)
+		lp.y = clampf(lp.y, 88.0, 380.0)
+		draw_rect(Rect2(lp.x - lw * 0.5 - 3.0, lp.y - 10.0, lw + 6.0, 13.0), Color(0.06, 0.04, 0.12, 0.92))
+		_t(lbl, lp.x, lp.y, 10, col)
 
 	# nodes
 	for i in N.size():
